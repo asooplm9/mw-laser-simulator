@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-/* ================= مفاهیم پایه ================= */
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
 const WEATHER = {
@@ -180,3 +179,417 @@ for (let i = 0; i < STATIONS; i++) stations.push(makeStation(i));
   g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })));
 }
+
+let wallLines, wallMesh;
+{
+  const linePts = [], meshPos = [];
+  const ROWS = 4, ARC = 12;
+  for (let i = 0; i < STATIONS; i++) {
+    const a = stations[i], b = stations[(i + 1) % STATIONS];
+    let a0 = a.angle, a1 = b.angle;
+    if (a1 <= a0) a1 += Math.PI * 2;
+    const grid = [];
+    for (let s = 0; s <= ARC; s++) {
+      const t = a0 + ((a1 - a0) * s) / ARC;
+      const r = borderR(t), x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const gy = heightAt(x, z);
+      const hf = s / ARC;
+      const topY = THREE.MathUtils.lerp(a.headWorld.y + 1.4, b.headWorld.y + 1.4, hf);
+      const col = [];
+      for (let row = 0; row <= ROWS; row++) col.push([x, gy + (topY - gy) * (row / ROWS), z]);
+      grid.push(col);
+    }
+    for (let row = 0; row <= ROWS; row++) for (let s = 0; s < ARC; s++) linePts.push(...grid[s][row], ...grid[s + 1][row]);
+    for (let s = 0; s <= ARC; s++) for (let row = 0; row < ROWS; row++) linePts.push(...grid[s][row], ...grid[s][row + 1]);
+    for (let s = 0; s < ARC; s++) for (let row = 0; row < ROWS; row++) {
+      linePts.push(...grid[s][row], ...grid[s + 1][row + 1]);
+      linePts.push(...grid[s + 1][row], ...grid[s][row + 1]);
+    }
+    for (let s = 0; s < ARC; s++) for (let row = 0; row < ROWS; row++) {
+      const p00 = grid[s][row], p10 = grid[s + 1][row], p01 = grid[s][row + 1], p11 = grid[s + 1][row + 1];
+      meshPos.push(...p00, ...p10, ...p11, ...p00, ...p11, ...p01);
+    }
+  }
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.Float32BufferAttribute(linePts, 3));
+  wallLines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x59d6ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+  scene.add(wallLines);
+  const mg = new THREE.BufferGeometry();
+  mg.setAttribute('position', new THREE.Float32BufferAttribute(meshPos, 3));
+  wallMesh = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0x2b9fe0, transparent: true, opacity: 0.07, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  scene.add(wallMesh);
+}
+
+{
+  const pts = [];
+  for (let i = 0; i <= 720; i++) {
+    const t = (i / 720) * Math.PI * 2, r = borderR(t);
+    const x = Math.cos(t) * r, z = Math.sin(t) * r;
+    pts.push(x, heightAt(x, z) + 0.35, z);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending })));
+}
+
+let dust;
+{
+  const N = 700;
+  const p = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const a = Math.random() * Math.PI * 2, rr = Math.random() * 80;
+    p[i * 3] = Math.cos(a) * rr; p[i * 3 + 1] = 1 + Math.random() * 26; p[i * 3 + 2] = Math.sin(a) * rr;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  dust = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe4ff, size: 0.28, transparent: true, opacity: 0.35, depthWrite: false }));
+  scene.add(dust);
+}
+
+const threats = [];
+const threatGeo = {
+  body: new THREE.BoxGeometry(0.9, 0.3, 1.1),
+  wing: new THREE.BoxGeometry(2.2, 0.08, 0.45),
+  jet: new THREE.ConeGeometry(0.35, 1.9, 6),
+  missile: new THREE.CylinderGeometry(0.18, 0.18, 1.6, 6),
+  tip: new THREE.ConeGeometry(0.2, 0.6, 6),
+};
+const threatMats = {
+  drone: new THREE.MeshStandardMaterial({ color: 0x2c3440, roughness: 0.6, metalness: 0.4, emissive: 0x3a0c10 }),
+  jet: new THREE.MeshStandardMaterial({ color: 0x3c4654, roughness: 0.5, metalness: 0.5, emissive: 0x3a0c10 }),
+  missile: new THREE.MeshStandardMaterial({ color: 0x5c3a3a, roughness: 0.5, metalness: 0.4, emissive: 0x4a0e12 }),
+};
+function spawnThreat(wave) {
+  const kind = ['drone', 'drone', 'jet', 'missile'][Math.floor(Math.random() * 4)];
+  const a = Math.random() * Math.PI * 2;
+  const r = borderR(a) + 24 + Math.random() * 6;
+  const start = new THREE.Vector3(Math.cos(a) * r, 9 + Math.random() * 5, Math.sin(a) * r);
+  let target;
+  const roll = Math.random();
+  if (roll < 0.6) target = new THREE.Vector3((Math.random() - 0.5) * 5, 1.5, (Math.random() - 0.5) * 5);
+  else if (roll < 0.85) { const s = stations[Math.floor(Math.random() * STATIONS)]; target = new THREE.Vector3(s.x, s.y + 3, s.z); }
+  else { const t2 = Math.random() * Math.PI * 2, rr = Math.random() * 30; target = new THREE.Vector3(Math.cos(t2) * rr, 1.5, Math.sin(t2) * rr); }
+  const g = new THREE.Group();
+  if (kind === 'drone') {
+    g.add(new THREE.Mesh(threatGeo.body, threatMats.drone));
+    g.add(new THREE.Mesh(threatGeo.wing, threatMats.drone));
+  } else if (kind === 'jet') {
+    const j = new THREE.Mesh(threatGeo.jet, threatMats.jet); j.rotation.x = Math.PI / 2; g.add(j);
+    const w = new THREE.Mesh(threatGeo.wing, threatMats.jet); w.scale.set(0.8, 0.8, 0.8); g.add(w);
+  } else {
+    const m = new THREE.Mesh(threatGeo.missile, threatMats.missile); m.rotation.x = Math.PI / 2; g.add(m);
+    const tip = new THREE.Mesh(threatGeo.tip, threatMats.missile); tip.rotation.x = Math.PI / 2; tip.position.z = 1.1; g.add(tip);
+  }
+  const speed = kind === 'drone' ? 2.2 : kind === 'jet' ? 3.3 : 3.8;
+  g.position.copy(start);
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+  g.add(halo);
+  scene.add(g);
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, wave };
+  g.lookAt(target);
+  threats.push(th);
+  return th;
+}
+
+const explosions = [];
+function explode(pos, big) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffb454, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.position.copy(pos);
+  scene.add(m);
+  explosions.push({ m, t: 0, size: big ? 2.4 : 1.4 });
+}
+
+const S = {
+  running: false, paused: false, speed: 1.5, count: 6,
+  wave: 0, killed: 0, leaked: 0, energy: 0, readiness: 100,
+  weatherMode: 'auto', selected: 0, cine: false, nextWaveIn: 3, time: 0,
+};
+let raycaster;
+const pointer = new THREE.Vector2();
+
+function autoWeather(t) {
+  const a = ((t % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  return WEATHER_ORDER[Math.floor(a / (Math.PI / 2)) % 4];
+}
+function updateWeather() {
+  if (S.weatherMode === 'auto') {
+    for (const st of stations) st.weather = autoWeather(st.angle);
+    scene.fog.color.setHex(0x1b2c3f);
+    scene.fog.density = 0.0042;
+    scene.background.setHex(0x0a1b2e);
+  } else {
+    for (const st of stations) st.weather = S.weatherMode;
+    if (S.weatherMode === 'dust') { scene.fog.color.setHex(0x6b5a44); scene.fog.density = 0.0062; }
+    else if (S.weatherMode === 'fog') { scene.fog.color.setHex(0x64788c); scene.fog.density = 0.0085; }
+    else if (S.weatherMode === 'wind') { scene.fog.color.setHex(0x2d4258); scene.fog.density = 0.0052; }
+    else { scene.fog.color.setHex(0x0f2438); scene.fog.density = 0.0038; }
+    scene.background.copy(scene.fog.color).multiplyScalar(0.45);
+  }
+  for (const st of stations) st.quality = WEATHER[st.weather].quality;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.w === S.weatherMode));
+}
+updateWeather();
+
+function startWave() {
+  S.wave++;
+  const n = S.count;
+  for (let i = 0; i < n; i++) {
+    setTimeout(() => { if (S.running && !S.paused) spawnThreat(S.wave); }, i * 700);
+  }
+  S.nextWaveIn = 6;
+}
+function resetSim() {
+  for (const th of threats) scene.remove(th.g);
+  threats.length = 0;
+  for (const st of stations) {
+    st.state = 'idle'; st.target = null; st.killLeft = 0; st.coop = 0;
+    st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b);
+  }
+  S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3;
+}
+
+const clock = new THREE.Clock();
+const up = new THREE.Vector3(0, 1, 0);
+const tmpD = new THREE.Vector3();
+
+function simulate(dt) {
+  S.time += dt;
+  for (let i = threats.length - 1; i >= 0; i--) {
+    const th = threats[i];
+    if (!th.alive) continue;
+    tmpD.copy(th.target).sub(th.pos);
+    const dist = tmpD.length();
+    if (dist < 0.8) { th.alive = false; scene.remove(th.g); threats.splice(i, 1); continue; }
+    tmpD.divideScalar(dist);
+    th.pos.addScaledVector(tmpD, th.speed * dt);
+    th.g.position.copy(th.pos);
+    th.g.lookAt(th.target);
+    const t = Math.atan2(th.pos.z, th.pos.x), br = borderR(t);
+    if (Math.hypot(th.pos.x, th.pos.z) < br - 1.2) {
+      explode(th.pos, false);
+      S.leaked++;
+      th.alive = false; scene.remove(th.g); threats.splice(i, 1);
+    }
+  }
+  for (const st of stations) {
+    if (st.coop > 0) { st.coop -= dt; if (st.coop <= 0) { st.coop = 0; st.state = 'idle'; st.lampMat.color.setHex(0x57e39b); } }
+    if (st.state === 'firing' && st.target) {
+      const th = st.target;
+      if (!th.alive || !threats.includes(th)) { st.state = 'idle'; st.target = null; st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b); continue; }
+      tmpD.copy(th.pos).sub(st.headWorld);
+      const d = tmpD.length();
+      if (d > ENGAGE_RANGE + 2) { th.assigned = null; st.state = 'idle'; st.target = null; st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b); continue; }
+      st.beam.visible = true; st.glow.visible = true;
+      st.beam.position.copy(st.headWorld); st.glow.position.copy(st.headWorld);
+      tmpD.normalize();
+      st.beam.quaternion.setFromUnitVectors(up, tmpD);
+      st.glow.quaternion.copy(st.beam.quaternion);
+      st.beam.scale.set(1, d, 1); st.glow.scale.set(1, d, 1);
+      st.killLeft -= dt;
+      S.energy += 0.55 * dt;
+      if (st.killLeft <= 0) {
+        st.beam.visible = false; st.glow.visible = false;
+        explode(th.pos, true);
+        th.alive = false; scene.remove(th.g); threats.splice(threats.indexOf(th), 1);
+        S.killed++;
+        S.energy += 4;
+        st.target = null; st.state = 'idle'; st.coop = 1.2; st.lampMat.color.setHex(0xffb454);
+      }
+    } else if (st.state === 'idle' && st.coop <= 0) {
+      let best = null, bestD = ENGAGE_RANGE;
+      for (const th of threats) {
+        if (!th.alive || th.assigned) continue;
+        const d = th.pos.distanceTo(st.headWorld);
+        if (d < bestD) { bestD = d; best = th; }
+      }
+      if (best) {
+        best.assigned = st;
+        st.target = best; st.state = 'firing';
+        st.killLeft = 1.15 / Math.max(0.35, st.quality) + 0.25;
+        st.lampMat.color.setHex(0x5fd8ff);
+      }
+    }
+  }
+  if (threats.length === 0) {
+    S.nextWaveIn -= dt;
+    if (S.nextWaveIn <= 0) startWave();
+  }
+  S.readiness = Math.max(0, 100 - S.energy * 0.012);
+}
+
+let cineT = 0;
+function updateCamera(dt) {
+  if (S.cine) {
+    cineT += dt * 0.18;
+    const r = 47;
+    camera.position.set(Math.cos(cineT) * r, 20 + Math.sin(cineT * 1.3) * 4, Math.sin(cineT) * r);
+    controls.target.set(0, 6, 0);
+  }
+  controls.update();
+}
+
+const radar = document.getElementById('radar');
+const rctx = radar.getContext('2d');
+function drawRadar() {
+  const W = radar.width, H = radar.height;
+  const cx = W / 2, cy = H / 2, sc = (Math.min(W, H) / 2 - 12) / 72;
+  rctx.clearRect(0, 0, W, H);
+  rctx.save();
+  rctx.beginPath(); rctx.arc(cx, cy, Math.min(W, H) / 2 - 6, 0, Math.PI * 2); rctx.clip();
+  rctx.fillStyle = 'rgba(4,14,24,.9)'; rctx.fillRect(0, 0, W, H);
+  rctx.beginPath();
+  for (let i = 0; i <= 180; i++) {
+    const t = (i / 180) * Math.PI * 2, r = borderR(t);
+    const px = cx + Math.cos(t) * r * sc, py = cy + Math.sin(t) * r * sc;
+    if (i === 0) rctx.moveTo(px, py); else rctx.lineTo(px, py);
+  }
+  rctx.closePath();
+  rctx.fillStyle = 'rgba(30,86,120,.25)'; rctx.fill();
+  rctx.strokeStyle = 'rgba(120,220,255,.9)'; rctx.lineWidth = 1.4; rctx.stroke();
+  rctx.strokeStyle = 'rgba(120,200,255,.12)'; rctx.lineWidth = 1;
+  for (const rr of [25, 45]) { rctx.beginPath(); rctx.arc(cx, cy, rr * sc, 0, Math.PI * 2); rctx.stroke(); }
+  rctx.strokeStyle = 'rgba(95,216,255,.12)';
+  for (const st of stations) { rctx.beginPath(); rctx.moveTo(cx, cy); rctx.lineTo(cx + st.x * sc, cy + st.z * sc); rctx.stroke(); }
+  for (const st of stations) {
+    if (st.beam.visible && st.target) {
+      rctx.strokeStyle = 'rgba(127,233,255,.85)'; rctx.lineWidth = 1.2;
+      rctx.beginPath(); rctx.moveTo(cx + st.x * sc, cy + st.z * sc); rctx.lineTo(cx + st.target.pos.x * sc, cy + st.target.pos.z * sc); rctx.stroke();
+    }
+  }
+  for (const st of stations) {
+    const px = cx + st.x * sc, py = cy + st.z * sc;
+    rctx.fillStyle = st.state === 'firing' ? '#5fd8ff' : st.coop > 0 ? '#ffb454' : '#57e39b';
+    rctx.beginPath(); rctx.arc(px, py, st.regional ? 4.5 : 3.2, 0, Math.PI * 2); rctx.fill();
+    if (st.i === S.selected) { rctx.strokeStyle = '#fff'; rctx.lineWidth = 1.3; rctx.beginPath(); rctx.arc(px, py, 7, 0, Math.PI * 2); rctx.stroke(); }
+  }
+  rctx.fillStyle = '#ffffff';
+  rctx.beginPath(); rctx.arc(cx, cy, 4, 0, Math.PI * 2); rctx.fill();
+  rctx.strokeStyle = 'rgba(95,216,255,.9)'; rctx.lineWidth = 1.2;
+  rctx.beginPath(); rctx.arc(cx, cy, 8, 0, Math.PI * 2); rctx.stroke();
+  for (const th of threats) {
+    if (!th.alive) continue;
+    const px = cx + th.pos.x * sc, py = cy + th.pos.z * sc;
+    rctx.fillStyle = '#ff5f6d';
+    rctx.beginPath(); rctx.arc(px, py, 2.6, 0, Math.PI * 2); rctx.fill();
+  }
+  const sweep = (S.time * 0.8) % (Math.PI * 2);
+  rctx.strokeStyle = 'rgba(120,220,255,.28)'; rctx.lineWidth = 1.5;
+  rctx.beginPath(); rctx.moveTo(cx, cy); rctx.lineTo(cx + Math.cos(sweep) * 90 * sc, cy + Math.sin(sweep) * 90 * sc); rctx.stroke();
+  rctx.restore();
+}
+
+const $ = id => document.getElementById(id);
+const startEl = $('start'), helpEl = $('help'), tipEl = $('tip'), dot = $('dot'), stateText = $('stateText');
+const btnPause = $('btnPause');
+
+function updateUI() {
+  $('sWave').textContent = fa(S.wave);
+  $('sActive').textContent = fa(threats.filter(t => t.alive).length);
+  $('sKilled').textContent = fa(S.killed);
+  $('sLeaked').textContent = fa(S.leaked);
+  $('sEnergy').textContent = fa(S.energy);
+  $('sReady').textContent = fa(S.readiness) + '٪';
+  const st = stations[S.selected];
+  $('sStName').textContent = st.name;
+  $('sStDist').textContent = fa1(Math.hypot(st.x, st.z)) + ' کیلومتر';
+  $('sStWeather').textContent = WEATHER[st.weather].fa;
+  $('sStQuality').textContent = fa(Math.round(st.quality * 100)) + '٪';
+  $('sStState').textContent = st.state === 'firing' ? 'در حال رهگیری' : st.coop > 0 ? 'خنک‌سازی' : 'آماده';
+  const firing = stations.some(s => s.state === 'firing');
+  dot.className = !S.running ? '' : S.paused ? 'off' : firing ? 'busy' : '';
+  stateText.textContent = !S.running ? 'آماده' : S.paused ? 'متوقف' : firing ? 'در حال مقابله' : 'رصد';
+  btnPause.textContent = S.paused ? 'ادامه' : 'توقف';
+}
+
+$('btnStart').onclick = () => {
+  startEl.classList.add('hidden');
+  S.running = true;
+  resetSim();
+  startWave();
+};
+$('btnHelp').onclick = () => helpEl.classList.remove('hidden');
+$('btnHelpClose').onclick = () => helpEl.classList.add('hidden');
+btnPause.onclick = () => { if (S.running) S.paused = !S.paused; };
+$('btnWave').onclick = () => { if (S.running) { S.nextWaveIn = 0; if (threats.length === 0) startWave(); } };
+$('btnCine').onclick = () => {
+  S.cine = !S.cine;
+  $('btnCine').classList.toggle('primary', S.cine);
+  if (!S.cine) { camera.position.set(-38, 62, 92); controls.target.set(0, 3, 0); }
+};
+$('btnReset').onclick = () => { resetSim(); };
+$('speed').oninput = e => { S.speed = parseFloat(e.target.value); $('speedVal').textContent = '×' + fa1(S.speed); };
+$('count').oninput = e => { S.count = parseInt(e.target.value); $('countVal').textContent = fa(S.count); };
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => { S.weatherMode = c.dataset.w; updateWeather(); });
+
+raycaster = new THREE.Raycaster();
+const stationMeshes = [];
+for (const st of stations) st.group.traverse(o => { if (o.isMesh) { o.userData.station = st; stationMeshes.push(o); } });
+canvas.addEventListener('pointerdown', e => {
+  if (!S.running) return;
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(stationMeshes, false)[0];
+  if (hit && hit.object.userData.station) S.selected = hit.object.userData.station.i;
+});
+canvas.addEventListener('pointermove', e => {
+  if (!S.running) return;
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = -(e.clientY / innerHeight) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hit = raycaster.intersectObjects(stationMeshes, false)[0];
+  if (hit && hit.object.userData.station) {
+    const st = hit.object.userData.station;
+    tipEl.classList.remove('hidden');
+    tipEl.innerHTML = `<b>${st.name}</b><br>جوی: ${WEATHER[st.weather].fa} · کیفیت پرتو: ${fa(Math.round(st.quality * 100))}٪`;
+    tipEl.style.left = Math.min(innerWidth - tipEl.offsetWidth - 10, e.clientX + 14) + 'px';
+    tipEl.style.top = Math.max(10, e.clientY - 10) + 'px';
+  } else tipEl.classList.add('hidden');
+});
+
+let uiTick = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  const raw = Math.min(clock.getDelta(), 0.05);
+  const dt = raw * (S.running && !S.paused ? S.speed : 0);
+  if (S.running && !S.paused) simulate(dt);
+
+  const t = clock.elapsedTime;
+  if (wallLines) {
+    wallLines.material.opacity = 0.34 + 0.16 * Math.sin(t * 2.2);
+    wallMesh.material.opacity = 0.05 + 0.03 * Math.sin(t * 2.2 + 1);
+  }
+  sun.intensity = 2.0 + 0.08 * Math.sin(t * 0.6);
+  if (dust) {
+    dust.rotation.y += raw * (S.weatherMode === 'wind' ? 0.02 : 0.006);
+    dust.visible = S.weatherMode !== 'fog' && S.weatherMode !== 'clear';
+    dust.material.opacity = S.weatherMode === 'dust' ? 0.6 : 0.3;
+    dust.material.size = S.weatherMode === 'wind' ? 0.4 : 0.28;
+  }
+  for (const st of stations) st.dish.rotation.y += raw * 0.6;
+  for (let i = explosions.length - 1; i >= 0; i--) {
+    const ex = explosions[i];
+    ex.t += raw;
+    const k = ex.t / 0.7;
+    if (k >= 1) { scene.remove(ex.m); ex.m.geometry.dispose(); ex.m.material.dispose(); explosions.splice(i, 1); continue; }
+    ex.m.scale.setScalar(0.4 + k * ex.size);
+    ex.m.material.opacity = (1 - k) * 0.9;
+    ex.m.material.color.setHex(k < 0.4 ? 0xffe6a8 : 0xff8a3c);
+  }
+  updateCamera(raw);
+  if (S.running) drawRadar();
+  uiTick += raw;
+  if (uiTick > 0.12) { uiTick = 0; updateUI(); }
+  renderer.render(scene, camera);
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+camera.position.set(-38, 62, 92);
+updateUI();
+drawRadar();
+animate();
