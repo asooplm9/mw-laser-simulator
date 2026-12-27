@@ -59,6 +59,34 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
   disc(-1.1, 19, 7.5, 0xd8b06a);   // دشت کویر
   disc(0.72, 27, 8.5, 0xd3aa63);   // کویر لوت
 
+  // مرکز فرماندهی کنار هر ایستگاه
+  {
+    const conc = new THREE.MeshStandardMaterial({ color: 0x9aa8b8, roughness: 0.6, metalness: 0.3 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x55657a, roughness: 0.5, metalness: 0.5 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x2a4a66, roughness: 0.2, metalness: 0.7, emissive: 0x0e3246 });
+    const glow = new THREE.MeshBasicMaterial({ color: 0x5fd8ff });
+    const dishM = new THREE.MeshStandardMaterial({ color: 0xd4e4f4, roughness: 0.3, metalness: 0.55, side: THREE.DoubleSide });
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    const ST = 13;
+    for (let i = 0; i < ST; i++) {
+      const t = (i / ST) * Math.PI * 2;
+      const r = borderR(t) - 4.6;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const g = new THREE.Group();
+      g.position.set(x, heightAt(x, z), z);
+      const b1 = new THREE.Mesh(box, conc); b1.scale.set(3.2, 1.5, 2.4); b1.position.y = 0.75; g.add(b1);
+      const b2 = new THREE.Mesh(box, dark); b2.scale.set(3.6, 0.25, 2.8); b2.position.y = 1.62; g.add(b2);
+      const b3 = new THREE.Mesh(box, conc); b3.scale.set(1.5, 0.9, 1.3); b3.position.set(0.7, 2.15, 0); g.add(b3);
+      const win = new THREE.Mesh(box, glass); win.scale.set(2.4, 0.45, 0.08); win.position.set(0, 0.95, 1.22); g.add(win);
+      const strip = new THREE.Mesh(box, glow); strip.scale.set(2.6, 0.1, 0.12); strip.position.set(0, 1.46, 1.26); g.add(strip);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.6, 6), dark); mast.position.set(-1.1, 2.9, 0); g.add(mast);
+      const dish = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI / 3), dishM); dish.position.set(-1.1, 4.0, 0.1); dish.rotation.x = -0.9; g.add(dish);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), glow); lamp.position.set(-1.1, 4.25, 0); g.add(lamp);
+      g.rotation.y = -t + Math.PI / 2;
+      scene.add(g);
+    }
+  }
+
   // کشورهای همسایه: زمین، کوه، درخت، ساختمان
   const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x6a6f78, roughness: 0.95 });
@@ -80,7 +108,6 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
   const inSea = t => seaRanges.some(([a, b]) => t > a && t < b);
 
   function country(name, c, hw, landColor, opts, seed) {
-    // زمین کشور
     const na = 16, nr = 7, pos = [], idx = [];
     const rStart = borderR(c) + 2.6, rEnd = rStart + 30;
     for (let i = 0; i <= na; i++) {
@@ -107,7 +134,6 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       scene.add(obj);
     };
 
-    // شهر: ساختمان‌های کوچک با شیروانی
     const nb = opts.city || 8;
     for (let i = 0; i < nb; i++) {
       const t = c + (rnd(seed + i * 3.1) - 0.5) * hw * 1.3;
@@ -120,7 +146,6 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       place(t, r, g);
     }
 
-    // درخت‌ها
     const nt = opts.trees || 10;
     for (let i = 0; i < nt; i++) {
       const t = c + (rnd(seed + 40 + i * 2.9) - 0.5) * hw * 1.7;
@@ -133,7 +158,6 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       place(t, r, g);
     }
 
-    // کوه‌ها
     const nm = opts.mountains || 0;
     for (let i = 0; i < nm; i++) {
       const t = c + (rnd(seed + 100 + i * 3.7) - 0.5) * hw * 1.5;
