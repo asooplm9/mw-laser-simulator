@@ -76,9 +76,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   .logline{font-size:9px;line-height:1.5;padding-right:4px}
   .maplabel{font-size:9px;padding:1px 5px}
 }
-/* ردیف زمان روز */
-.tod-row{margin-top:2px}
+/* ردیف زمان روز و سناریوها */
+.tod-row,.scen-row{margin-top:2px}
 @media (max-width:880px){
-  .ctrl-row.wrap.tod-row{display:flex;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
-  .ctrl-row.wrap.tod-row .chip{flex:0 0 auto}
+  .ctrl-row.wrap.tod-row,.ctrl-row.wrap.scen-row{display:flex;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+  .ctrl-row.wrap.tod-row .chip,.ctrl-row.wrap.scen-row .chip{flex:0 0 auto}
 }

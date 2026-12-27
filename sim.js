@@ -474,8 +474,9 @@ function launchMissile(site, th) {
   m.position.copy(site.pos);
   m.lookAt(th.pos);
   scene.add(m);
-  missiles.push({ m, site, th, speed: 22, age: 0 });
-  S.missilesFired++;
+  missiles.push({ m, site, th, speed: 22, age: 0, trail: 0 });
+  spawnSmoke(site.pos, 2, 0.4, true);
+  S.missilesFired++; S.kMissilesUsed = (S.kMissilesUsed || 0);
   logLine('سایت موشکی: شلیک به سمت ' + KIND_FA[th.kind] + ' که از دیوار لیزری عبور کرد', 'radar');
 }
 function tryMissile(th) {
@@ -510,7 +511,7 @@ function updateMissiles(dt) {
     if (d < 2.2) {
       explode(ms.th.pos, true);
       ms.th.alive = false; scene.remove(ms.th.g); threats.splice(threats.indexOf(ms.th), 1);
-      S.killed++; S.energy += 2; S.waveMissileKills++;
+      S.killed++; S.energy += 2; S.waveMissileKills++; S.kMissiles++;
       logLine('سایت موشکی: ' + KIND_FA[ms.th.kind] + ' منهدم شد', 'ok');
       scene.remove(ms.m);
       if (ms.site.target === ms.th) ms.site.target = null;
@@ -520,6 +521,8 @@ function updateMissiles(dt) {
     tmpMissileV.divideScalar(d);
     ms.m.position.addScaledVector(tmpMissileV, ms.speed * dt);
     ms.m.lookAt(ms.th.pos);
+    ms.trail -= dt;
+    if (ms.trail <= 0) { ms.trail = 0.055; spawnSmoke(ms.m.position, 1, 0.3, true); }
   }
 }
 
@@ -565,9 +568,9 @@ const threatMats = {
   jet: new THREE.MeshStandardMaterial({ color: 0x3c4654, roughness: 0.5, metalness: 0.5, emissive: 0x3a0c10 }),
   missile: new THREE.MeshStandardMaterial({ color: 0x5c3a3a, roughness: 0.5, metalness: 0.4, emissive: 0x4a0e12 }),
 };
-function spawnThreat(wave) {
+function spawnThreat(wave, sector) {
   const kind = ['drone', 'drone', 'jet', 'missile'][Math.floor(Math.random() * 4)];
-  const a = Math.random() * Math.PI * 2;
+  const a = sector != null ? sector + (Math.random() - 0.5) * 0.95 : Math.random() * Math.PI * 2;
   const r = borderR(a) + 24 + Math.random() * 6;
   const start = new THREE.Vector3(Math.cos(a) * r, 9 + Math.random() * 5, Math.sin(a) * r);
   const roll = Math.random();
@@ -598,7 +601,7 @@ function spawnThreat(wave) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
   scene.add(g);
-  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner, eo: false, stealth: !runner && Math.random() < 0.22, inside: false, missileOut: false };
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner, eo: false, stealth: !runner && Math.random() < 0.22, inside: false, missileOut: false, wob: Math.random() * 6.28 };
   g.lookAt(target);
   threats.push(th);
   logLine(runner ? ('رادار: ' + KIND_FA[kind] + ' از سوی مرز به سمت دیوار لیزری در حرکت است') : ('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد'), 'radar');
@@ -606,11 +609,69 @@ function spawnThreat(wave) {
 }
 
 const explosions = [];
+const smokeGeo = new THREE.SphereGeometry(1, 8, 6);
+const smokeFx = [];
+const shockGeo = new THREE.RingGeometry(0.55, 0.85, 28);
+const shockFx = [];
+function spawnSmoke(pos, n, spread, quick) {
+  for (let i = 0; i < n; i++) {
+    const dark = Math.random() < (quick ? 0.45 : 0.6);
+    const mat = new THREE.MeshBasicMaterial({ color: dark ? 0x2f343c : 0x8a6f52, transparent: true, opacity: 0.5, depthWrite: false });
+    const m = new THREE.Mesh(smokeGeo, mat);
+    m.position.copy(pos);
+    if (spread) {
+      m.position.x += (Math.random() - 0.5) * spread * 0.7;
+      m.position.y += (Math.random() - 0.5) * spread * 0.4;
+      m.position.z += (Math.random() - 0.5) * spread * 0.7;
+    }
+    const s = 0.22 + Math.random() * 0.35;
+    m.scale.setScalar(s);
+    scene.add(m);
+    smokeFx.push({ m, t: 0, life: quick ? 0.7 + Math.random() * 0.5 : 1.6 + Math.random() * 1.4, s, vx: (Math.random() - 0.5) * (quick ? 0.6 : 2.4), vy: (quick ? 0.3 : 0.9) + Math.random() * (quick ? 0.4 : 1.7), vz: (Math.random() - 0.5) * (quick ? 0.6 : 2.4), grow: quick ? 2.4 + Math.random() * 1.4 : 1.5 + Math.random() * 1.6 });
+  }
+}
+function spawnShock(pos, size) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.7, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const m = new THREE.Mesh(shockGeo, mat);
+  m.position.copy(pos);
+  m.rotation.x = -Math.PI / 2;
+  scene.add(m);
+  shockFx.push({ m, t: 0, life: 0.5, size });
+}
 function explode(pos, big) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffb454, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
   m.position.copy(pos);
   scene.add(m);
   explosions.push({ m, t: 0, size: big ? 2.4 : 1.4 });
+  spawnSmoke(pos, big ? 8 : 4, big ? 2.6 : 1.4, false);
+  spawnShock(pos, big ? 9 : 5);
+}
+function updateFx(raw) {
+  for (let i = explosions.length - 1; i >= 0; i--) {
+    const ex = explosions[i];
+    ex.t += raw;
+    const k = ex.t / 0.7;
+    if (k >= 1) { scene.remove(ex.m); ex.m.geometry.dispose(); ex.m.material.dispose(); explosions.splice(i, 1); continue; }
+    ex.m.scale.setScalar(0.4 + k * ex.size);
+    ex.m.material.opacity = (1 - k) * 0.9;
+    ex.m.material.color.setHex(k < 0.4 ? 0xffe6a8 : 0xff8a3c);
+  }
+  for (let i = smokeFx.length - 1; i >= 0; i--) {
+    const p = smokeFx[i]; p.t += raw;
+    const k = p.t / p.life;
+    if (k >= 1) { scene.remove(p.m); p.m.material.dispose(); smokeFx.splice(i, 1); continue; }
+    p.m.position.x += p.vx * raw; p.m.position.y += p.vy * raw; p.m.position.z += p.vz * raw;
+    p.vy *= 1 - raw * 0.5; p.vx *= 1 - raw * 0.8; p.vz *= 1 - raw * 0.8;
+    p.m.scale.setScalar(p.s * (1 + k * p.grow));
+    p.m.material.opacity = 0.5 * (1 - k) * (1 - k);
+  }
+  for (let i = shockFx.length - 1; i >= 0; i--) {
+    const s = shockFx[i]; s.t += raw;
+    const k = s.t / s.life;
+    if (k >= 1) { scene.remove(s.m); s.m.material.dispose(); shockFx.splice(i, 1); continue; }
+    s.m.scale.setScalar(0.4 + k * s.size);
+    s.m.material.opacity = 0.7 * (1 - k);
+  }
 }
 
 const S = {
@@ -618,6 +679,7 @@ const S = {
   wave: 0, killed: 0, leaked: 0, energy: 0, readiness: 100,
   weatherMode: 'auto', selected: 0, cine: false, nextWaveIn: 3, time: 0, wallFlash: 0,
   waveStationKills: 0, waveWallKills: 0, waveMissileKills: 0, waveReported: false, dayT: 0, todHour: 15.2, todMode: 'auto', missilesFired: 0,
+  kStations: 0, kWall: 0, kMissiles: 0, leakPenalty: 0,
   satT: 20, linkT: 10, downT: 18,
 };
 let raycaster;
@@ -657,8 +719,14 @@ function startWave() {
   S.waveMissileKills = 0;
   S.waveReported = false;
   const n = S.count;
+  const nsec = n >= 12 ? 3 : 2;
+  const base = Math.random() * Math.PI * 2;
+  const secs = [];
+  for (let k = 0; k < nsec; k++) secs.push(base + k * (Math.PI * 2 / nsec) + (Math.random() - 0.5) * 0.5);
+  if (nsec > 1) logLine('رادار: حملهٔ همزمان از ' + fa(nsec) + ' جهت شناسایی شد', 'radar');
   for (let i = 0; i < n; i++) {
-    setTimeout(() => { if (S.running && !S.paused) spawnThreat(S.wave); }, i * 250);
+    const sec = secs[i % nsec];
+    setTimeout(() => { if (S.running && !S.paused) spawnThreat(S.wave, sec); }, i * 250);
   }
   S.nextWaveIn = 6;
 }
@@ -675,6 +743,7 @@ function resetSim() {
   }
   S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3; S.wallFlash = 0;
   S.waveStationKills = 0; S.waveWallKills = 0; S.waveMissileKills = 0; S.waveReported = false; S.dayT = 0; S.missilesFired = 0;
+  S.kStations = 0; S.kWall = 0; S.kMissiles = 0; S.leakPenalty = 0;
   S.satT = 20; S.linkT = 10; S.downT = 18;
   logs.length = 0;
   logLine('رصد خودکار ۲۴ ساعته فعال شد · رادارها و حسگرها در حال پایش مرز', 'radar');
@@ -697,7 +766,7 @@ function wallKill(th) {
   S.killed++;
   S.energy += 1.5;
   S.wallFlash = 1;
-  S.waveWallKills++;
+  S.waveWallKills++; S.kWall++;
   logLine('دیوار دفاعی: ' + KIND_FA[th.kind] + ' در برخورد با دیوار منهدم شد', 'ok');
   th.alive = false; scene.remove(th.g); threats.splice(threats.indexOf(th), 1);
 }
@@ -749,8 +818,22 @@ function simulate(dt) {
     if (!th.alive) continue;
     tmpD.copy(th.target).sub(th.pos);
     const dist = tmpD.length();
-    if (dist < 0.8) { if (th.inside) { S.leaked++; logLine('نفوذ: ' + KIND_FA[th.kind] + ' به هدف رسید', 'bad'); } th.alive = false; scene.remove(th.g); threats.splice(i, 1); continue; }
+    if (dist < 0.8) {
+      if (th.inside) {
+        S.leaked++; S.leakPenalty += 12;
+        explode(th.target.clone(), true);
+        spawnSmoke(th.target.clone(), 9, 3, false);
+        logLine('نفوذ: ' + KIND_FA[th.kind] + ' به هدف رسید · خسارت ثبت شد', 'bad');
+      }
+      th.alive = false; scene.remove(th.g); threats.splice(i, 1); continue;
+    }
     tmpD.divideScalar(dist);
+    if (th.kind === 'drone' && !th.inside) {
+      const sw = Math.sin(S.time * 2.2 + th.wob) * 0.5;
+      const ox = tmpD.x, oz = tmpD.z;
+      tmpD.x = ox - oz * sw; tmpD.z = oz + ox * sw;
+      tmpD.normalize();
+    }
     th.pos.addScaledVector(tmpD, th.speed * dt);
     th.g.position.copy(th.pos);
     th.g.lookAt(th.target);
@@ -801,7 +884,7 @@ function simulate(dt) {
         th.alive = false; scene.remove(th.g); threats.splice(threats.indexOf(th), 1);
         S.killed++;
         S.energy += 4;
-        S.waveStationKills++;
+        S.waveStationKills++; S.kStations++;
         logLine('ایستگاه ' + fa(st.i + 1) + (helpers.length ? ' با همکاری ایستگاه ' + fa(helpers[0].i + 1) : '') + ': هدف منهدم شد', 'ok');
       }
     } else if (st.state === 'idle' && st.coop <= 0 && !st.offline) {
@@ -833,7 +916,7 @@ function simulate(dt) {
     S.nextWaveIn -= dt;
     if (S.nextWaveIn <= 0) startWave();
   }
-  S.readiness = Math.max(0, 100 - S.energy * 0.012);
+  S.readiness = Math.max(0, 100 - S.energy * 0.012 - S.leakPenalty);
 }
 
 let cineT = 0;
@@ -993,6 +1076,66 @@ document.querySelectorAll('.chip[data-t]').forEach(c => c.onclick = () => {
   else if (c.dataset.t === 'night') S.todHour = 0.6;
   document.querySelectorAll('.chip[data-t]').forEach(x => x.classList.toggle('on', x === c));
 });
+function setTodChip(t) { document.querySelectorAll('.chip[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === t)); }
+function applyScenario(name) {
+  S.tour = false; S.zoom = null; S.cine = false;
+  const spEl = $('speed'), ctEl = $('count');
+  if (name === 'night') { S.weatherMode = 'clear'; S.todMode = 'night'; S.todHour = 0.6; spEl.value = '1.5'; S.speed = 1.5; ctEl.value = '8'; S.count = 8; }
+  else if (name === 'storm') { S.weatherMode = 'dust'; S.todMode = 'day'; S.todHour = 16.5; spEl.value = '1.5'; S.speed = 1.5; ctEl.value = '10'; S.count = 10; }
+  else if (name === 'heavy') { S.weatherMode = 'auto'; S.todMode = 'auto'; S.todHour = 18.5; spEl.value = '2'; S.speed = 2; ctEl.value = '16'; S.count = 16; }
+  $('speedVal').textContent = '×' + fa1(S.speed);
+  $('countVal').textContent = fa(S.count);
+  updateWeather();
+  setTodChip(name === 'night' ? 'night' : name === 'storm' ? 'day' : 'auto');
+  document.querySelectorAll('.chip[data-s]').forEach(x => x.classList.toggle('on', x.dataset.s === name));
+  startEl.classList.add('hidden');
+  S.running = true; S.paused = false;
+  resetSim();
+  startWave();
+  S.todMode = name === 'night' ? 'night' : name === 'storm' ? 'day' : 'auto';
+}
+document.querySelectorAll('.chip[data-s]').forEach(c => c.onclick = () => applyScenario(c.dataset.s));
+
+function drawReportChart(rate) {
+  const c = $('repChart'); if (!c) return;
+  const g = c.getContext('2d');
+  const W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  const bars = [['ایستگاه لیزری', S.kStations, '#5fd8ff'], ['دیوار دفاعی', S.kWall, '#7fe9ff'], ['سایت موشکی', S.kMissiles, '#ffb454'], ['نفوذ', S.leaked, '#ff5f6d']];
+  const max = Math.max(1, ...bars.map(b => b[1]));
+  const bw = (W - 70) / bars.length;
+  g.font = '13px Tahoma'; g.textAlign = 'center';
+  bars.forEach((b, i) => {
+    const h = (b[1] / max) * (H - 80);
+    const x = 45 + i * bw + bw * 0.2, w = bw * 0.6;
+    g.fillStyle = b[2];
+    g.fillRect(x, H - 40 - h, w, h);
+    g.fillStyle = '#cfe6fa';
+    g.fillText(fa(b[1]), x + w / 2, H - 46 - h);
+    g.fillText(b[0], x + w / 2, H - 18);
+  });
+  g.textAlign = 'right';
+  g.fillStyle = '#8fb0cc';
+  g.fillText('نرخ رهگیری ' + fa(rate) + '٪', W - 12, 22);
+}
+function openReport() {
+  const tot = S.kStations + S.kWall + S.kMissiles;
+  const rate = (tot + S.leaked) > 0 ? Math.round((tot / (tot + S.leaked)) * 100) : 100;
+  $('repStats').innerHTML =
+    'موج‌ها: ' + fa(S.wave) + ' · اهداف مقابله‌شده: ' + fa(tot + S.leaked) + ' · باقی‌مانده: ' + fa(threats.filter(t => t.alive).length) + '<br>' +
+    'انهدام با ایستگاه لیزری: ' + fa(S.kStations) + ' · با دیوار دفاعی: ' + fa(S.kWall) + ' · با موشک: ' + fa(S.kMissiles) + '<br>' +
+    'نفوذکرده: ' + fa(S.leaked) + ' · نرخ رهگیری: ' + fa(rate) + '٪<br>' +
+    'شلیک موشکی: ' + fa(S.missilesFired) + ' · انرژی مصرفی: ' + fa(S.energy) + ' · آمادگی سامانه: ' + fa(S.readiness) + '٪';
+  const weak = [];
+  if (S.leaked > 0) weak.push('نفوذ به داخل کشور رخ داد؛ پوشش سایت‌های موشکی و رفع نقاط کور لازم است.');
+  if (S.weatherMode === 'dust' || S.weatherMode === 'fog' || S.weatherMode === 'rain' || S.weatherMode === 'snow') weak.push('شرایط جوی کیفیت پرتو ایستگاه‌ها را کم کرد.');
+  if (S.readiness < 80) weak.push('مصرف انرژی و خسارت واردشده آمادگی سامانه را کاهش داد.');
+  $('repWeak').textContent = weak.length ? 'نقاط قابل بهبود: ' + weak.join(' ') : 'نقطه‌ضعف شاخصی ثبت نشد.';
+  drawReportChart(rate);
+  $('report').classList.remove('hidden');
+}
+if ($('btnReport')) $('btnReport').onclick = openReport;
+if ($('btnRepClose')) $('btnRepClose').onclick = () => $('report').classList.add('hidden');
 
 raycaster = new THREE.Raycaster();
 const stationMeshes = [];
@@ -1070,15 +1213,7 @@ function animate() {
   }
   water.position.y = -1.5 + Math.sin(t * 0.5) * 0.06;
   for (const st of stations) st.dish.rotation.y += raw * 0.6;
-  for (let i = explosions.length - 1; i >= 0; i--) {
-    const ex = explosions[i];
-    ex.t += raw;
-    const k = ex.t / 0.7;
-    if (k >= 1) { scene.remove(ex.m); ex.m.geometry.dispose(); ex.m.material.dispose(); explosions.splice(i, 1); continue; }
-    ex.m.scale.setScalar(0.4 + k * ex.size);
-    ex.m.material.opacity = (1 - k) * 0.9;
-    ex.m.material.color.setHex(k < 0.4 ? 0xffe6a8 : 0xff8a3c);
-  }
+  updateFx(raw);
   updateCamera(raw);
   if (S.running) drawRadar();
   for (const lm of landmarks) {

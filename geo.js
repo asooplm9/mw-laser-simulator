@@ -374,6 +374,27 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     const g = ctx.createGain(); g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
     o.connect(g); g.connect(audio.master); o.start(); o.stop(t + 0.25);
   }
+  function whoosh() {
+    if (!audio.ctx || !audio.on) return;
+    const ctx = audio.ctx, t = ctx.currentTime;
+    const len = ctx.sampleRate * 0.65;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) { const x = i / len; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * x); }
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(1900, t + 0.45);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 0.64);
+    s.connect(bp); bp.connect(g); g.connect(audio.master); s.start(); s.stop(t + 0.66);
+  }
+  function alarm() {
+    if (!audio.ctx || !audio.on) return;
+    const ctx = audio.ctx, t = ctx.currentTime;
+    for (let k = 0; k < 2; k++) {
+      const o = ctx.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(880, t + k * 0.18); o.frequency.setValueAtTime(660, t + k * 0.18 + 0.09);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.001, t + k * 0.18); g.gain.exponentialRampToValueAtTime(0.07, t + k * 0.18 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + k * 0.18 + 0.16);
+      o.connect(g); g.connect(audio.master); o.start(t + k * 0.18); o.stop(t + k * 0.18 + 0.17);
+    }
+  }
   document.addEventListener('pointerdown', () => { if (audio.ctx && audio.on && audio.ctx.state === 'suspended') audio.ctx.resume(); }, true);
   const logEl = document.getElementById('logList');
   if (logEl) {
@@ -383,6 +404,8 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       audio.lastTop = top;
       if (top.includes('منهدم شد')) boom(top.includes('دیوار') ? 0.5 : 0.35);
       else if (top.includes('پیشنهاد شد') || top.includes('پشتیبان')) zap();
+      else if (top.includes('شلیک')) whoosh();
+      else if (top.includes('عبور کرد') || top.includes('نفوذ')) alarm();
     }).observe(logEl, { childList: true, subtree: true });
   }
   const actions = document.querySelector('.top-actions');

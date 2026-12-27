@@ -86,10 +86,28 @@
     <button class="chip tod" data-t="sunset">غروب</button>
     <button class="chip tod" data-t="night">شب</button>
   </div>
+  <div class="ctrl-row wrap scen-row">
+    <label>سناریوها</label>
+    <button class="chip scen" data-s="night">حملهٔ شبانه</button>
+    <button class="chip scen" data-s="storm">طوفان شن</button>
+    <button class="chip scen" data-s="heavy">حملهٔ سنگین</button>
+  </div>
   <div class="ctrl-row wrap">
     <button id="btnWave" class="btn primary">شروع موج جدید</button>
+    <button id="btnReport" class="btn">گزارش عملکرد</button>
     <button id="btnCine" class="btn">نمای سینمایی</button>
     <button id="btnReset" class="btn">بازنشانی</button>
+  </div>
+</div>
+
+<div id="report" class="overlay hidden">
+  <div class="card wide">
+    <div class="eyebrow">گزارش عملکرد</div>
+    <h2>جمع‌بندی مقابله</h2>
+    <canvas id="repChart" width="560" height="230" style="width:100%;height:auto;background:rgba(4,14,24,.6);border:1px solid var(--line);border-radius:12px"></canvas>
+    <div id="repStats" style="font-size:13px;line-height:2;color:#cfe6fa;margin-top:10px"></div>
+    <div id="repWeak" class="muted" style="line-height:1.9;margin-top:6px"></div>
+    <button id="btnRepClose" class="btn primary" style="margin-top:10px">بستن</button>
   </div>
 </div>
 
