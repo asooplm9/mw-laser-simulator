@@ -1,1 +1,102 @@
-__INDEX__
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111c">
+<title>شبیه‌ساز مفهومی سامانهٔ همدوس ۱ مگاواتی</title>
+<link rel="stylesheet" href="./sim.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="start" class="overlay">
+  <div class="card">
+    <div class="eyebrow">CB-1MW-1405-001 · نسخهٔ نمایشی</div>
+    <h1>شبیه‌ساز مفهومی سامانهٔ لیزری همدوس</h1>
+    <p>نمایش معماری و نحوهٔ کار پروژه: حلقه‌ای از ایستگاه‌ها روی کوه‌های مرزی، هر ۲۰ کیلومتر یک ایستگاه، مراکز فرماندهی و کنترل، دیوار دفاعی شبکه‌ای، و مقابله با اهداف ورودی.</p>
+    <p class="muted">همهٔ اعداد و نمایش‌ها مفهومی‌اند. این صفحه شبیه‌سازی آموزشی است و مشخصات فنی یا ساخت واقعی در آن نیست.</p>
+    <button id="btnStart" class="btn primary">شروع شبیه‌سازی</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="brand"><span class="mark">MW</span><div><b>شبیه‌ساز مفهومی سامانهٔ همدوس</b><small>نمایش معماری و نحوهٔ کار</small></div></div>
+  <div class="top-actions">
+    <span class="pill"><i id="dot"></i><span id="stateText">آماده</span></span>
+    <button id="btnPause" class="btn">توقف</button>
+    <button id="btnHelp" class="btn">نحوهٔ کار</button>
+  </div>
+</header>
+
+<aside class="panel stats">
+  <h3>وضعیت میدان</h3>
+  <div class="row"><span>موج</span><b id="sWave">۰</b></div>
+  <div class="row"><span>اهداف فعال</span><b id="sActive">۰</b></div>
+  <div class="row"><span>منهدم‌شده</span><b id="sKilled">۰</b></div>
+  <div class="row"><span>نفوذکرده</span><b id="sLeaked">۰</b></div>
+  <div class="row"><span>انرژی مصرفی (نمایشی)</span><b id="sEnergy">۰</b></div>
+  <div class="row"><span>آمادگی سامانه</span><b id="sReady">۱۰۰٪</b></div>
+  <h3>ایستگاه انتخابی</h3>
+  <div class="row"><span>ایستگاه</span><b id="sStName">ـ</b></div>
+  <div class="row"><span>فاصله از مرکز</span><b id="sStDist">ـ</b></div>
+  <div class="row"><span>وضعیت جوی</span><b id="sStWeather">ـ</b></div>
+  <div class="row"><span>کیفیت پرتو</span><b id="sStQuality">ـ</b></div>
+  <div class="row"><span>وضعیت</span><b id="sStState">ـ</b></div>
+</aside>
+
+<canvas id="radar" class="panel radar" width="360" height="360"></canvas>
+
+<div class="panel controls">
+  <div class="ctrl-row">
+    <label>سرعت شبیه‌سازی</label>
+    <input id="speed" type="range" min="0.5" max="4" step="0.5" value="1.5">
+    <span id="speedVal">×۱٫۵</span>
+  </div>
+  <div class="ctrl-row">
+    <label>تعداد اهداف هر موج</label>
+    <input id="count" type="range" min="2" max="16" step="1" value="6">
+    <span id="countVal">۶</span>
+  </div>
+  <div class="ctrl-row wrap">
+    <label>شرایط جوی</label>
+    <button class="chip" data-w="auto">خودکار (چهار منطقه)</button>
+    <button class="chip" data-w="clear">صاف</button>
+    <button class="chip" data-w="dust">گرد و غبار</button>
+    <button class="chip" data-w="fog">مه</button>
+    <button class="chip" data-w="wind">باد و تلاطم</button>
+  </div>
+  <div class="ctrl-row wrap">
+    <button id="btnWave" class="btn primary">شروع موج جدید</button>
+    <button id="btnCine" class="btn">نمای سینمایی</button>
+    <button id="btnReset" class="btn">بازنشانی</button>
+  </div>
+</div>
+
+<div id="help" class="overlay hidden">
+  <div class="card wide">
+    <div class="eyebrow">نحوهٔ کار · طبق سند CB-1MW-1405-001</div>
+    <h2>پروژه چطور کار می‌کند؟</h2>
+    <ol class="steps">
+      <li><b>شناسایی:</b> رادار هر ایستگاه و رادارهای پشتیبان، هر شیء ورودی را از آن سوی مرز ردیابی می‌کنند و داده‌اش را به مرکز می‌فرستند.</li>
+      <li><b>تصمیم و تخصیص:</b> مرکز فرماندهی و کنترل (C2) تصمیم می‌گیرد کدام ایستگاه کدام هدف را بگیرد. هوش مصنوعی فقط پیشنهاد می‌دهد و تصمیم نهایی با انسان است.</li>
+      <li><b>دیوار دفاعی شبکه‌ای:</b> ایستگاه‌های مجاور به هم وصل‌اند و یک شبکهٔ چندضلعی نورانی، دیوار دفاعی را در سرتاسر مرز می‌سازند.</li>
+      <li><b>رهگیری:</b> ایستگاه نزدیک و آزاد پرتو را روی هدف قفل می‌کند و در کمترین زمان آن را از کار می‌اندازد.</li>
+      <li><b>سامانهٔ کمکی:</b> هر ایستگاه لیزر و رادار حفاظتی خودش را دارد تا تهدیدهای نزدیک دستگاه را دفع کند.</li>
+      <li><b>محدودیت‌های محیطی:</b> گرد و غبار، مه، تلاطم و «شکوفایی گرمایی» کیفیت پرتو را کم می‌کنند. در نمایش، کیفیت پرتو و زمان انهدام همین را نشان می‌دهد.</li>
+      <li><b>انرژی و خنک‌کاری:</b> منبع توان خودکفا و سامانهٔ خنک‌کاری، آمادگی ایستگاه را حفظ می‌کنند. مصرف انرژی در پنل نمایش داده می‌شود.</li>
+      <li><b>پناهگاه تونلی:</b> در شرایط بحرانی، ایستگاه روی ریل به داخل تونل می‌رود و با فرمان مرکز دوباره بیرون می‌آید.</li>
+      <li><b>کنترل فرماندهی:</b> مرکز اصلی مراکز منطقه‌ای را می‌پاید و همه‌چیز ۲۴ ساعته زیر رصد است. امنیت در چند لایه طراحی شده است.</li>
+    </ol>
+    <p class="muted">این نمایش، مفاهیم سند را قابل دیدن می‌کند. عددها نمایشی‌اند و ادعای عملکرد واقعی نیستند.</p>
+    <button id="btnHelpClose" class="btn primary">بستن</button>
+  </div>
+</div>
+
+<div id="tip" class="tip hidden"></div>
+<script type="module" src="./sim.js"></script>
+</body>
+</html>
