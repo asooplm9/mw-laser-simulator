@@ -289,7 +289,6 @@ const wallEmitters = [];
   scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending })));
 }
 
-// دریاها، کویرها، کشورهای همسایه، تونل و ریل، برق و خنک‌کاری، جاده و ماشین‌ها (فقط افزوده)
 const landmarks = [
   { pos: new THREE.Vector3(0, 9, 0), text: 'شهر مرکزی · مرکز فرماندهی' },
   { pos: new THREE.Vector3(Math.cos(2.5) * 24, heightAt(Math.cos(2.5) * 24, Math.sin(2.5) * 24) + 4, Math.sin(2.5) * 24), text: 'بیابان خشک' },
@@ -539,7 +538,7 @@ function simulate(dt) {
     }
   }
   if (threats.length === 0) {
-    if (S.wave > 0 && !S.waveReported) {
+    if (S.wave > 0 && !S.waveReported && (S.waveStationKills + S.waveWallKills) > 0) {
       S.waveReported = true;
       logLine('پایان موج ' + fa(S.wave) + ': ایستگاه‌ها ' + fa(S.waveStationKills) + ' · دیوار دفاعی ' + fa(S.waveWallKills), 'ok');
     }
@@ -708,7 +707,6 @@ function animate() {
     we.tipMat.color.setRGB(0.3 + 0.4 * k, 0.75 + 0.2 * k, 1);
     we.linkMat.opacity = 0.3 + 0.35 * k;
   }
-  // روز و شب
   S.dayT += raw;
   const dl = 0.5 + 0.5 * Math.sin(S.dayT * 0.04 + 1.2);
   if (S.weatherMode === 'auto') {
