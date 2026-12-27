@@ -201,7 +201,7 @@ function makeStation(i) {
   return {
     i, angle: t, x, z, y, group: g, lampMat, dish, headWorld, regional,
     beam, glow, state: 'idle', target: null, killLeft: 0, coop: 0,
-    weather: 'clear', quality: 1,
+    weather: 'clear', quality: 1, effQ: 1, heat: 0, link: true, linkT: 0, offline: false, offT: 0,
     name: regional ? `ایستگاه ${fa(i + 1)} (مرکز منطقه‌ای)` : `ایستگاه ${fa(i + 1)}`,
   };
 }
@@ -382,7 +382,7 @@ function spawnThreat(wave) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
   scene.add(g);
-  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner };
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner, eo: false };
   g.lookAt(target);
   threats.push(th);
   logLine(runner ? ('رادار: ' + KIND_FA[kind] + ' از سوی مرز به سمت دیوار لیزری در حرکت است') : ('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد'), 'radar');
@@ -402,6 +402,7 @@ const S = {
   wave: 0, killed: 0, leaked: 0, energy: 0, readiness: 100,
   weatherMode: 'auto', selected: 0, cine: false, nextWaveIn: 3, time: 0, wallFlash: 0,
   waveStationKills: 0, waveWallKills: 0, waveReported: false, dayT: 0,
+  satT: 20, linkT: 10, downT: 18,
 };
 let raycaster;
 const pointer = new THREE.Vector2();
@@ -447,10 +448,12 @@ function resetSim() {
   threats.length = 0;
   for (const st of stations) {
     st.state = 'idle'; st.target = null; st.killLeft = 0; st.coop = 0;
+    st.heat = 0; st.effQ = st.quality; st.link = true; st.linkT = 0; st.offline = false; st.offT = 0;
     st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b);
   }
   S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3; S.wallFlash = 0;
   S.waveStationKills = 0; S.waveWallKills = 0; S.waveReported = false; S.dayT = 0;
+  S.satT = 20; S.linkT = 10; S.downT = 18;
   logs.length = 0;
   logLine('رصد خودکار ۲۴ ساعته فعال شد · رادارها و حسگرها در حال پایش مرز', 'radar');
 }
@@ -477,8 +480,48 @@ function wallKill(th) {
   th.alive = false; scene.remove(th.g); threats.splice(threats.indexOf(th), 1);
 }
 
+function gapBonus(th) {
+  let a = Math.atan2(th.pos.z, th.pos.x); if (a < 0) a += Math.PI * 2;
+  const idx = Math.round(a / (Math.PI * 2) * STATIONS) % STATIONS;
+  return stations[idx].offline ? 8 : 0;
+}
+function nearestStation(th) {
+  let best = null, bd = 1e9;
+  for (const st of stations) { const d = th.pos.distanceTo(st.headWorld); if (d < bd) { bd = d; best = st; } }
+  return { st: best, d: bd };
+}
+function layers(dt) {
+  S.satT -= dt;
+  if (S.satT <= 0) {
+    S.satT = 22 + Math.random() * 10;
+    const n = threats.filter(t => t.alive).length;
+    if (n > 0) logLine('ماهواره: پایش سراسری مرز انجام شد · ' + fa(n) + ' اثر گرمایی شناسایی شد', 'radar');
+  }
+  for (const th of threats) {
+    if (!th.alive || th.eo) continue;
+    const ns = nearestStation(th);
+    if (ns.d < 26 && !ns.st.offline) { th.eo = true; if (Math.random() < 0.45) logLine('حسگر نوری ' + ns.st.name + ': هدف تایید شد · داده‌ها در مرکز ادغام شد', 'ai'); }
+  }
+  S.linkT -= dt;
+  if (S.linkT <= 0 && S.wave > 0) {
+    S.linkT = 14 + Math.random() * 12;
+    const st = stations[Math.floor(Math.random() * STATIONS)];
+    if (st.link && !st.offline) { st.link = false; st.linkT = 6 + Math.random() * 5; logLine('مرکز فرماندهی: ارتباط ' + st.name + ' قطع شد · ایستگاه وارد حالت خودکار شد', 'ai'); }
+  }
+  S.downT -= dt;
+  if (S.downT <= 0 && S.wave > 0) {
+    S.downT = 32 + Math.random() * 18;
+    const st = stations[Math.floor(Math.random() * STATIONS)];
+    if (!st.offline && st.state !== 'firing') { st.offline = true; st.offT = 9 + Math.random() * 5; st.heat = 0; st.effQ = 0; st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0xff4d5e); logLine('آسیب: ' + st.name + ' از مدار خارج شد · پوشش شکاف به ایستگاه‌های همسایه واگذار شد', 'ok'); }
+  }
+  for (const st of stations) {
+    if (!st.link) { st.linkT -= dt; if (st.linkT <= 0) { st.link = true; logLine('مرکز فرماندهی: ارتباط ' + st.name + ' دوباره برقرار شد', 'ai'); } }
+    if (st.offline) { st.offT -= dt; if (st.offT <= 0) { st.offline = false; st.lampMat.color.setHex(0x57e39b); logLine(st.name + ' دوباره فعال شد · به شبکهٔ پدافند پیوست', 'ok'); } }
+  }
+}
 function simulate(dt) {
   S.time += dt;
+  layers(dt);
   for (let i = threats.length - 1; i >= 0; i--) {
     const th = threats[i];
     if (!th.alive) continue;
@@ -494,13 +537,16 @@ function simulate(dt) {
     if (th.atStation && th.pos.distanceTo(th.target) < 3.2) { wallKill(th); continue; }
   }
   for (const st of stations) {
+    if (st.state !== 'firing') { st.heat = Math.max(0, st.heat - dt * (st.coop > 0 ? 0.3 : 0.11)); }
+    st.effQ = st.offline ? 0 : Math.max(0.2, st.quality * (1 - 0.55 * st.heat));
     if (st.coop > 0) { st.coop -= dt; if (st.coop <= 0) { st.coop = 0; st.state = 'idle'; st.lampMat.color.setHex(0x57e39b); } }
+    if (st.offline) continue;
     if (st.state === 'firing' && st.target) {
       const th = st.target;
       if (!th.alive || !threats.includes(th)) { releaseStation(st, 0x57e39b, 0); continue; }
       tmpD.copy(th.pos).sub(st.headWorld);
       const d = tmpD.length();
-      if (d > ENGAGE_RANGE + 2) {
+      if (d > ENGAGE_RANGE + 2 + gapBonus(th)) {
         if (th.assigned === st) th.assigned = null;
         if (th.helpers) th.helpers = th.helpers.filter(h => h !== st);
         releaseStation(st, 0x57e39b, 0);
@@ -512,7 +558,9 @@ function simulate(dt) {
       st.beam.quaternion.setFromUnitVectors(up, tmpD);
       st.glow.quaternion.copy(st.beam.quaternion);
       st.beam.scale.set(1, d, 1); st.glow.scale.set(1, d, 1);
-      st.killLeft -= dt;
+      st.heat = Math.min(1, st.heat + dt * (0.1 + (st.weather === 'dust' ? 0.05 : 0)));
+      st.effQ = Math.max(0.2, st.quality * (1 - 0.55 * st.heat));
+      st.killLeft -= dt * Math.max(0.35, 1 - 0.6 * st.heat);
       S.energy += 0.55 * dt;
       if (st.killLeft <= 0) {
         const helpers = (th.helpers || []).slice();
@@ -527,20 +575,22 @@ function simulate(dt) {
         S.waveStationKills++;
         logLine('ایستگاه ' + fa(st.i + 1) + (helpers.length ? ' با همکاری ایستگاه ' + fa(helpers[0].i + 1) : '') + ': هدف منهدم شد', 'ok');
       }
-    } else if (st.state === 'idle' && st.coop <= 0) {
+    } else if (st.state === 'idle' && st.coop <= 0 && !st.offline) {
       let best = null, bestD = ENGAGE_RANGE;
       for (const th of threats) {
         if (!th.alive || th.runner || th.assigned === st) continue;
         if (th.assigned && (th.kind === 'drone' || (th.helpers && th.helpers.length >= 1))) continue;
         if (th.helpers && th.helpers.includes(st)) continue;
         const d = th.pos.distanceTo(st.headWorld);
-        if (d < bestD) { bestD = d; best = th; }
+        const lim = ENGAGE_RANGE + gapBonus(th);
+        if (d < lim && d < bestD) { bestD = d; best = th; }
       }
       if (best) {
         const isHelper = !!best.assigned;
         if (isHelper) best.helpers.push(st); else best.assigned = st;
         st.target = best; st.state = 'firing';
-        st.killLeft = (4.2 / Math.max(0.35, st.quality) + 0.5) * (isHelper ? 1.5 : 1);
+        st.killLeft = (4.2 / Math.max(0.35, st.effQ) + 0.5) * (isHelper ? 1.5 : 1);
+        if (!st.link) logLine(st.name + ': رهگیری در حالت خودکار (بدون مرکز)', 'ai');
         st.lampMat.color.setHex(0x5fd8ff);
         logLine('هوش مصنوعی: ایستگاه ' + fa(st.i + 1) + (isHelper ? ' به عنوان پشتیبان به کمک آمد' : ' پیشنهاد شد') + (isHelper ? '' : ' (اطمینان ' + fa(Math.round(70 + st.quality * 25 + Math.random() * 5)) + '٪) · مرکز تایید کرد'), 'ai');
       }
@@ -631,7 +681,7 @@ function drawRadar() {
   }
   for (const st of stations) {
     const px = cx + st.x * sc, py = cy + st.z * sc;
-    rctx.fillStyle = st.state === 'firing' ? '#5fd8ff' : st.coop > 0 ? '#ffb454' : '#57e39b';
+    rctx.fillStyle = st.offline ? '#ff4d5e' : st.state === 'firing' ? '#5fd8ff' : st.coop > 0 ? '#ffb454' : '#57e39b';
     rctx.beginPath(); rctx.arc(px, py, st.regional ? 4.5 : 3.2, 0, Math.PI * 2); rctx.fill();
     if (st.i === S.selected) { rctx.strokeStyle = '#fff'; rctx.lineWidth = 1.3; rctx.beginPath(); rctx.arc(px, py, 7, 0, Math.PI * 2); rctx.stroke(); }
   }
@@ -666,8 +716,8 @@ function updateUI() {
   $('sStName').textContent = st.name;
   $('sStDist').textContent = fa1(Math.hypot(st.x, st.z)) + ' کیلومتر';
   $('sStWeather').textContent = WEATHER[st.weather].fa;
-  $('sStQuality').textContent = fa(Math.round(st.quality * 100)) + '٪';
-  $('sStState').textContent = st.state === 'firing' ? 'در حال رهگیری' : st.coop > 0 ? 'خنک‌سازی' : 'آماده';
+  $('sStQuality').textContent = fa(Math.round(st.effQ * 100)) + '٪';
+  $('sStState').textContent = st.offline ? 'خارج از مدار' : st.state === 'firing' ? (st.link ? 'در حال رهگیری' : 'رهگیری خودکار') : st.coop > 0 ? 'خنک‌سازی' : st.link ? 'آماده' : 'آماده (خودکار)';
   const firing = stations.some(s => s.state === 'firing');
   dot.className = !S.running ? '' : S.paused ? 'off' : firing ? 'busy' : '';
   stateText.textContent = !S.running ? 'آماده' : S.paused ? 'متوقف' : firing ? 'در حال مقابله' : 'رصد';
