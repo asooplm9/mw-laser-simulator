@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { addGeography } from './geo.js?v=7';
+import { addGeography } from './geo.js?v=8';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -460,22 +460,25 @@ let missileGeo, missileMat, missileTailMat;
   }
   for (let i = 0; i < 8; i++) { const t = ((i + 0.5) / 8) * Math.PI * 2; makeSite(t, borderR(t) - 7.5); }
   for (const t of [0.6, 2.2, 3.7, 5.2]) makeSite(t, 24);
-  missileGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.5, 6); missileGeo.rotateX(Math.PI / 2);
-  missileMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
-  missileTailMat = new THREE.MeshBasicMaterial({ color: 0xff8a3c, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+  missileGeo = new THREE.CylinderGeometry(0.3, 0.3, 2.6, 8); missileGeo.rotateX(Math.PI / 2);
+  missileMat = new THREE.MeshBasicMaterial({ color: 0xffe9a8 });
+  missileTailMat = new THREE.MeshBasicMaterial({ color: 0xff8a3c, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
 }
 function launchMissile(site, th) {
-  site.ready = 7.5;
+  site.ready = 6.5;
   site.target = th;
   const m = new THREE.Group();
   m.add(new THREE.Mesh(missileGeo, missileMat));
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.6, 6), missileTailMat);
-  tail.rotation.x = Math.PI / 2; tail.position.z = -1.4; m.add(tail);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.6, 8), missileTailMat);
+  tail.rotation.x = Math.PI / 2; tail.position.z = -2.2; m.add(tail);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.9, 8, 6), missileTailMat);
+  glow.position.z = -1.6; m.add(glow);
   m.position.copy(site.pos);
   m.lookAt(th.pos);
   scene.add(m);
-  missiles.push({ m, site, th, speed: 22, age: 0, trail: 0 });
-  spawnSmoke(site.pos, 2, 0.4, true);
+  missiles.push({ m, site, th, speed: 18, age: 0, trail: 0 });
+  spawnSmoke(site.pos, 5, 1.2, true);
+  spawnShock(site.pos, 4);
   S.missilesFired++; S.kMissilesUsed = (S.kMissilesUsed || 0);
   logLine('سایت موشکی: شلیک به سمت ' + KIND_FA[th.kind] + ' که از دیوار لیزری عبور کرد', 'radar');
 }
@@ -522,7 +525,7 @@ function updateMissiles(dt) {
     ms.m.position.addScaledVector(tmpMissileV, ms.speed * dt);
     ms.m.lookAt(ms.th.pos);
     ms.trail -= dt;
-    if (ms.trail <= 0) { ms.trail = 0.055; spawnSmoke(ms.m.position, 1, 0.3, true); }
+    if (ms.trail <= 0) { ms.trail = 0.06; spawnSmoke(ms.m.position, 2, 0.5, true); }
   }
 }
 
@@ -601,7 +604,7 @@ function spawnThreat(wave, sector) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
   scene.add(g);
-  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner, eo: false, stealth: !runner && Math.random() < 0.22, inside: false, missileOut: false, wob: Math.random() * 6.28 };
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner, eo: false, stealth: !runner && Math.random() < 0.35, inside: false, missileOut: false, wob: Math.random() * 6.28 };
   g.lookAt(target);
   threats.push(th);
   logLine(runner ? ('رادار: ' + KIND_FA[kind] + ' از سوی مرز به سمت دیوار لیزری در حرکت است') : ('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد'), 'radar');
