@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { addGeography } from './geo.js';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -288,6 +289,16 @@ const wallEmitters = [];
   scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending })));
 }
 
+// دریاها، کویرها، کوه‌ها و کشورهای همسایه (فقط افزوده)
+const landmarks = [
+  { pos: new THREE.Vector3(0, 9, 0), text: 'شهر مرکزی · مرکز فرماندهی' },
+  { pos: new THREE.Vector3(Math.cos(2.5) * 24, heightAt(Math.cos(2.5) * 24, Math.sin(2.5) * 24) + 4, Math.sin(2.5) * 24), text: 'بیابان خشک' },
+  { pos: new THREE.Vector3(Math.cos(0.3) * 25, heightAt(Math.cos(0.3) * 25, Math.sin(0.3) * 25) + 4, Math.sin(0.3) * 25), text: 'دشت و جنگل' },
+  { pos: new THREE.Vector3(Math.cos(-1.6) * 68, 1, Math.sin(-1.6) * 68), text: 'دریا' },
+  { pos: new THREE.Vector3(stations[0].x, stations[0].y + 10, stations[0].z), text: 'کوه‌های مرزی · حلقهٔ ایستگاه‌ها' },
+];
+addGeography(THREE, scene, heightAt, borderR, landmarks);
+
 let dust;
 {
   const N = 700;
@@ -335,9 +346,16 @@ function spawnThreat(wave) {
   const a = Math.random() * Math.PI * 2;
   const r = borderR(a) + 24 + Math.random() * 6;
   const start = new THREE.Vector3(Math.cos(a) * r, 9 + Math.random() * 5, Math.sin(a) * r);
-  let target;
   const roll = Math.random();
-  if (roll < 0.6) target = new THREE.Vector3((Math.random() - 0.5) * 5, 1.5, (Math.random() - 0.5) * 5);
+  const runner = Math.random() < 0.4;
+  let target;
+  if (runner) {
+    const tw = a + (Math.random() - 0.5) * 0.25;
+    const rw = borderR(tw) - 3.4;
+    const wx = Math.cos(tw) * rw, wz = Math.sin(tw) * rw;
+    target = new THREE.Vector3(wx, heightAt(wx, wz) + 3.0, wz);
+  }
+  else if (roll < 0.6) target = new THREE.Vector3((Math.random() - 0.5) * 5, 1.5, (Math.random() - 0.5) * 5);
   else if (roll < 0.85) { const s = stations[Math.floor(Math.random() * STATIONS)]; target = new THREE.Vector3(s.x, s.y + 3, s.z); }
   else { const t2 = Math.random() * Math.PI * 2, rr = Math.random() * 30; target = new THREE.Vector3(Math.cos(t2) * rr, 1.5, Math.sin(t2) * rr); }
   const g = new THREE.Group();
@@ -356,10 +374,10 @@ function spawnThreat(wave) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
   scene.add(g);
-  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, wave, atStation: roll >= 0.6 && roll < 0.85 };
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner };
   g.lookAt(target);
   threats.push(th);
-  logLine('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد', 'radar');
+  logLine(runner ? ('رادار: ' + KIND_FA[kind] + ' از سوی مرز به سمت دیوار لیزری در حرکت است') : ('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد'), 'radar');
   return th;
 }
 
@@ -380,8 +398,8 @@ let raycaster;
 const pointer = new THREE.Vector2();
 
 function autoWeather(t) {
-  const a = ((t % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-  return WEATHER_ORDER[Math.floor(a / (Math.PI * 2) * WEATHER_ORDER.length) % WEATHER_ORDER.length];
+  const a = ((t % (Math.PI * 4)) + Math.PI * 4) % (Math.PI * 4);
+  return WEATHER_ORDER[Math.floor(a / (Math.PI * 4) * WEATHER_ORDER.length) % WEATHER_ORDER.length];
 }
 function updateWeather() {
   if (S.weatherMode === 'auto') {
@@ -483,7 +501,7 @@ function simulate(dt) {
     } else if (st.state === 'idle' && st.coop <= 0) {
       let best = null, bestD = ENGAGE_RANGE;
       for (const th of threats) {
-        if (!th.alive || th.assigned) continue;
+        if (!th.alive || th.assigned || th.runner) continue;
         const d = th.pos.distanceTo(st.headWorld);
         if (d < bestD) { bestD = d; best = th; }
       }
@@ -515,17 +533,11 @@ function updateCamera(dt) {
 }
 
 const labelsEl = document.getElementById('labels');
-const landmarks = [
-  { pos: new THREE.Vector3(0, 9, 0), text: 'شهر مرکزی · مرکز فرماندهی' },
-  { pos: new THREE.Vector3(Math.cos(2.5) * 24, heightAt(Math.cos(2.5) * 24, Math.sin(2.5) * 24) + 4, Math.sin(2.5) * 24), text: 'بیابان خشک' },
-  { pos: new THREE.Vector3(Math.cos(0.3) * 25, heightAt(Math.cos(0.3) * 25, Math.sin(0.3) * 25) + 4, Math.sin(0.3) * 25), text: 'دشت و جنگل' },
-  { pos: new THREE.Vector3(Math.cos(-1.6) * 68, 1, Math.sin(-1.6) * 68), text: 'دریا' },
-  { pos: new THREE.Vector3(stations[0].x, stations[0].y + 10, stations[0].z), text: 'کوه‌های مرزی · حلقهٔ ایستگاه‌ها' },
-];
 for (const lm of landmarks) {
   const d = document.createElement('div');
   d.className = 'maplabel';
   d.textContent = lm.text;
+  if (lm.color) { d.style.color = lm.color; d.style.borderColor = lm.color; }
   labelsEl.appendChild(d);
   lm.el = d;
 }
