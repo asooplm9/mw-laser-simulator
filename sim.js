@@ -408,7 +408,7 @@ function startWave() {
   S.wave++;
   const n = S.count;
   for (let i = 0; i < n; i++) {
-    setTimeout(() => { if (S.running && !S.paused) spawnThreat(S.wave); }, i * 700);
+    setTimeout(() => { if (S.running && !S.paused) spawnThreat(S.wave); }, i * 250);
   }
   S.nextWaveIn = 6;
 }
@@ -475,7 +475,7 @@ function simulate(dt) {
         S.killed++;
         S.energy += 4;
         logLine('ایستگاه ' + fa(st.i + 1) + ': هدف منهدم شد', 'ok');
-        st.target = null; st.state = 'idle'; st.coop = 1.2; st.lampMat.color.setHex(0xffb454);
+        st.target = null; st.state = 'idle'; st.coop = 2.4; st.lampMat.color.setHex(0xffb454);
       }
     } else if (st.state === 'idle' && st.coop <= 0) {
       let best = null, bestD = ENGAGE_RANGE;
@@ -487,7 +487,7 @@ function simulate(dt) {
       if (best) {
         best.assigned = st;
         st.target = best; st.state = 'firing';
-        st.killLeft = 1.15 / Math.max(0.35, st.quality) + 0.25;
+        st.killLeft = 2.0 / Math.max(0.35, st.quality) + 0.5;
         st.lampMat.color.setHex(0x5fd8ff);
         logLine('هوش مصنوعی: ایستگاه ' + fa(st.i + 1) + ' پیشنهاد شد (اطمینان ' + fa(Math.round(70 + st.quality * 25 + Math.random() * 5)) + '٪) · مرکز تایید کرد', 'ai');
       }
