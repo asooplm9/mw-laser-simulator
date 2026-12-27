@@ -289,7 +289,7 @@ const wallEmitters = [];
   scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending })));
 }
 
-// دریاها، کویرها، کوه‌ها و کشورهای همسایه (فقط افزوده)
+// دریاها، کویرها، کشورهای همسایه، تونل و ریل، برق و خنک‌کاری، جاده و ماشین‌ها (فقط افزوده)
 const landmarks = [
   { pos: new THREE.Vector3(0, 9, 0), text: 'شهر مرکزی · مرکز فرماندهی' },
   { pos: new THREE.Vector3(Math.cos(2.5) * 24, heightAt(Math.cos(2.5) * 24, Math.sin(2.5) * 24) + 4, Math.sin(2.5) * 24), text: 'بیابان خشک' },
@@ -374,7 +374,7 @@ function spawnThreat(wave) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
   scene.add(g);
-  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner };
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner };
   g.lookAt(target);
   threats.push(th);
   logLine(runner ? ('رادار: ' + KIND_FA[kind] + ' از سوی مرز به سمت دیوار لیزری در حرکت است') : ('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد'), 'radar');
@@ -393,6 +393,7 @@ const S = {
   running: false, paused: false, speed: 1.5, count: 6,
   wave: 0, killed: 0, leaked: 0, energy: 0, readiness: 100,
   weatherMode: 'auto', selected: 0, cine: false, nextWaveIn: 3, time: 0, wallFlash: 0,
+  waveStationKills: 0, waveWallKills: 0, waveReported: false, dayT: 0,
 };
 let raycaster;
 const pointer = new THREE.Vector2();
@@ -424,6 +425,9 @@ updateWeather();
 
 function startWave() {
   S.wave++;
+  S.waveStationKills = 0;
+  S.waveWallKills = 0;
+  S.waveReported = false;
   const n = S.count;
   for (let i = 0; i < n; i++) {
     setTimeout(() => { if (S.running && !S.paused) spawnThreat(S.wave); }, i * 250);
@@ -438,6 +442,7 @@ function resetSim() {
     st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b);
   }
   S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3; S.wallFlash = 0;
+  S.waveStationKills = 0; S.waveWallKills = 0; S.waveReported = false; S.dayT = 0;
   logs.length = 0;
   logLine('رصد خودکار ۲۴ ساعته فعال شد · رادارها و حسگرها در حال پایش مرز', 'radar');
 }
@@ -446,13 +451,20 @@ const clock = new THREE.Clock();
 const up = new THREE.Vector3(0, 1, 0);
 const tmpD = new THREE.Vector3();
 
+function releaseStation(st, color, coop) {
+  st.target = null; st.state = 'idle';
+  st.beam.visible = false; st.glow.visible = false;
+  st.coop = coop || 0;
+  st.lampMat.color.setHex(color);
+}
 function wallKill(th) {
-  const st0 = th.assigned;
-  if (st0 && st0.target === th) { st0.target = null; st0.state = 'idle'; st0.beam.visible = false; st0.glow.visible = false; st0.lampMat.color.setHex(0x57e39b); }
+  if (th.helpers) for (const h of th.helpers) { if (h.target === th) releaseStation(h, 0x57e39b, 0); }
+  if (th.assigned && th.assigned.target === th) releaseStation(th.assigned, 0x57e39b, 0);
   explode(th.pos, true);
   S.killed++;
   S.energy += 1.5;
   S.wallFlash = 1;
+  S.waveWallKills++;
   logLine('دیوار دفاعی: ' + KIND_FA[th.kind] + ' در برخورد با دیوار منهدم شد', 'ok');
   th.alive = false; scene.remove(th.g); threats.splice(threats.indexOf(th), 1);
 }
@@ -477,10 +489,15 @@ function simulate(dt) {
     if (st.coop > 0) { st.coop -= dt; if (st.coop <= 0) { st.coop = 0; st.state = 'idle'; st.lampMat.color.setHex(0x57e39b); } }
     if (st.state === 'firing' && st.target) {
       const th = st.target;
-      if (!th.alive || !threats.includes(th)) { st.state = 'idle'; st.target = null; st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b); continue; }
+      if (!th.alive || !threats.includes(th)) { releaseStation(st, 0x57e39b, 0); continue; }
       tmpD.copy(th.pos).sub(st.headWorld);
       const d = tmpD.length();
-      if (d > ENGAGE_RANGE + 2) { th.assigned = null; st.state = 'idle'; st.target = null; st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b); continue; }
+      if (d > ENGAGE_RANGE + 2) {
+        if (th.assigned === st) th.assigned = null;
+        if (th.helpers) th.helpers = th.helpers.filter(h => h !== st);
+        releaseStation(st, 0x57e39b, 0);
+        continue;
+      }
       st.beam.visible = true; st.glow.visible = true;
       st.beam.position.copy(st.headWorld); st.glow.position.copy(st.headWorld);
       tmpD.normalize();
@@ -490,31 +507,42 @@ function simulate(dt) {
       st.killLeft -= dt;
       S.energy += 0.55 * dt;
       if (st.killLeft <= 0) {
-        st.beam.visible = false; st.glow.visible = false;
+        const helpers = (th.helpers || []).slice();
+        const primary = th.assigned;
         explode(th.pos, true);
+        if (primary && primary !== st && primary.target === th) releaseStation(primary, 0x57e39b, 0.6);
+        for (const h of helpers) { if (h !== st && h.target === th) releaseStation(h, 0x57e39b, 0.6); }
+        releaseStation(st, 0xffb454, 1.0);
         th.alive = false; scene.remove(th.g); threats.splice(threats.indexOf(th), 1);
         S.killed++;
         S.energy += 4;
-        logLine('ایستگاه ' + fa(st.i + 1) + ': هدف منهدم شد', 'ok');
-        st.target = null; st.state = 'idle'; st.coop = 1.0; st.lampMat.color.setHex(0xffb454);
+        S.waveStationKills++;
+        logLine('ایستگاه ' + fa(st.i + 1) + (helpers.length ? ' با همکاری ایستگاه ' + fa(helpers[0].i + 1) : '') + ': هدف منهدم شد', 'ok');
       }
     } else if (st.state === 'idle' && st.coop <= 0) {
       let best = null, bestD = ENGAGE_RANGE;
       for (const th of threats) {
-        if (!th.alive || th.assigned || th.runner) continue;
+        if (!th.alive || th.runner || th.assigned === st) continue;
+        if (th.assigned && (th.kind === 'drone' || (th.helpers && th.helpers.length >= 1))) continue;
+        if (th.helpers && th.helpers.includes(st)) continue;
         const d = th.pos.distanceTo(st.headWorld);
         if (d < bestD) { bestD = d; best = th; }
       }
       if (best) {
-        best.assigned = st;
+        const isHelper = !!best.assigned;
+        if (isHelper) best.helpers.push(st); else best.assigned = st;
         st.target = best; st.state = 'firing';
-        st.killLeft = 4.2 / Math.max(0.35, st.quality) + 0.5;
+        st.killLeft = (4.2 / Math.max(0.35, st.quality) + 0.5) * (isHelper ? 1.5 : 1);
         st.lampMat.color.setHex(0x5fd8ff);
-        logLine('هوش مصنوعی: ایستگاه ' + fa(st.i + 1) + ' پیشنهاد شد (اطمینان ' + fa(Math.round(70 + st.quality * 25 + Math.random() * 5)) + '٪) · مرکز تایید کرد', 'ai');
+        logLine('هوش مصنوعی: ایستگاه ' + fa(st.i + 1) + (isHelper ? ' به عنوان پشتیبان به کمک آمد' : ' پیشنهاد شد') + (isHelper ? '' : ' (اطمینان ' + fa(Math.round(70 + st.quality * 25 + Math.random() * 5)) + '٪) · مرکز تایید کرد'), 'ai');
       }
     }
   }
   if (threats.length === 0) {
+    if (S.wave > 0 && !S.waveReported) {
+      S.waveReported = true;
+      logLine('پایان موج ' + fa(S.wave) + ': ایستگاه‌ها ' + fa(S.waveStationKills) + ' · دیوار دفاعی ' + fa(S.waveWallKills), 'ok');
+    }
     S.nextWaveIn -= dt;
     if (S.nextWaveIn <= 0) startWave();
   }
@@ -680,7 +708,14 @@ function animate() {
     we.tipMat.color.setRGB(0.3 + 0.4 * k, 0.75 + 0.2 * k, 1);
     we.linkMat.opacity = 0.3 + 0.35 * k;
   }
-  sun.intensity = 2.0 + 0.08 * Math.sin(t * 0.6);
+  // روز و شب
+  S.dayT += raw;
+  const dl = 0.5 + 0.5 * Math.sin(S.dayT * 0.04 + 1.2);
+  if (S.weatherMode === 'auto') {
+    sun.intensity = 0.55 + 2.0 * dl;
+    scene.fog.color.setRGB(0.025 + 0.075 * dl, 0.06 + 0.11 * dl, 0.1 + 0.14 * dl);
+    scene.background.setRGB(0.008 + 0.035 * dl, 0.022 + 0.075 * dl, 0.045 + 0.13 * dl);
+  }
   if (dust) {
     dust.rotation.y += raw * (S.weatherMode === 'wind' ? 0.02 : 0.006);
     dust.visible = S.weatherMode === 'dust' || S.weatherMode === 'wind' || S.weatherMode === 'auto';
