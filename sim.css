@@ -45,9 +45,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .ctrl-row span{min-width:34px;text-align:left;color:#fff;font-variant-numeric:tabular-nums}
 .tip{position:fixed;z-index:12;pointer-events:none;background:rgba(6,18,30,.94);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.6;color:#dff6ff;white-space:nowrap}
 @media (max-width:880px){
-  .stats{width:190px;font-size:12px;top:62px;right:8px;padding:9px 10px}
-  .radar{width:150px;height:150px;left:8px;bottom:8px}
-  .controls{width:calc(100% - 16px);left:8px;transform:none;bottom:8px}
-  .controls .ctrl-row.wrap{display:none}
+  .topbar{padding:6px 8px}
+  .brand b{font-size:11px}
   .brand small{display:none}
+  .brand .mark{width:28px;height:28px;font-size:11px;border-radius:8px}
+  .top-actions .btn{padding:5px 9px;font-size:11px}
+  .pill{font-size:10px;padding:3px 7px}
+  .stats{top:52px;right:6px;width:150px;padding:7px 8px;border-radius:11px}
+  .panel h3{font-size:9.5px;margin:0 0 4px}
+  .stats h3:not(:first-child){margin-top:7px;padding-top:6px}
+  .row{font-size:10.5px;padding:1px 0}
+  .radar{width:112px;height:112px;left:6px;bottom:112px;padding:3px}
+  .controls{width:calc(100% - 12px);left:6px;transform:none;bottom:6px;padding:8px 10px;gap:5px}
+  .ctrl-row{font-size:10.5px;gap:7px}
+  .ctrl-row label{min-width:78px}
+  .ctrl-row.wrap{display:none}
+  .ctrl-row span{min-width:26px}
 }
