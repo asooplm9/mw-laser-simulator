@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { addGeography } from './geo.js';
+import { addGeography } from './geo.js?v=7';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
