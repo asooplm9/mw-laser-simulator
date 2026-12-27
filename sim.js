@@ -46,6 +46,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a1b2e);
@@ -66,6 +68,12 @@ controls.autoRotateSpeed = 0.45;
 scene.add(new THREE.HemisphereLight(0xa8d4ff, 0x1a2233, 0.95));
 const sun = new THREE.DirectionalLight(0xffe2b8, 2.1);
 sun.position.set(-70, 90, 55);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -95; sun.shadow.camera.right = 95;
+sun.shadow.camera.top = 95; sun.shadow.camera.bottom = -95;
+sun.shadow.camera.near = 10; sun.shadow.camera.far = 320;
+sun.shadow.bias = -0.0006;
 scene.add(sun);
 const rim = new THREE.DirectionalLight(0x4fb8ff, 0.6);
 rim.position.set(60, 30, -80);
@@ -101,6 +109,7 @@ for (let i = 0; i < pos.count; i++) {
 geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 geo.computeVertexNormals();
 const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.02 }));
+terrain.receiveShadow = true;
 scene.add(terrain);
 
 const water = new THREE.Mesh(new THREE.PlaneGeometry(560, 560), new THREE.MeshStandardMaterial({ color: 0x1e5f8c, roughness: 0.22, metalness: 0.4, transparent: true, opacity: 0.92 }));
@@ -549,8 +558,30 @@ function simulate(dt) {
 }
 
 let cineT = 0;
+const _tmpA = new THREE.Vector3(), _tmpB = new THREE.Vector3();
+function focusStation(st) {
+  const m = Math.hypot(st.x, st.z) || 1;
+  S.zoom = { t: 0, dur: 1.5, c0: camera.position.clone(), t0: controls.target.clone(),
+    c1: new THREE.Vector3(st.x + st.x / m * 11, st.y + 7.5, st.z + st.z / m * 11),
+    t1: new THREE.Vector3(st.x, st.y + 2.6, st.z) };
+}
 function updateCamera(dt) {
-  if (S.cine) {
+  if (S.zoom) {
+    const z = S.zoom; z.t += dt;
+    let k = Math.min(1, z.t / z.dur); k = k * k * (3 - 2 * k);
+    camera.position.lerpVectors(z.c0, z.c1, k);
+    controls.target.lerpVectors(z.t0, z.t1, k);
+    if (z.t >= z.dur) S.zoom = null;
+  } else if (S.tour) {
+    S.tourT = (S.tourT || 0) + dt;
+    const st = stations[(S.tourI || 0) % STATIONS];
+    const ang = S.tourT * 0.45;
+    _tmpA.set(st.x + Math.cos(ang) * 15, st.y + 8 + Math.sin(ang * 2) * 1.5, st.z + Math.sin(ang) * 15);
+    _tmpB.set(st.x, st.y + 2.6, st.z);
+    camera.position.lerp(_tmpA, Math.min(1, dt * 1.6));
+    controls.target.lerp(_tmpB, Math.min(1, dt * 2.5));
+    if (S.tourT > 7) { S.tourT = 0; S.tourI = ((S.tourI || 0) + 1) % STATIONS; }
+  } else if (S.cine) {
     cineT += dt * 0.18;
     const r = 47;
     camera.position.set(Math.cos(cineT) * r, 20 + Math.sin(cineT * 1.3) * 4, Math.sin(cineT) * r);
@@ -658,7 +689,15 @@ $('btnCine').onclick = () => {
   $('btnCine').classList.toggle('primary', S.cine);
   if (!S.cine) { camera.position.set(-38, 62, 92); controls.target.set(0, 3, 0); }
 };
-$('btnReset').onclick = () => { resetSim(); };
+const btnTour = document.createElement('button');
+btnTour.className = 'btn'; btnTour.textContent = 'تور ایستگاه‌ها';
+$('btnCine').insertAdjacentElement('afterend', btnTour);
+btnTour.onclick = () => {
+  S.tour = !S.tour; S.tourT = 0; S.zoom = null;
+  if (S.tour) { S.cine = false; $('btnCine').classList.remove('primary'); S.tourI = S.selected != null ? S.selected : 0; }
+  btnTour.classList.toggle('primary', S.tour);
+};
+$('btnReset').onclick = () => { S.tour = false; S.zoom = null; btnTour.classList.remove('primary'); resetSim(); };
 $('speed').oninput = e => { S.speed = parseFloat(e.target.value); $('speedVal').textContent = '×' + fa1(S.speed); };
 $('count').oninput = e => { S.count = parseInt(e.target.value); $('countVal').textContent = fa(S.count); };
 document.querySelectorAll('.chip').forEach(c => c.onclick = () => { S.weatherMode = c.dataset.w; updateWeather(); });
@@ -672,7 +711,11 @@ canvas.addEventListener('pointerdown', e => {
   pointer.y = -(e.clientY / innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
   const hit = raycaster.intersectObjects(stationMeshes, false)[0];
-  if (hit && hit.object.userData.station) S.selected = hit.object.userData.station.i;
+  if (hit && hit.object.userData.station) {
+    const st = hit.object.userData.station;
+    S.selected = st.i;
+    if (!S.cine && !S.tour && (S.zoomSt !== st.i || !S.zoom)) { S.zoomSt = st.i; focusStation(st); }
+  }
 });
 canvas.addEventListener('pointermove', e => {
   if (!S.running) return;
