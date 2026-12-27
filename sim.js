@@ -430,6 +430,99 @@ const landmarks = [
 ];
 addGeography(THREE, scene, heightAt, borderR, landmarks);
 
+// ---------- سایت‌های موشکی پدافندی (پشت دیوار لیزری و داخل کشور) ----------
+const missileSites = [];
+const missiles = [];
+const tmpMissileV = new THREE.Vector3();
+let missileGeo, missileMat, missileTailMat;
+{
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x4b5a6a, roughness: 0.65, metalness: 0.35 });
+  const tubeMat = new THREE.MeshStandardMaterial({ color: 0x6f8499, roughness: 0.5, metalness: 0.5 });
+  const domeMat = new THREE.MeshStandardMaterial({ color: 0xb9cfe3, roughness: 0.35, metalness: 0.4 });
+  function makeSite(t, rr) {
+    const x = Math.cos(t) * rr, z = Math.sin(t) * rr;
+    const y = heightAt(x, z);
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    scene.add(g);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 2.2), baseMat); base.position.y = 0.25; g.add(base);
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 1.4), baseMat); rack.position.y = 0.85; g.add(rack);
+    const launcher = new THREE.Group(); launcher.position.set(0, 1.5, 0); launcher.rotation.x = -0.6; g.add(launcher);
+    for (let i = 0; i < 4; i++) {
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1.5, 8), tubeMat);
+      tube.position.set(i % 2 ? 0.3 : -0.3, 0, i < 2 ? 0.3 : -0.3);
+      launcher.add(tube);
+    }
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), domeMat); dome.position.set(-1.0, 0.9, -0.9); g.add(dome);
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0x57e39b });
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), lampMat); lamp.position.y = 2.7; g.add(lamp);
+    missileSites.push({ x, z, y, g, launcher, lampMat, pos: new THREE.Vector3(x, y + 1.8, z), ready: 0, target: null });
+  }
+  for (let i = 0; i < 8; i++) { const t = ((i + 0.5) / 8) * Math.PI * 2; makeSite(t, borderR(t) - 7.5); }
+  for (const t of [0.6, 2.2, 3.7, 5.2]) makeSite(t, 24);
+  missileGeo = new THREE.CylinderGeometry(0.14, 0.14, 1.5, 6); missileGeo.rotateX(Math.PI / 2);
+  missileMat = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+  missileTailMat = new THREE.MeshBasicMaterial({ color: 0xff8a3c, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+}
+function launchMissile(site, th) {
+  site.ready = 7.5;
+  site.target = th;
+  const m = new THREE.Group();
+  m.add(new THREE.Mesh(missileGeo, missileMat));
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.6, 6), missileTailMat);
+  tail.rotation.x = Math.PI / 2; tail.position.z = -1.4; m.add(tail);
+  m.position.copy(site.pos);
+  m.lookAt(th.pos);
+  scene.add(m);
+  missiles.push({ m, site, th, speed: 22, age: 0 });
+  S.missilesFired++;
+  logLine('سایت موشکی: شلیک به سمت ' + KIND_FA[th.kind] + ' که از دیوار لیزری عبور کرد', 'radar');
+}
+function tryMissile(th) {
+  let best = null, bd = 1e9;
+  for (const s of missileSites) {
+    if (s.ready > 0 || s.target) continue;
+    const d = Math.hypot(th.pos.x - s.x, th.pos.z - s.z);
+    if (d < bd) { bd = d; best = s; }
+  }
+  if (!best) return false;
+  launchMissile(best, th);
+  return true;
+}
+function updateMissiles(dt) {
+  for (const s of missileSites) {
+    if (s.ready > 0) s.ready = Math.max(0, s.ready - dt);
+    s.lampMat.color.setHex(s.ready > 0 ? 0xffb454 : 0x57e39b);
+    if (s.target) { if (s.target.alive && threats.includes(s.target)) s.launcher.lookAt(s.target.pos); else s.target = null; }
+  }
+  for (let i = missiles.length - 1; i >= 0; i--) {
+    const ms = missiles[i];
+    ms.age += dt;
+    const alive = ms.th.alive && threats.includes(ms.th);
+    if (!alive || ms.age > 6) {
+      scene.remove(ms.m);
+      if (ms.site.target === ms.th) ms.site.target = null;
+      missiles.splice(i, 1);
+      continue;
+    }
+    tmpMissileV.copy(ms.th.pos).sub(ms.m.position);
+    const d = tmpMissileV.length();
+    if (d < 2.2) {
+      explode(ms.th.pos, true);
+      ms.th.alive = false; scene.remove(ms.th.g); threats.splice(threats.indexOf(ms.th), 1);
+      S.killed++; S.energy += 2; S.waveMissileKills++;
+      logLine('سایت موشکی: ' + KIND_FA[ms.th.kind] + ' منهدم شد', 'ok');
+      scene.remove(ms.m);
+      if (ms.site.target === ms.th) ms.site.target = null;
+      missiles.splice(i, 1);
+      continue;
+    }
+    tmpMissileV.divideScalar(d);
+    ms.m.position.addScaledVector(tmpMissileV, ms.speed * dt);
+    ms.m.lookAt(ms.th.pos);
+  }
+}
+
 let dust;
 {
   const N = 700;
@@ -505,7 +598,7 @@ function spawnThreat(wave) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
   scene.add(g);
-  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner, eo: false };
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner, eo: false, stealth: !runner && Math.random() < 0.22, inside: false, missileOut: false };
   g.lookAt(target);
   threats.push(th);
   logLine(runner ? ('رادار: ' + KIND_FA[kind] + ' از سوی مرز به سمت دیوار لیزری در حرکت است') : ('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد'), 'radar');
@@ -524,7 +617,7 @@ const S = {
   running: false, paused: false, speed: 1.5, count: 6,
   wave: 0, killed: 0, leaked: 0, energy: 0, readiness: 100,
   weatherMode: 'auto', selected: 0, cine: false, nextWaveIn: 3, time: 0, wallFlash: 0,
-  waveStationKills: 0, waveWallKills: 0, waveReported: false, dayT: 0, todHour: 15.2, todMode: 'auto',
+  waveStationKills: 0, waveWallKills: 0, waveMissileKills: 0, waveReported: false, dayT: 0, todHour: 15.2, todMode: 'auto', missilesFired: 0,
   satT: 20, linkT: 10, downT: 18,
 };
 let raycaster;
@@ -561,6 +654,7 @@ function startWave() {
   S.wave++;
   S.waveStationKills = 0;
   S.waveWallKills = 0;
+  S.waveMissileKills = 0;
   S.waveReported = false;
   const n = S.count;
   for (let i = 0; i < n; i++) {
@@ -571,13 +665,16 @@ function startWave() {
 function resetSim() {
   for (const th of threats) scene.remove(th.g);
   threats.length = 0;
+  for (const ms of missiles) scene.remove(ms.m);
+  missiles.length = 0;
+  for (const s of missileSites) { s.ready = 0; s.target = null; s.lampMat.color.setHex(0x57e39b); }
   for (const st of stations) {
     st.state = 'idle'; st.target = null; st.killLeft = 0; st.coop = 0;
     st.heat = 0; st.effQ = st.quality; st.link = true; st.linkT = 0; st.offline = false; st.offT = 0;
     st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b);
   }
   S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3; S.wallFlash = 0;
-  S.waveStationKills = 0; S.waveWallKills = 0; S.waveReported = false; S.dayT = 0;
+  S.waveStationKills = 0; S.waveWallKills = 0; S.waveMissileKills = 0; S.waveReported = false; S.dayT = 0; S.missilesFired = 0;
   S.satT = 20; S.linkT = 10; S.downT = 18;
   logs.length = 0;
   logLine('رصد خودکار ۲۴ ساعته فعال شد · رادارها و حسگرها در حال پایش مرز', 'radar');
@@ -652,15 +749,22 @@ function simulate(dt) {
     if (!th.alive) continue;
     tmpD.copy(th.target).sub(th.pos);
     const dist = tmpD.length();
-    if (dist < 0.8) { th.alive = false; scene.remove(th.g); threats.splice(i, 1); continue; }
+    if (dist < 0.8) { if (th.inside) { S.leaked++; logLine('نفوذ: ' + KIND_FA[th.kind] + ' به هدف رسید', 'bad'); } th.alive = false; scene.remove(th.g); threats.splice(i, 1); continue; }
     tmpD.divideScalar(dist);
     th.pos.addScaledVector(tmpD, th.speed * dt);
     th.g.position.copy(th.pos);
     th.g.lookAt(th.target);
     const t = Math.atan2(th.pos.z, th.pos.x), br = borderR(t);
-    if (Math.hypot(th.pos.x, th.pos.z) < br - 1.2 && !th.atStation) { wallKill(th); continue; }
+    if (Math.hypot(th.pos.x, th.pos.z) < br - 1.2 && !th.atStation && !th.inside) {
+      if (th.stealth) {
+        th.inside = true;
+        logLine('رادار: ' + KIND_FA[th.kind] + ' از دیوار لیزری عبور کرد · ارجاع به سایت موشکی', 'bad');
+      } else { wallKill(th); continue; }
+    }
     if (th.atStation && th.pos.distanceTo(th.target) < 3.2) { wallKill(th); continue; }
+    if (th.inside && !th.missileOut && tryMissile(th)) th.missileOut = true;
   }
+  updateMissiles(dt);
   for (const st of stations) {
     if (st.state !== 'firing') { st.heat = Math.max(0, st.heat - dt * (st.coop > 0 ? 0.3 : 0.11)); }
     st.effQ = st.offline ? 0 : Math.max(0.2, st.quality * (1 - 0.55 * st.heat));
@@ -722,9 +826,9 @@ function simulate(dt) {
     }
   }
   if (threats.length === 0) {
-    if (S.wave > 0 && !S.waveReported && (S.waveStationKills + S.waveWallKills) > 0) {
+    if (S.wave > 0 && !S.waveReported && (S.waveStationKills + S.waveWallKills + S.waveMissileKills) > 0) {
       S.waveReported = true;
-      logLine('پایان موج ' + fa(S.wave) + ': ایستگاه‌ها ' + fa(S.waveStationKills) + ' · دیوار دفاعی ' + fa(S.waveWallKills), 'ok');
+      logLine('پایان موج ' + fa(S.wave) + ': ایستگاه‌ها ' + fa(S.waveStationKills) + ' · دیوار دفاعی ' + fa(S.waveWallKills) + ' · موشکی ' + fa(S.waveMissileKills), 'ok');
     }
     S.nextWaveIn -= dt;
     if (S.nextWaveIn <= 0) startWave();
@@ -814,6 +918,11 @@ function drawRadar() {
   rctx.beginPath(); rctx.arc(cx, cy, 4, 0, Math.PI * 2); rctx.fill();
   rctx.strokeStyle = 'rgba(95,216,255,.9)'; rctx.lineWidth = 1.2;
   rctx.beginPath(); rctx.arc(cx, cy, 8, 0, Math.PI * 2); rctx.stroke();
+  for (const ms of missileSites) {
+    const px = cx + ms.x * sc, py = cy + ms.z * sc;
+    rctx.fillStyle = ms.ready > 0 ? 'rgba(255,180,84,.5)' : '#ffb454';
+    rctx.fillRect(px - 2, py - 2, 4, 4);
+  }
   for (const th of threats) {
     if (!th.alive) continue;
     const px = cx + th.pos.x * sc, py = cy + th.pos.z * sc;
@@ -837,6 +946,7 @@ function updateUI() {
   $('sLeaked').textContent = fa(S.leaked);
   $('sEnergy').textContent = fa(S.energy);
   $('sReady').textContent = fa(S.readiness) + '٪';
+  if ($('sMissiles')) $('sMissiles').textContent = fa(S.missilesFired);
   const st = stations[S.selected];
   $('sStName').textContent = st.name;
   $('sStDist').textContent = fa1(Math.hypot(st.x, st.z)) + ' کیلومتر';
