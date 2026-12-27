@@ -1,0 +1,23 @@
+name: patch-sim
+on:
+  push:
+    paths:
+      - 'patch.py'
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          python3 patch.py
+          node --check sim.js
+          git config user.name "sasa-sim-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add sim.js
+          git commit -m "لایه‌های کشف، شکست حرارتی، حالت خودکار و پوشش شکاف اضافه شد" || echo "no changes"
+          git rm -q patch.py .github/workflows/patch-sim.yml
+          git commit -m "حذف اسکریپت موقت" || echo "no changes"
+          git push
