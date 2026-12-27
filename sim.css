@@ -16,6 +16,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .card h2{font-size:19px;margin:0 0 12px}
 .card p{font-size:14px;line-height:1.9;color:#cfe6fa;margin:0 0 10px}
 .muted{color:var(--muted)!important;font-size:12.5px!important}
+.muted2{color:var(--muted);font-size:11px}
 .steps{margin:0 0 12px;padding:0 18px 0 0;font-size:13.5px;line-height:1.9;color:#cfe6fa}
 .steps li{margin-bottom:7px}
 .steps b{color:#fff}
@@ -44,6 +45,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 .ctrl-row input[type=range]{flex:1;accent-color:var(--cyan)}
 .ctrl-row span{min-width:34px;text-align:left;color:#fff;font-variant-numeric:tabular-nums}
 .tip{position:fixed;z-index:12;pointer-events:none;background:rgba(6,18,30,.94);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.6;color:#dff6ff;white-space:nowrap}
+.logbox{left:14px;bottom:262px;width:236px;max-height:130px;overflow:hidden}
+.logbox h3{margin-bottom:5px}
+.loglist{display:flex;flex-direction:column;gap:3px}
+.logline{font-size:11px;line-height:1.6;color:#cfe6fa;border-right:2px solid rgba(120,200,255,.3);padding-right:6px}
+.logline.radar{border-color:#5fd8ff;color:#bde9ff}
+.logline.ai{border-color:#c59bff;color:#e2d2ff}
+.logline.ok{border-color:#57e39b;color:#c9ffe4}
+.logline.bad{border-color:#ff5f6d;color:#ffc9cd}
+#labels{position:fixed;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.maplabel{position:absolute;transform:translate(-50%,-50%);font-size:10.5px;color:#dff6ff;background:rgba(6,18,30,.62);border:1px solid rgba(120,200,255,.25);border-radius:8px;padding:2px 7px;white-space:nowrap;backdrop-filter:blur(2px)}
 @media (max-width:880px){
   .topbar{padding:6px 8px}
   .brand b{font-size:11px}
@@ -61,4 +72,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   .ctrl-row label{min-width:78px}
   .ctrl-row.wrap{display:none}
   .ctrl-row span{min-width:26px}
+  .logbox{left:6px;bottom:232px;width:150px;max-height:92px;padding:6px 7px}
+  .logline{font-size:9px;line-height:1.5;padding-right:4px}
+  .maplabel{font-size:9px;padding:1px 5px}
 }
