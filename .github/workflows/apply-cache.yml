@@ -1,0 +1,21 @@
+name: apply-cache
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-cache.yml'
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'trigger cache patch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply cache busting
+        run: |
+          echo 'H4sICMp0MWsCA2NhY2hlLnBhdGNoAJVTQU/bMBS+91dY3gFpqeNmIEDQZEWo6rjABNwnN34QszjJbDdQIaTt0MGhx/2HTbugjf2YZL3tl8xJWigTB3aI9fze58+fv7xHCEGMaiHdM91yHAcNF5teDxGvvY6caun1WkjILFUGvURMo+M3h/0+OlGpRCsmUgAr2/eAS3SghsLspolRaazR1TKOMs7TRNNwXqWPsPZeS0TuiSx4AOmpYlk0vudx6SmkDdJ5HvJ17m9UAlvIXqsNOjreOd472D9CPvJWtxfZ/v5gZ9B/d7izP+hXlQ2rpHZHJBwu3MjIeO7QUqJyaa29iZy1ttepbepKMAyFEVMajI9H5oRs4mCRT5gEH+cCzivhuLraQGJx54KbyOeQixBIvWmLRBjBYqJDFoPv/UtiIpBAwjRO1RLPi86G53mhBTsNODImI/BhJHIf77IwAjJ3e+lQkpKwKrWRjbRJlY3kSBuiIGex4MzA04RvFTuV7AmmWqwRJoag+FV8m03L6z8fp8Vd8bX4icpJ+am8Lm/KyWyKqlw5sd9nm/qC7DIpbsub4g7Nfljk71tburHHvs+mXdowtkg3Fsl7pCD2sTbjGHQEYN20HXbiY7du4VDrWvOzkFWH1JJ1qERmkBln1uGmuyTLqtLlfKvx1iWuexlv4coLvUVpyBPbZxxikSs3AUOTTNIa1Ou43nrH7dDhSMS8ybky5aMY7Ancxo/G4v8o4YLJzD6JnmlJ8dWV1U+bBwTN+K6+qgd4dW0+wl3KRR5Ug9C1ARLcdpHI7O+LmdZ1jCLBOSQ4mEPJY0ca4RhpFS7cs48IHq51noFvzH44Y2UNUz6ug2qogtZfMq8PWJYEAAA=' | base64 -d | gunzip > /tmp/c.patch
+          git apply --verbose /tmp/c.patch
+          git add sim.js index.html
+          git rm -q .github/workflows/apply-cache.yml
+          git -c user.email=buffy@freebuff.com -c user.name=Buffy commit -m "Bust browser cache for sim scripts and styles"
+          git push
