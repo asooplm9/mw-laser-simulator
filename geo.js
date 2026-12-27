@@ -28,9 +28,9 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     return m;
   }
   const north = -Math.PI / 2;
-  sea(north - 0.38, north + 0.5, 0, 84, 3.6, 0x1d6ea6);   // دریای خزر
-  sea(1.05, 1.75, 0, 84, 3.1, 0x1b6798);                  // خلیج فارس
-  sea(0.56, 1.05, 0, 86, 3.1, 0x1e74a8);                  // دریای عمان
+  sea(north - 0.38, north + 0.5, 0, 84, 3.6, 0x1d6ea6);
+  sea(1.05, 1.75, 0, 84, 3.1, 0x1b6798);
+  sea(0.56, 1.05, 0, 86, 3.1, 0x1e74a8);
 
   // کویرهای داخل کشور
   function disc(t, r, rad, color, nr, na) {
@@ -56,18 +56,65 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     scene.add(m);
     return m;
   }
-  disc(-1.1, 19, 7.5, 0xd8b06a);   // دشت کویر
-  disc(0.72, 27, 8.5, 0xd3aa63);   // کویر لوت
+  disc(-1.1, 19, 7.5, 0xd8b06a);
+  disc(0.72, 27, 8.5, 0xd3aa63);
+
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const ST = 13;
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0x5fd8ff });
+
+  // پناهگاه تونلی روی ریل: ریل دور حلقه، تونل کنار هر ایستگاه
+  {
+    const rTun = t => borderR(t) - 7.4;
+    // بستر ریل
+    const na = 160, pos = [], idx = [];
+    for (let i = 0; i <= na; i++) {
+      const t = i / na * Math.PI * 2, r = rTun(t);
+      for (const dr of [-0.65, 0.65]) {
+        const x = Math.cos(t) * (r + dr), z = Math.sin(t) * (r + dr);
+        pos.push(x, heightAt(x, z) + 0.3, z);
+      }
+    }
+    for (let i = 0; i < na; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    bg.setIndex(idx); bg.computeVertexNormals();
+    scene.add(new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0x3a4148, roughness: 0.9 })));
+    // دو ریل
+    for (const dr of [-0.36, 0.36]) {
+      const rp = [];
+      for (let i = 0; i <= 220; i++) {
+        const t = i / 220 * Math.PI * 2, r = rTun(t) + dr;
+        const x = Math.cos(t) * r, z = Math.sin(t) * r;
+        rp.push(x, heightAt(x, z) + 0.42, z);
+      }
+      const rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
+      scene.add(new THREE.Line(rg, new THREE.LineBasicMaterial({ color: 0xb8c6d4 })));
+    }
+    // دهانهٔ تونل کنار هر ایستگاه
+    const conc = new THREE.MeshStandardMaterial({ color: 0x7d8a98, roughness: 0.7, metalness: 0.2 });
+    const black = new THREE.MeshBasicMaterial({ color: 0x05080c });
+    for (let i = 0; i < ST; i++) {
+      const t = (i / ST) * Math.PI * 2, r = rTun(t);
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const g = new THREE.Group();
+      g.position.set(x, heightAt(x, z), z);
+      const top = new THREE.Mesh(box, conc); top.scale.set(2.8, 0.35, 1.1); top.position.y = 1.75; g.add(top);
+      for (const sx of [-1.25, 1.25]) { const s = new THREE.Mesh(box, conc); s.scale.set(0.35, 1.75, 1.1); s.position.set(sx, 0.87, 0); g.add(s); }
+      const hole = new THREE.Mesh(box, black); hole.scale.set(2.1, 1.55, 0.9); hole.position.y = 0.85; g.add(hole);
+      const lp = new THREE.Mesh(box, glowMat); lp.scale.set(0.7, 0.08, 0.12); lp.position.set(0, 1.78, 0.58); g.add(lp);
+      g.rotation.y = -t + Math.PI / 2;
+      scene.add(g);
+    }
+  }
 
   // مرکز فرماندهی کنار هر ایستگاه
   {
     const conc = new THREE.MeshStandardMaterial({ color: 0x9aa8b8, roughness: 0.6, metalness: 0.3 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x55657a, roughness: 0.5, metalness: 0.5 });
     const glass = new THREE.MeshStandardMaterial({ color: 0x2a4a66, roughness: 0.2, metalness: 0.7, emissive: 0x0e3246 });
-    const glow = new THREE.MeshBasicMaterial({ color: 0x5fd8ff });
     const dishM = new THREE.MeshStandardMaterial({ color: 0xd4e4f4, roughness: 0.3, metalness: 0.55, side: THREE.DoubleSide });
-    const box = new THREE.BoxGeometry(1, 1, 1);
-    const ST = 13;
     for (let i = 0; i < ST; i++) {
       const t = (i / ST) * Math.PI * 2;
       const r = borderR(t) - 4.6;
@@ -78,12 +125,82 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       const b2 = new THREE.Mesh(box, dark); b2.scale.set(3.6, 0.25, 2.8); b2.position.y = 1.62; g.add(b2);
       const b3 = new THREE.Mesh(box, conc); b3.scale.set(1.5, 0.9, 1.3); b3.position.set(0.7, 2.15, 0); g.add(b3);
       const win = new THREE.Mesh(box, glass); win.scale.set(2.4, 0.45, 0.08); win.position.set(0, 0.95, 1.22); g.add(win);
-      const strip = new THREE.Mesh(box, glow); strip.scale.set(2.6, 0.1, 0.12); strip.position.set(0, 1.46, 1.26); g.add(strip);
+      const strip = new THREE.Mesh(box, glowMat); strip.scale.set(2.6, 0.1, 0.12); strip.position.set(0, 1.46, 1.26); g.add(strip);
       const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 2.6, 6), dark); mast.position.set(-1.1, 2.9, 0); g.add(mast);
       const dish = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI / 3), dishM); dish.position.set(-1.1, 4.0, 0.1); dish.rotation.x = -0.9; g.add(dish);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), glow); lamp.position.set(-1.1, 4.25, 0); g.add(lamp);
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), glowMat); lamp.position.set(-1.1, 4.25, 0); g.add(lamp);
       g.rotation.y = -t + Math.PI / 2;
       scene.add(g);
+    }
+  }
+
+  // منابع برق و برج خنک‌کاری کنار هر ایستگاه، با بخار متحرک
+  const steam = [];
+  {
+    const bodyM = new THREE.MeshStandardMaterial({ color: 0xb8c2cc, roughness: 0.6, metalness: 0.3 });
+    const towerM = new THREE.MeshStandardMaterial({ color: 0xd4dbe2, roughness: 0.8 });
+    const redM = new THREE.MeshStandardMaterial({ color: 0xc5534a, roughness: 0.6 });
+    const puffG = new THREE.SphereGeometry(0.42, 8, 6);
+    for (let i = 0; i < ST; i++) {
+      const t = (i / ST) * Math.PI * 2 + 0.05;
+      const r = borderR(t) - 9.6;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const y = heightAt(x, z);
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      const hall = new THREE.Mesh(box, bodyM); hall.scale.set(1.9, 1.1, 1.4); hall.position.y = 0.55; g.add(hall);
+      const strip = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0x6ef2a0 })); strip.scale.set(0.5, 0.16, 0.06); strip.position.set(0.5, 0.7, 0.72); g.add(strip);
+      for (let k = 0; k < 2; k++) {
+        const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.15, 1.9 + k * 0.3, 10), towerM);
+        tw.position.set(-0.5 + k * 1.0, 1.0 + k * 0.15, -0.85 - k * 0.3); g.add(tw);
+      }
+      const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 2.7, 6), redM); ch.position.set(1.15, 1.35, -0.6); g.add(ch);
+      g.rotation.y = -t + Math.PI / 2;
+      scene.add(g);
+      for (let k = 0; k < 3; k++) {
+        const pm = new THREE.MeshBasicMaterial({ color: 0xe8f1fa, transparent: true, opacity: 0.4, depthWrite: false });
+        const pf = new THREE.Mesh(puffG, pm);
+        scene.add(pf);
+        steam.push({ pf, x, z, y: y + 2.1, ph: (i * 0.37 + k / 3) % 1 });
+      }
+    }
+  }
+
+  // جادهٔ حلقه‌ای، ماشین‌ها و آدم‌ها
+  const cars = [], walkers = [];
+  {
+    const na = 140, pos = [], idx = [];
+    for (let i = 0; i <= na; i++) {
+      const t = i / na * Math.PI * 2, r = borderR(t) - 11.8;
+      for (const dr of [-0.7, 0.7]) {
+        const x = Math.cos(t) * (r + dr), z = Math.sin(t) * (r + dr);
+        pos.push(x, heightAt(x, z) + 0.26, z);
+      }
+    }
+    for (let i = 0; i < na; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2f343a, roughness: 0.9 })));
+
+    const carCols = [0xd94c4c, 0xf0f0f0, 0x4c8fd9, 0xf0c34c, 0x3fbf7f];
+    for (let i = 0; i < 30; i++) {
+      const m = new THREE.MeshStandardMaterial({ color: carCols[i % carCols.length], roughness: 0.4, metalness: 0.4 });
+      const g2 = new THREE.Group();
+      const b = new THREE.Mesh(box, m); b.scale.set(0.62, 0.28, 0.34); b.position.y = 0.2; g2.add(b);
+      const top = new THREE.Mesh(box, new THREE.MeshStandardMaterial({ color: 0x22303c, roughness: 0.2, metalness: 0.6 })); top.scale.set(0.34, 0.2, 0.3); top.position.y = 0.42; g2.add(top);
+      const lm = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xfff2b0 })); lm.scale.set(0.08, 0.1, 0.26); lm.position.set(0.32, 0.22, 0); g2.add(lm);
+      scene.add(g2);
+      cars.push({ g: g2, t0: i / 30 * Math.PI * 2, dir: i % 2 ? 1 : -1, lane: i % 2 ? 0.34 : -0.34, sp: 0.09 + (i % 5) * 0.02 });
+    }
+    const pMats = [0xe8b48a, 0x7fb2e0, 0x8fd08f, 0xf0d07f];
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.MeshStandardMaterial({ color: pMats[i % pMats.length], roughness: 0.7 });
+      const g2 = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.5, 5), m); b.position.y = 0.25; g2.add(b);
+      const h = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 5), new THREE.MeshStandardMaterial({ color: 0xd9b08a, roughness: 0.7 })); h.position.y = 0.57; g2.add(h);
+      scene.add(g2);
+      walkers.push({ g: g2, t0: i / 24 * Math.PI * 2, r: 9.6 + (i % 4) * 0.9, sp: 0.04 + (i % 3) * 0.015, dir: i % 2 ? 1 : -1 });
     }
   }
 
@@ -96,14 +213,12 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 0.95 });
   const bMats = [0xd9c7a3, 0xcdb894, 0xb9a98f, 0xe6dcc6].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x8a5a44, roughness: 0.8 });
-  const boxG = new THREE.BoxGeometry(1, 1, 1);
   const roofG = new THREE.ConeGeometry(0.85, 0.6, 4);
   const peakG = new THREE.ConeGeometry(1, 1, 8);
   const capG = new THREE.ConeGeometry(0.42, 0.3, 8);
   const trunkG = new THREE.CylinderGeometry(0.12, 0.16, 0.7, 5);
   const leafG = new THREE.ConeGeometry(0.7, 1.9, 6);
   const leafG2 = new THREE.SphereGeometry(0.75, 7, 6);
-
   const seaRanges = [[north - 0.4, north + 0.52], [0.54, 1.76]];
   const inSea = t => seaRanges.some(([a, b]) => t > a && t < b);
 
@@ -130,7 +245,7 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
 
     const place = (t, r, obj) => {
       const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      obj.position.set(x, heightAt(x, z) + (obj.userData.lift || 0), z);
+      obj.position.set(x, heightAt(x, z), z);
       scene.add(obj);
     };
 
@@ -140,7 +255,7 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       const r = borderR(t) + 8 + rnd(seed + i * 5.7) * 8;
       const w = 1.1 + rnd(seed + i) * 0.9, h = 1.2 + rnd(seed + i * 2.3) * 2.4;
       const g = new THREE.Group();
-      const b = new THREE.Mesh(boxG, bMats[i % bMats.length]); b.scale.set(w, h, w); b.position.y = h / 2; g.add(b);
+      const b = new THREE.Mesh(box, bMats[i % bMats.length]); b.scale.set(w, h, w); b.position.y = h / 2; g.add(b);
       const rf = new THREE.Mesh(roofG, roofMat); rf.scale.set(w, w * 0.8, w); rf.position.y = h + w * 0.28; rf.rotation.y = Math.PI / 4; g.add(rf);
       g.rotation.y = rnd(seed + i * 9) * 3;
       place(t, r, g);
@@ -198,4 +313,33 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     [V(1.95, 62, 8), 'کویت و عربستان', '#ffcf8a'],
   ];
   for (const [pos, text, color] of L) landmarks.push({ pos, text, color });
+
+  // حرکت بخار، ماشین‌ها و آدم‌ها
+  let last = performance.now();
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const dt = Math.min((now - last) / 1000, 0.05); last = now;
+    const tt = now / 1000;
+    for (const s of steam) {
+      const k = (tt * 0.55 + s.ph) % 1;
+      s.pf.position.set(s.x + Math.sin(tt + s.ph * 12) * 0.25 * k, s.y + k * 3.2, s.z + k * 0.4);
+      s.pf.scale.setScalar(0.5 + k * 2.2);
+      s.pf.material.opacity = (1 - k) * 0.45;
+    }
+    for (const c of cars) {
+      c.t0 += c.dir * c.sp * dt;
+      const t = c.t0, r = borderR(t) - 11.8 + c.lane;
+      const x = Math.cos(t) * r, z = Math.sin(t) * r;
+      c.g.position.set(x, heightAt(x, z) + 0.22, z);
+      c.g.rotation.y = -t + (c.dir > 0 ? 0 : Math.PI);
+    }
+    for (const w of walkers) {
+      w.t0 += w.dir * w.sp * dt;
+      const t = w.t0;
+      const x = Math.cos(t) * w.r, z = Math.sin(t) * w.r;
+      w.g.position.set(x, heightAt(x, z), z);
+      w.g.position.y += Math.abs(Math.sin(tt * 6 + w.r)) * 0.06;
+    }
+  }
+  requestAnimationFrame(tick);
 }
