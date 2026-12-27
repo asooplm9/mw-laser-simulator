@@ -245,6 +245,37 @@ let wallLines, wallMesh;
   scene.add(wallMesh);
 }
 
+const wallEmitters = [];
+{
+  const pylonGeo = new THREE.CylinderGeometry(0.09, 0.14, 1.1, 6);
+  const tipGeo = new THREE.SphereGeometry(0.17, 8, 6);
+  const pylonMat = new THREE.MeshStandardMaterial({ color: 0x3d5064, roughness: 0.5, metalness: 0.5 });
+  const linkGeo = new THREE.CylinderGeometry(0.035, 0.035, 1, 5, 1, true);
+  linkGeo.translate(0, 0.5, 0);
+  for (let i = 0; i < STATIONS; i++) {
+    const a = stations[i], b = stations[(i + 1) % STATIONS];
+    let a0 = a.angle, a1 = b.angle;
+    if (a1 <= a0) a1 += Math.PI * 2;
+    for (let s = 1; s <= 5; s++) {
+      const t = a0 + ((a1 - a0) * s) / 6;
+      const r = borderR(t), x = Math.cos(t) * r, z = Math.sin(t) * r;
+      const gy = heightAt(x, z);
+      const topY = THREE.MathUtils.lerp(a.headWorld.y + 1.4, b.headWorld.y + 1.4, s / 6);
+      const p = new THREE.Mesh(pylonGeo, pylonMat);
+      p.position.set(x, gy + 0.55, z); scene.add(p);
+      const tipMat = new THREE.MeshBasicMaterial({ color: 0x7fe9ff });
+      const tip = new THREE.Mesh(tipGeo, tipMat);
+      tip.position.set(x, gy + 1.2, z); scene.add(tip);
+      const linkMat = new THREE.MeshBasicMaterial({ color: 0x4fd0ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+      const link = new THREE.Mesh(linkGeo, linkMat);
+      link.position.set(x, gy + 1.2, z);
+      link.scale.set(1, Math.max(0.6, topY - gy - 1.4), 1);
+      scene.add(link);
+      wallEmitters.push({ tipMat, linkMat, phase: Math.random() * 6.28 });
+    }
+  }
+}
+
 {
   const pts = [];
   for (let i = 0; i <= 720; i++) {
@@ -325,7 +356,7 @@ function spawnThreat(wave) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
   scene.add(g);
-  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, wave, startR: r };
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, wave };
   g.lookAt(target);
   threats.push(th);
   logLine('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد', 'radar');
@@ -343,7 +374,7 @@ function explode(pos, big) {
 const S = {
   running: false, paused: false, speed: 1.5, count: 6,
   wave: 0, killed: 0, leaked: 0, energy: 0, readiness: 100,
-  weatherMode: 'auto', selected: 0, cine: false, nextWaveIn: 3, time: 0,
+  weatherMode: 'auto', selected: 0, cine: false, nextWaveIn: 3, time: 0, wallFlash: 0,
 };
 let raycaster;
 const pointer = new THREE.Vector2();
@@ -388,7 +419,7 @@ function resetSim() {
     st.state = 'idle'; st.target = null; st.killLeft = 0; st.coop = 0;
     st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b);
   }
-  S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3;
+  S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3; S.wallFlash = 0;
   logs.length = 0;
   logLine('رصد خودکار ۲۴ ساعته فعال شد · رادارها و حسگرها در حال پایش مرز', 'radar');
 }
@@ -411,9 +442,13 @@ function simulate(dt) {
     th.g.lookAt(th.target);
     const t = Math.atan2(th.pos.z, th.pos.x), br = borderR(t);
     if (Math.hypot(th.pos.x, th.pos.z) < br - 1.2) {
-      explode(th.pos, false);
-      S.leaked++;
-      logLine('هشدار: هدف از دیوار عبور کرد', 'bad');
+      const st0 = th.assigned;
+      if (st0 && st0.target === th) { st0.target = null; st0.state = 'idle'; st0.beam.visible = false; st0.glow.visible = false; st0.lampMat.color.setHex(0x57e39b); }
+      explode(th.pos, true);
+      S.killed++;
+      S.energy += 1.5;
+      S.wallFlash = 1;
+      logLine('دیوار دفاعی: ' + KIND_FA[th.kind] + ' در برخورد با دیوار منهدم شد', 'ok');
       th.alive = false; scene.remove(th.g); threats.splice(i, 1);
     }
   }
@@ -620,9 +655,15 @@ function animate() {
   if (S.running && !S.paused) simulate(dt);
 
   const t = clock.elapsedTime;
+  if (S.wallFlash > 0) S.wallFlash = Math.max(0, S.wallFlash - raw * 2);
   if (wallLines) {
-    wallLines.material.opacity = 0.34 + 0.16 * Math.sin(t * 2.2);
-    wallMesh.material.opacity = 0.05 + 0.03 * Math.sin(t * 2.2 + 1);
+    wallLines.material.opacity = 0.34 + 0.16 * Math.sin(t * 2.2) + S.wallFlash * 0.5;
+    wallMesh.material.opacity = 0.05 + 0.03 * Math.sin(t * 2.2 + 1) + S.wallFlash * 0.25;
+  }
+  for (const we of wallEmitters) {
+    const k = 0.6 + 0.4 * Math.sin(t * 3 + we.phase);
+    we.tipMat.color.setRGB(0.3 + 0.4 * k, 0.75 + 0.2 * k, 1);
+    we.linkMat.opacity = 0.3 + 0.35 * k;
   }
   sun.intensity = 2.0 + 0.08 * Math.sin(t * 0.6);
   if (dust) {
