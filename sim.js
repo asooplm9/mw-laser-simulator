@@ -356,7 +356,7 @@ function spawnThreat(wave) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
   scene.add(g);
-  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, wave };
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, wave, atStation: roll >= 0.6 && roll < 0.85 };
   g.lookAt(target);
   threats.push(th);
   logLine('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد', 'radar');
@@ -428,6 +428,17 @@ const clock = new THREE.Clock();
 const up = new THREE.Vector3(0, 1, 0);
 const tmpD = new THREE.Vector3();
 
+function wallKill(th) {
+  const st0 = th.assigned;
+  if (st0 && st0.target === th) { st0.target = null; st0.state = 'idle'; st0.beam.visible = false; st0.glow.visible = false; st0.lampMat.color.setHex(0x57e39b); }
+  explode(th.pos, true);
+  S.killed++;
+  S.energy += 1.5;
+  S.wallFlash = 1;
+  logLine('دیوار دفاعی: ' + KIND_FA[th.kind] + ' در برخورد با دیوار منهدم شد', 'ok');
+  th.alive = false; scene.remove(th.g); threats.splice(threats.indexOf(th), 1);
+}
+
 function simulate(dt) {
   S.time += dt;
   for (let i = threats.length - 1; i >= 0; i--) {
@@ -441,16 +452,8 @@ function simulate(dt) {
     th.g.position.copy(th.pos);
     th.g.lookAt(th.target);
     const t = Math.atan2(th.pos.z, th.pos.x), br = borderR(t);
-    if (Math.hypot(th.pos.x, th.pos.z) < br - 1.2) {
-      const st0 = th.assigned;
-      if (st0 && st0.target === th) { st0.target = null; st0.state = 'idle'; st0.beam.visible = false; st0.glow.visible = false; st0.lampMat.color.setHex(0x57e39b); }
-      explode(th.pos, true);
-      S.killed++;
-      S.energy += 1.5;
-      S.wallFlash = 1;
-      logLine('دیوار دفاعی: ' + KIND_FA[th.kind] + ' در برخورد با دیوار منهدم شد', 'ok');
-      th.alive = false; scene.remove(th.g); threats.splice(i, 1);
-    }
+    if (Math.hypot(th.pos.x, th.pos.z) < br - 1.2 && !th.atStation) { wallKill(th); continue; }
+    if (th.atStation && th.pos.distanceTo(th.target) < 3.2) { wallKill(th); continue; }
   }
   for (const st of stations) {
     if (st.coop > 0) { st.coop -= dt; if (st.coop <= 0) { st.coop = 0; st.state = 'idle'; st.lampMat.color.setHex(0x57e39b); } }
@@ -475,7 +478,7 @@ function simulate(dt) {
         S.killed++;
         S.energy += 4;
         logLine('ایستگاه ' + fa(st.i + 1) + ': هدف منهدم شد', 'ok');
-        st.target = null; st.state = 'idle'; st.coop = 2.4; st.lampMat.color.setHex(0xffb454);
+        st.target = null; st.state = 'idle'; st.coop = 1.0; st.lampMat.color.setHex(0xffb454);
       }
     } else if (st.state === 'idle' && st.coop <= 0) {
       let best = null, bestD = ENGAGE_RANGE;
@@ -487,7 +490,7 @@ function simulate(dt) {
       if (best) {
         best.assigned = st;
         st.target = best; st.state = 'firing';
-        st.killLeft = 2.0 / Math.max(0.35, st.quality) + 0.5;
+        st.killLeft = 4.2 / Math.max(0.35, st.quality) + 0.5;
         st.lampMat.color.setHex(0x5fd8ff);
         logLine('هوش مصنوعی: ایستگاه ' + fa(st.i + 1) + ' پیشنهاد شد (اطمینان ' + fa(Math.round(70 + st.quality * 25 + Math.random() * 5)) + '٪) · مرکز تایید کرد', 'ai');
       }
