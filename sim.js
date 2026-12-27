@@ -8,10 +8,21 @@ const WEATHER = {
   dust:  { fa: 'گرد و غبار', quality: 0.72 },
   fog:   { fa: 'مه', quality: 0.64 },
   wind:  { fa: 'باد و تلاطم', quality: 0.55 },
+  rain:  { fa: 'باران', quality: 0.8 },
+  snow:  { fa: 'برف', quality: 0.6 },
 };
-const WEATHER_ORDER = ['clear', 'dust', 'fog', 'wind'];
+const WEATHER_ORDER = ['clear', 'dust', 'fog', 'rain', 'snow', 'wind'];
+const KIND_FA = { drone: 'پهپاد', jet: 'جت', missile: 'موشک' };
 const fa = n => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(n);
 const fa1 = n => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(n);
+const logs = [];
+function logLine(text, kind) {
+  logs.unshift({ text, kind: kind || '' });
+  if (logs.length > 6) logs.pop();
+  const el = document.getElementById('logList');
+  if (!el) return;
+  el.innerHTML = logs.map((l, i) => '<div class="logline ' + l.kind + '" style="opacity:' + (1 - i * 0.12).toFixed(2) + '">' + l.text + '</div>').join('');
+}
 
 function borderR(t) {
   return 40 + 5 * Math.sin(3 * t + 0.4) + 2.5 * Math.sin(5 * t + 1.2) + 1.5 * Math.cos(7 * t);
@@ -24,8 +35,8 @@ function heightAt(x, z) {
   let out = 0;
   if (d > 4) out = Math.max(0, Math.sin(x * 0.09 + 1) * Math.cos(z * 0.08) + 0.5 * Math.sin(x * 0.2 + z * 0.1)) * 3.4 * Math.min(1, (d - 4) / 14);
   const drop = Math.max(0, r - 86) * 0.22;
-  const base = d < 0 ? 0.4 + hills * 0.5 : 0.2 + out;
-  return Math.max(-2, ridge + base - drop);
+  const base = d < 0 ? 0.4 + hills * 0.5 : 0.2 + out - Math.max(0, d - 9) * 0.55;
+  return Math.max(-6, ridge + base - drop);
 }
 
 const canvas = document.getElementById('scene');
@@ -64,23 +75,37 @@ const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
 geo.rotateX(-Math.PI / 2);
 const pos = geo.attributes.position;
 const colors = new Float32Array(pos.count * 3);
-const cRock = new THREE.Color(0x4a5566), cSnow = new THREE.Color(0xe9f1ff), cGrass = new THREE.Color(0x2f5a45), cDry = new THREE.Color(0x4d5a46), cOut = new THREE.Color(0x26303f);
+const cRock = new THREE.Color(0x4a5566), cSnow = new THREE.Color(0xe9f1ff), cGrass = new THREE.Color(0x2f5a45), cDry = new THREE.Color(0x4d5a46), cOut = new THREE.Color(0x26303f), cSand = new THREE.Color(0xc2a46a), cForest = new THREE.Color(0x27503a);
 for (let i = 0; i < pos.count; i++) {
   const x = pos.getX(i), z = pos.getZ(i);
   const h = heightAt(x, z);
   pos.setY(i, h);
   const r = Math.hypot(x, z), d = r - borderR(Math.atan2(z, x));
   const c = new THREE.Color();
+  const ang = Math.atan2(z, x);
   if (h > 5.6) c.copy(cSnow).lerp(cRock, Math.max(0, (7 - h) / 1.6));
   else if (h > 3.4) c.copy(cRock).lerp(cSnow, Math.max(0, (h - 3.4) / 2.2));
-  else if (d < 0) c.copy(cGrass).lerp(cDry, Math.min(1, (0.9 + 0.6 * Math.sin(x * 0.08) * Math.cos(z * 0.07)) * 0.6));
-  else c.copy(cOut);
+  else if (d < -8) {
+    const desert = Math.max(0, Math.cos(ang - 2.5));
+    const forest = Math.max(0, Math.cos(ang - 0.3));
+    const w = Math.min(1, desert * 1.7 + 0.22 * Math.sin(x * 0.07 + 1) * Math.cos(z * 0.09));
+    c.copy(cGrass).lerp(cForest, Math.min(1, forest * 0.9)).lerp(cSand, w);
+    if (d > -13) c.lerp(cSand, 0.75);
+  }
+  else if (d < 0) c.copy(cSand).lerp(cOut, 0.25);
+  else if (h < -1.4) c.setHex(0x1b4257);
+  else c.copy(cSand).lerp(cOut, Math.min(1, Math.max(0, (d - 2) / 6)));
   colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
 }
 geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 geo.computeVertexNormals();
 const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.02 }));
 scene.add(terrain);
+
+const water = new THREE.Mesh(new THREE.PlaneGeometry(560, 560), new THREE.MeshStandardMaterial({ color: 0x1e5f8c, roughness: 0.22, metalness: 0.4, transparent: true, opacity: 0.92 }));
+water.rotation.x = -Math.PI / 2;
+water.position.y = -1.5;
+scene.add(water);
 
 {
   const bGeo = new THREE.BoxGeometry(1, 1, 1);
@@ -246,6 +271,21 @@ let dust;
   scene.add(dust);
 }
 
+let rainSnow;
+{
+  const N = 1400;
+  const p = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const a = Math.random() * Math.PI * 2, rr = Math.random() * 95;
+    p[i * 3] = Math.cos(a) * rr; p[i * 3 + 1] = Math.random() * 42; p[i * 3 + 2] = Math.sin(a) * rr;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  rainSnow = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xbcd8ff, size: 0.3, transparent: true, opacity: 0.6, depthWrite: false }));
+  rainSnow.visible = false;
+  scene.add(rainSnow);
+}
+
 const threats = [];
 const threatGeo = {
   body: new THREE.BoxGeometry(0.9, 0.3, 1.1),
@@ -285,9 +325,10 @@ function spawnThreat(wave) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
   scene.add(g);
-  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, wave };
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, wave, startR: r };
   g.lookAt(target);
   threats.push(th);
+  logLine('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد', 'radar');
   return th;
 }
 
@@ -309,7 +350,7 @@ const pointer = new THREE.Vector2();
 
 function autoWeather(t) {
   const a = ((t % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-  return WEATHER_ORDER[Math.floor(a / (Math.PI / 2)) % 4];
+  return WEATHER_ORDER[Math.floor(a / (Math.PI * 2) * WEATHER_ORDER.length) % WEATHER_ORDER.length];
 }
 function updateWeather() {
   if (S.weatherMode === 'auto') {
@@ -322,6 +363,8 @@ function updateWeather() {
     if (S.weatherMode === 'dust') { scene.fog.color.setHex(0x6b5a44); scene.fog.density = 0.0062; }
     else if (S.weatherMode === 'fog') { scene.fog.color.setHex(0x64788c); scene.fog.density = 0.0085; }
     else if (S.weatherMode === 'wind') { scene.fog.color.setHex(0x2d4258); scene.fog.density = 0.0052; }
+    else if (S.weatherMode === 'rain') { scene.fog.color.setHex(0x27394d); scene.fog.density = 0.007; }
+    else if (S.weatherMode === 'snow') { scene.fog.color.setHex(0x8aa0b8); scene.fog.density = 0.0078; }
     else { scene.fog.color.setHex(0x0f2438); scene.fog.density = 0.0038; }
     scene.background.copy(scene.fog.color).multiplyScalar(0.45);
   }
@@ -346,6 +389,8 @@ function resetSim() {
     st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b);
   }
   S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3;
+  logs.length = 0;
+  logLine('رصد خودکار ۲۴ ساعته فعال شد · رادارها و حسگرها در حال پایش مرز', 'radar');
 }
 
 const clock = new THREE.Clock();
@@ -368,6 +413,7 @@ function simulate(dt) {
     if (Math.hypot(th.pos.x, th.pos.z) < br - 1.2) {
       explode(th.pos, false);
       S.leaked++;
+      logLine('هشدار: هدف از دیوار عبور کرد', 'bad');
       th.alive = false; scene.remove(th.g); threats.splice(i, 1);
     }
   }
@@ -393,6 +439,7 @@ function simulate(dt) {
         th.alive = false; scene.remove(th.g); threats.splice(threats.indexOf(th), 1);
         S.killed++;
         S.energy += 4;
+        logLine('ایستگاه ' + fa(st.i + 1) + ': هدف منهدم شد', 'ok');
         st.target = null; st.state = 'idle'; st.coop = 1.2; st.lampMat.color.setHex(0xffb454);
       }
     } else if (st.state === 'idle' && st.coop <= 0) {
@@ -407,6 +454,7 @@ function simulate(dt) {
         st.target = best; st.state = 'firing';
         st.killLeft = 1.15 / Math.max(0.35, st.quality) + 0.25;
         st.lampMat.color.setHex(0x5fd8ff);
+        logLine('هوش مصنوعی: ایستگاه ' + fa(st.i + 1) + ' پیشنهاد شد (اطمینان ' + fa(Math.round(70 + st.quality * 25 + Math.random() * 5)) + '٪) · مرکز تایید کرد', 'ai');
       }
     }
   }
@@ -427,6 +475,23 @@ function updateCamera(dt) {
   }
   controls.update();
 }
+
+const labelsEl = document.getElementById('labels');
+const landmarks = [
+  { pos: new THREE.Vector3(0, 9, 0), text: 'شهر مرکزی · مرکز فرماندهی' },
+  { pos: new THREE.Vector3(Math.cos(2.5) * 24, heightAt(Math.cos(2.5) * 24, Math.sin(2.5) * 24) + 4, Math.sin(2.5) * 24), text: 'بیابان خشک' },
+  { pos: new THREE.Vector3(Math.cos(0.3) * 25, heightAt(Math.cos(0.3) * 25, Math.sin(0.3) * 25) + 4, Math.sin(0.3) * 25), text: 'دشت و جنگل' },
+  { pos: new THREE.Vector3(Math.cos(-1.6) * 68, 1, Math.sin(-1.6) * 68), text: 'دریا' },
+  { pos: new THREE.Vector3(stations[0].x, stations[0].y + 10, stations[0].z), text: 'کوه‌های مرزی · حلقهٔ ایستگاه‌ها' },
+];
+for (const lm of landmarks) {
+  const d = document.createElement('div');
+  d.className = 'maplabel';
+  d.textContent = lm.text;
+  labelsEl.appendChild(d);
+  lm.el = d;
+}
+const projV = new THREE.Vector3();
 
 const radar = document.getElementById('radar');
 const rctx = radar.getContext('2d');
@@ -562,10 +627,29 @@ function animate() {
   sun.intensity = 2.0 + 0.08 * Math.sin(t * 0.6);
   if (dust) {
     dust.rotation.y += raw * (S.weatherMode === 'wind' ? 0.02 : 0.006);
-    dust.visible = S.weatherMode !== 'fog' && S.weatherMode !== 'clear';
+    dust.visible = S.weatherMode === 'dust' || S.weatherMode === 'wind' || S.weatherMode === 'auto';
     dust.material.opacity = S.weatherMode === 'dust' ? 0.6 : 0.3;
     dust.material.size = S.weatherMode === 'wind' ? 0.4 : 0.28;
   }
+  if (rainSnow) {
+    const mode = S.weatherMode;
+    const showRS = (mode === 'rain' || mode === 'snow');
+    rainSnow.visible = showRS;
+    if (showRS) {
+      rainSnow.material.color.setHex(mode === 'snow' ? 0xffffff : 0x9fc8ff);
+      rainSnow.material.size = mode === 'snow' ? 0.36 : 0.26;
+      const p2 = rainSnow.geometry.attributes.position;
+      const speedY = mode === 'snow' ? 4.5 : 26;
+      for (let i = 0; i < p2.count; i++) {
+        let y = p2.getY(i) - speedY * raw;
+        let x = p2.getX(i) + (mode === 'rain' ? 1.5 : 0.4) * raw;
+        if (y < -1.5) y = 40 + Math.random() * 4;
+        p2.setY(i, y); p2.setX(i, x);
+      }
+      p2.needsUpdate = true;
+    }
+  }
+  water.position.y = -1.5 + Math.sin(t * 0.5) * 0.06;
   for (const st of stations) st.dish.rotation.y += raw * 0.6;
   for (let i = explosions.length - 1; i >= 0; i--) {
     const ex = explosions[i];
@@ -578,6 +662,15 @@ function animate() {
   }
   updateCamera(raw);
   if (S.running) drawRadar();
+  for (const lm of landmarks) {
+    projV.copy(lm.pos).project(camera);
+    const vis = S.running && projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;
+    lm.el.style.display = vis ? 'block' : 'none';
+    if (vis) {
+      lm.el.style.left = ((projV.x * 0.5 + 0.5) * innerWidth) + 'px';
+      lm.el.style.top = ((-projV.y * 0.5 + 0.5) * innerHeight) + 'px';
+    }
+  }
   uiTick += raw;
   if (uiTick > 0.12) { uiTick = 0; updateUI(); }
   renderer.render(scene, camera);
