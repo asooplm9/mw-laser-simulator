@@ -398,8 +398,8 @@ let raycaster;
 const pointer = new THREE.Vector2();
 
 function autoWeather(t) {
-  const a = ((t % (Math.PI * 4)) + Math.PI * 4) % (Math.PI * 4);
-  return WEATHER_ORDER[Math.floor(a / (Math.PI * 4) * WEATHER_ORDER.length) % WEATHER_ORDER.length];
+  const a = ((t % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  return WEATHER_ORDER[Math.floor(a / (Math.PI * 2) * WEATHER_ORDER.length) % WEATHER_ORDER.length];
 }
 function updateWeather() {
   if (S.weatherMode === 'auto') {
