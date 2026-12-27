@@ -23,9 +23,7 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.18, metalness: 0.45, transparent: true, opacity: 0.93 }));
-    scene.add(m);
-    return m;
+    scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.18, metalness: 0.45, transparent: true, opacity: 0.93 })));
   }
   const north = -Math.PI / 2;
   sea(north - 0.38, north + 0.5, 0, 84, 3.6, 0x1d6ea6);
@@ -33,8 +31,8 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
   sea(0.56, 1.05, 0, 86, 3.1, 0x1e74a8);
 
   // کویرهای داخل کشور
-  function disc(t, r, rad, color, nr, na) {
-    nr = nr || 6; na = na || 30;
+  function disc(t, r, rad, color) {
+    const nr = 6, na = 30;
     const cx = Math.cos(t) * r, cz = Math.sin(t) * r;
     const pos = [], idx = [];
     for (let i = 0; i < na; i++) {
@@ -52,9 +50,7 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.96, metalness: 0.02 }));
-    scene.add(m);
-    return m;
+    scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.96, metalness: 0.02 })));
   }
   disc(-1.1, 19, 7.5, 0xd8b06a);
   disc(0.72, 27, 8.5, 0xd3aa63);
@@ -63,10 +59,9 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
   const ST = 13;
   const glowMat = new THREE.MeshBasicMaterial({ color: 0x5fd8ff });
 
-  // پناهگاه تونلی روی ریل: ریل دور حلقه، تونل کنار هر ایستگاه
+  // پناهگاه تونلی روی ریل
   {
     const rTun = t => borderR(t) - 7.4;
-    // بستر ریل
     const na = 160, pos = [], idx = [];
     for (let i = 0; i <= na; i++) {
       const t = i / na * Math.PI * 2, r = rTun(t);
@@ -80,7 +75,6 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     bg.setIndex(idx); bg.computeVertexNormals();
     scene.add(new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0x3a4148, roughness: 0.9 })));
-    // دو ریل
     for (const dr of [-0.36, 0.36]) {
       const rp = [];
       for (let i = 0; i <= 220; i++) {
@@ -92,7 +86,6 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
       scene.add(new THREE.Line(rg, new THREE.LineBasicMaterial({ color: 0xb8c6d4 })));
     }
-    // دهانهٔ تونل کنار هر ایستگاه
     const conc = new THREE.MeshStandardMaterial({ color: 0x7d8a98, roughness: 0.7, metalness: 0.2 });
     const black = new THREE.MeshBasicMaterial({ color: 0x05080c });
     for (let i = 0; i < ST; i++) {
@@ -134,7 +127,7 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     }
   }
 
-  // منابع برق و برج خنک‌کاری کنار هر ایستگاه، با بخار متحرک
+  // منابع برق و برج خنک‌کاری
   const steam = [];
   {
     const bodyM = new THREE.MeshStandardMaterial({ color: 0xb8c2cc, roughness: 0.6, metalness: 0.3 });
@@ -182,7 +175,6 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx); g.computeVertexNormals();
     scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2f343a, roughness: 0.9 })));
-
     const carCols = [0xd94c4c, 0xf0f0f0, 0x4c8fd9, 0xf0c34c, 0x3fbf7f];
     for (let i = 0; i < 30; i++) {
       const m = new THREE.MeshStandardMaterial({ color: carCols[i % carCols.length], roughness: 0.4, metalness: 0.4 });
@@ -204,44 +196,71 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     }
   }
 
-  // کشورهای همسایه: زمین، کوه، درخت، ساختمان
+  // کشورهای همسایه: زمین محو در محیط، کوه طبیعی، درخت، ساختمان
   const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x6a6f78, roughness: 0.95 });
-  const snowMat = new THREE.MeshStandardMaterial({ color: 0xeef5ff, roughness: 0.85 });
+  const peakMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.03, flatShading: true });
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x2e6b45, roughness: 0.9 });
   const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x3f7d4c, roughness: 0.9 });
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 0.95 });
   const bMats = [0xd9c7a3, 0xcdb894, 0xb9a98f, 0xe6dcc6].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x8a5a44, roughness: 0.8 });
   const roofG = new THREE.ConeGeometry(0.85, 0.6, 4);
-  const peakG = new THREE.ConeGeometry(1, 1, 8);
-  const capG = new THREE.ConeGeometry(0.42, 0.3, 8);
   const trunkG = new THREE.CylinderGeometry(0.12, 0.16, 0.7, 5);
   const leafG = new THREE.ConeGeometry(0.7, 1.9, 6);
   const leafG2 = new THREE.SphereGeometry(0.75, 7, 6);
   const seaRanges = [[north - 0.4, north + 0.52], [0.54, 1.76]];
   const inSea = t => seaRanges.some(([a, b]) => t > a && t < b);
 
+  // کوه طبیعی: بدنهٔ ناهموار با قلهٔ برفی
+  function makePeak(seed, rad, h) {
+    const g = new THREE.ConeGeometry(rad, h, 12, 5);
+    const p = g.attributes.position;
+    const col = new Float32Array(p.count * 3);
+    const rock = new THREE.Color(0x6b6f75), dark = new THREE.Color(0x4c525c), snow = new THREE.Color(0xf0f6ff);
+    for (let i = 0; i < p.count; i++) {
+      const k = (p.getY(i) + h / 2) / h;
+      const ang = Math.atan2(p.getZ(i), p.getX(i));
+      const n = Math.sin(ang * 3 + seed) * 0.2 + Math.sin(ang * 5 + seed * 2.1) * 0.12 + Math.sin(ang * 2 + seed * 0.7) * 0.12;
+      const rr = 1 + n * (1 - k * 0.55);
+      p.setX(i, p.getX(i) * rr);
+      p.setZ(i, p.getZ(i) * rr);
+      const c = new THREE.Color();
+      if (k > 0.6) c.copy(snow).lerp(rock, Math.max(0, (0.9 - k) / 0.3));
+      else c.copy(rock).lerp(dark, 0.45 * (1 - k));
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+
   function country(name, c, hw, landColor, opts, seed) {
-    const na = 16, nr = 7, pos = [], idx = [];
-    const rStart = borderR(c) + 2.6, rEnd = rStart + 30;
+    const na = 18, nr = 8, pos = [], col = [], idx = [];
+    const rEdge = borderR(c) + 2.2;
+    const rEnd = rEdge + 30;
+    const cc = new THREE.Color(landColor), ccOut = new THREE.Color(0x26303f);
     for (let i = 0; i <= na; i++) {
-      const t = c - hw + (2 * hw) * i / na;
-      const r0 = borderR(t) + 2.6;
+      const u = i / na, t = c - hw + (2 * hw) * u;
+      const r0 = borderR(t) + 2.2;
+      const fadeT = Math.min(1, Math.min(u, 1 - u) * 6);
       for (let j = 0; j <= nr; j++) {
-        const r = r0 + (rEnd - r0) * j / nr;
+        const v = j / nr, r = r0 + (rEnd - r0) * v;
         const x = Math.cos(t) * r, z = Math.sin(t) * r;
-        pos.push(x, heightAt(x, z) + 0.2, z);
+        pos.push(x, heightAt(x, z) + 0.07, z);
+        const a = Math.min(fadeT, Math.min(1, Math.min(v, 1 - v) * 5));
+        const c2 = ccOut.clone().lerp(cc, a);
+        col.push(c2.r, c2.g, c2.b, a);
       }
     }
     for (let i = 0; i < na; i++) for (let j = 0; j < nr; j++) {
-      const a = i * (nr + 1) + j, b = a + 1, cc = a + nr + 1, d = cc + 1;
-      idx.push(a, cc, b, b, cc, d);
+      const a = i * (nr + 1) + j, b = a + 1, cc2 = a + nr + 1, d = cc2 + 1;
+      idx.push(a, cc2, b, b, cc2, d);
     }
     const gg = new THREE.BufferGeometry();
     gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    gg.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
     gg.setIndex(idx); gg.computeVertexNormals();
-    scene.add(new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ color: landColor, roughness: 0.95 })));
+    scene.add(new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.95, depthWrite: false })));
 
     const place = (t, r, obj) => {
       const x = Math.cos(t) * r, z = Math.sin(t) * r;
@@ -278,12 +297,11 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       const t = c + (rnd(seed + 100 + i * 3.7) - 0.5) * hw * 1.5;
       if (inSea(t)) continue;
       const r = borderR(t) + 18 + rnd(seed + 120 + i * 2.2) * 10;
-      const h = 4 + rnd(seed + 140 + i) * 4.5, rad = 1.8 + rnd(seed + 160 + i) * 1.6;
-      const g = new THREE.Group();
-      const pk = new THREE.Mesh(peakG, rockMat); pk.scale.set(rad, h, rad); pk.position.y = h / 2; g.add(pk);
-      if (h > 6) { const cp = new THREE.Mesh(capG, snowMat); cp.scale.set(rad, h, rad); cp.position.y = h * 0.86; g.add(cp); }
-      g.rotation.y = rnd(seed + 180 + i) * 3;
-      place(t, r, g);
+      const h = 4 + rnd(seed + 140 + i) * 5.2, rad = 1.9 + rnd(seed + 160 + i) * 1.8;
+      const pk = new THREE.Mesh(makePeak(seed + i * 2.3, rad, h), peakMat);
+      pk.rotation.y = rnd(seed + 180 + i) * 3;
+      place(t, r, pk);
+      pk.position.y -= 0.4;
     }
   }
 
@@ -314,6 +332,72 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
   ];
   for (const [pos, text, color] of L) landmarks.push({ pos, text, color });
 
+  // سایه برای همهٔ اجسام صحنه
+  scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+  // صدا: باد، شلیک و انفجار (اختیاری با دکمه)
+  const audio = { on: false, ctx: null, master: null, lastTop: '' };
+  function initAudio() {
+    if (audio.ctx) return;
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    const ctx = new C();
+    audio.ctx = ctx;
+    const master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination); audio.master = master;
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = last * 3.2; }
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    const wg = ctx.createGain(); wg.gain.value = 0.35;
+    src.connect(lp); lp.connect(wg); wg.connect(master); src.start();
+  }
+  function boom(vol) {
+    if (!audio.ctx || !audio.on) return;
+    const ctx = audio.ctx, t = ctx.currentTime;
+    const len = ctx.sampleRate * 0.7;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) { const x = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 2.2); }
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(260, t); lp.frequency.exponentialRampToValueAtTime(45, t + 0.6);
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol || 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    s.connect(lp); lp.connect(g); g.connect(audio.master); s.start();
+  }
+  function zap() {
+    if (!audio.ctx || !audio.on) return;
+    const ctx = audio.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.22);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+    o.connect(g); g.connect(audio.master); o.start(); o.stop(t + 0.25);
+  }
+  document.addEventListener('pointerdown', () => { if (audio.ctx && audio.on && audio.ctx.state === 'suspended') audio.ctx.resume(); }, true);
+  const logEl = document.getElementById('logList');
+  if (logEl) {
+    new MutationObserver(() => {
+      const top = (logEl.innerText.split('\n')[0] || '').trim();
+      if (!top || top === audio.lastTop) return;
+      audio.lastTop = top;
+      if (top.includes('منهدم شد')) boom(top.includes('دیوار') ? 0.5 : 0.35);
+      else if (top.includes('پیشنهاد شد') || top.includes('پشتیبان')) zap();
+    }).observe(logEl, { childList: true, subtree: true });
+  }
+  const actions = document.querySelector('.top-actions');
+  if (actions) {
+    const b = document.createElement('button');
+    b.className = 'btn'; b.textContent = 'صدا: خاموش';
+    b.onclick = () => {
+      audio.on = !audio.on;
+      if (audio.on) { initAudio(); if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume(); }
+      b.textContent = audio.on ? 'صدا: روشن' : 'صدا: خاموش';
+      if (audio.master) audio.master.gain.value = audio.on ? 0.6 : 0;
+    };
+    actions.insertBefore(b, actions.children[1] || null);
+  }
+
   // حرکت بخار، ماشین‌ها و آدم‌ها
   let last = performance.now();
   function tick(now) {
@@ -337,8 +421,7 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       w.t0 += w.dir * w.sp * dt;
       const t = w.t0;
       const x = Math.cos(t) * w.r, z = Math.sin(t) * w.r;
-      w.g.position.set(x, heightAt(x, z), z);
-      w.g.position.y += Math.abs(Math.sin(tt * 6 + w.r)) * 0.06;
+      w.g.position.set(x, heightAt(x, z) + Math.abs(Math.sin(tt * 6 + w.r)) * 0.06, z);
     }
   }
   requestAnimationFrame(tick);
