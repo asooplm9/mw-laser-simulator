@@ -1,4 +1,4 @@
-name: Apply v55b
+name: Apply v55c
 on: push
 permissions:
   contents: write
@@ -11,75 +11,27 @@ jobs:
         run: |
           python3 - <<'PY'
           s = open('sim.js', encoding='utf-8').read()
-          old_spawn = """function spawnThreat(wave, sector) {
-            const kind = ['drone', 'drone', 'jet', 'missile'][Math.floor(Math.random() * 4)];
-            const a = sector != null ? sector + (Math.random() - 0.5) * 0.95 : Math.random() * Math.PI * 2;
-            const r = borderR(a) + 36 + Math.random() * 6;
-            const start = new THREE.Vector3(Math.cos(a) * r, 21 + Math.random() * 5, Math.sin(a) * r);
-            const roll = Math.random();
-            const runner = Math.random() < 0.4;
-            let target;
-            if (runner) {
-              const tw = a + (Math.random() - 0.5) * 0.25;
-              const rw = borderR(tw) - 3.4;
-              const wx = Math.cos(tw) * rw, wz = Math.sin(tw) * rw;
-              target = new THREE.Vector3(wx, heightAt(wx, wz) + 3.0, wz);
-            }
-            else if (roll < 0.6) target = new THREE.Vector3((Math.random() - 0.5) * 5, 1.5, (Math.random() - 0.5) * 5);
-            else if (roll < 0.85) { const s = stations[Math.floor(Math.random() * STATIONS)]; target = new THREE.Vector3(s.x, s.y + 3, s.z); }
-            else { const t2 = Math.random() * Math.PI * 2, rr = Math.random() * 30; target = new THREE.Vector3(Math.cos(t2) * rr, 1.5, Math.sin(t2) * rr); }
-          """
-          new_spawn = """function spawnThreat(wave, sector) {
-            const kind = ['drone', 'drone', 'jet', 'missile'][Math.floor(Math.random() * 4)];
-            let a = sector != null ? sector + (Math.random() - 0.5) * 0.95 : Math.random() * Math.PI * 2;
-            a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-            const side = Math.min(3, Math.floor(a / (Math.PI / 2)));
-            const face = mtnTargets.filter(t => mtnSide(t.pos.x, t.pos.z) === side);
-            const tgt = face[Math.floor(Math.random() * face.length)] || mtnTargets[0];
-            const target = tgt.pos.clone();
-            // فقط از پشت کوه، هم‌راستا با هدف روی دامنه یا تاج کوهستان
-            const lat = (side === 0 || side === 2) ? target.x : target.z;
-            const u = lat + (Math.random() - 0.5) * 16;
-            const D = MTN_E + 26 + Math.random() * 14;
-            let sx, sz;
-            if (side === 0) { sx = u; sz = -D; } else if (side === 1) { sx = D; sz = u; } else if (side === 2) { sx = u; sz = D; } else { sx = -D; sz = u; }
-            const rx = Math.max(-MTN_E, Math.min(MTN_E, sx)), rz = Math.max(-MTN_E, Math.min(MTN_E, sz));
-            const ridgeY = heightAt(rx, rz);
-            const start = new THREE.Vector3(sx, Math.max(ridgeY, 2) + 5 + Math.random() * 5, sz);
-          """
-          assert old_spawn in s
-          s = s.replace(old_spawn, new_spawn, 1)
-          old_th = "  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner, eo: false, stealth: !runner && Math.random() < 0.35, inside: false, missileOut: false, wob: Math.random() * 6.28 };\n  g.lookAt(target);\n  threats.push(th);\n  logLine(runner ? ('رادار: ' + KIND_FA[kind] + ' از سوی مرز به سمت دیوار لیزری در حرکت است') : ('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد'), 'radar');"
-          new_th = "  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: false, runner: false, eo: false, stealth: false, inside: false, missileOut: false, wob: Math.random() * 6.28, side, tgtKind: tgt.kind };\n  g.lookAt(target);\n  threats.push(th);\n  logLine('رادار کوهستان: ' + KIND_FA[kind] + ' از پشت کوهستان (ضلع ' + MTN_SIDES[side] + ') به سمت ' + (tgt.kind === 'station' ? 'ایستگاه لیزری کوهستان' : 'مرکز فرماندهی کوهستان') + ' در حرکت است', 'radar');"
-          assert old_th in s
-          s = s.replace(old_th, new_th, 1)
-          a1 = "logLine('نفوذ: ' + KIND_FA[th.kind] + ' به هدف رسید · خسارت ثبت شد', 'bad');"
-          b1 = "logLine('نفوذ: ' + KIND_FA[th.kind] + ' به تأسیسات کوهستانی رسید · خسارت ثبت شد', 'bad');"
-          assert a1 in s
-          s = s.replace(a1, b1, 1)
-          old_cross = """const t = Math.atan2(th.pos.z, th.pos.x), br = borderR(t);
-              if (Math.hypot(th.pos.x, th.pos.z) < br - 1.2 && !th.atStation && !th.inside) {
-                if (th.stealth) {
-                  th.inside = true;
-                  logLine('رادار: ' + KIND_FA[th.kind] + ' از دیوار لیزری عبور کرد · ارجاع به سایت موشکی', 'bad');
-                } else { wallKill(th); continue; }
-              }
-              if (th.atStation && th.pos.distanceTo(th.target) < 3.2) { wallKill(th); continue; }
-              if (th.inside && !th.missileOut && tryMissile(th)) th.missileOut = true;
-          """
-          new_cross = """const eM = Math.max(Math.abs(th.pos.x), Math.abs(th.pos.z));
-              if (!th.inside && eM < MTN_E - 4) {
-                th.inside = true;
-                logLine('رادار کوهستان: ' + KIND_FA[th.kind] + ' از تاج کوهستان گذشت · هدف: ' + (th.tgtKind === 'station' ? 'ایستگاه لیزری کوهستان' : 'مرکز فرماندهی کوهستان'), 'radar');
-              }
-          """
-          assert old_cross in s
-          s = s.replace(old_cross, new_cross, 1)
+          def rep(a, b, n=1):
+              global s
+              assert a in s, 'MISS: ' + a[:60]
+              s = s.replace(a, b) if n == 0 else s.replace(a, b, n)
+          rep("function nearestStation(th) {", "const rangeOf = st => st.range || ENGAGE_RANGE;\nfunction nearestStation(th) {")
+          rep("if (d > ENGAGE_RANGE + 2 + gapBonus(th)) {", "if (d > rangeOf(st) + 2) {")
+          rep("let best = null, bestD = ENGAGE_RANGE;", "let best = null, bestD = rangeOf(st);")
+          rep("const lim = ENGAGE_RANGE + gapBonus(th);", "const lim = rangeOf(st);")
+          rep("$('sStRange').textContent = fa1(ENGAGE_RANGE * KM_PER_UNIT) + ' km';", "$('sStRange').textContent = fa1(rangeOf(st) * KM_PER_UNIT) + ' km';")
+          rep("logLine('ایستگاه ' + fa(st.i + 1) + (helpers.length ? ' با همکاری ایستگاه ' + fa(helpers[0].i + 1) : '') + ': هدف منهدم شد', 'ok');", "logLine(st.name + (helpers.length ? ' با همکاری ' + helpers[0].name : '') + ': هدف منهدم شد', 'ok');")
+          rep("logLine('هوش مصنوعی: ایستگاه ' + fa(st.i + 1) + (isHelper ? ' به عنوان پشتیبان به کمک آمد' : ' پیشنهاد شد')", "logLine('هوش مصنوعی: ' + st.name + (isHelper ? ' به عنوان پشتیبان به کمک آمد' : ' پیشنهاد شد')")
+          rep("const st = stations[Math.floor(Math.random() * STATIONS)];", "const st = stations[STATIONS + Math.floor(Math.random() * (stations.length - STATIONS))];", 0)
+          rep("const cx = W / 2, cy = H / 2, sc = (Math.min(W, H) / 2 - 12) / 72;", "const cx = W / 2, cy = H / 2, sc = (Math.min(W, H) / 2 - 12) / 178;")
+          rep("  rctx.strokeStyle = 'rgba(95,216,255,.12)';\n  for (const st of stations) { rctx.beginPath(); rctx.moveTo(cx, cy); rctx.lineTo(cx + st.x * sc, cy + st.z * sc); rctx.stroke(); }", "  rctx.strokeStyle = 'rgba(160,220,255,.45)'; rctx.lineWidth = 1.2;\n  rctx.strokeRect(cx - MTN_E * sc, cy - MTN_E * sc, 2 * MTN_E * sc, 2 * MTN_E * sc);\n  rctx.strokeStyle = 'rgba(95,216,255,.12)';\n  for (const st of stations) { if (st.i >= STATIONS) continue; rctx.beginPath(); rctx.moveTo(cx, cy); rctx.lineTo(cx + st.x * sc, cy + st.z * sc); rctx.stroke(); }")
+          rep("پوشش مرکزی: ۱۳ ایستگاه × ۱۸ کیلومتر<br>پوشش کوهستانی: ۴۰ ایستگاه<br>نقطه کور: حلقهٔ نارنجی بیرون از پوشش مرکزی<br>", "پوشش کوهستانی: ۴۰ ایستگاه × ۲۵ کیلومتر<br>پوشش مرکزی (پشتیبان): ۱۳ ایستگاه × ۱۸ کیلومتر<br>حمله‌ها فقط از پشت کوهستان می‌آیند و مرکز فرماندهی هدف نیست<br>")
+          rep("if (S.leaked > 0) weak.push('نفوذ به داخل کشور رخ داد؛ پوشش سایت‌های موشکی و رفع نقاط کور لازم است.');", "if (S.leaked > 0) weak.push('نفوذ به تأسیسات کوهستانی رخ داد؛ پوشش ایستگاه‌های کوهستان و رفع نقاط کور لازم است.');")
           open('sim.js', 'w', encoding='utf-8').write(s)
           print('ok')
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add sim.js
-          git commit -m "v55b: attacks only from behind mountains, mountain targets only"
+          git commit -m "v55c: mountain stations fire with their own range, radar shows mountain ring, texts updated"
           git push
