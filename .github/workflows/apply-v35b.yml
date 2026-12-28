@@ -1,0 +1,33 @@
+name: Apply v35b mountain wall
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply v35b patch
+        run: |
+          python3 - <<'PY'
+          import base64
+          ops = [
+            ('R','aW1wb3J0IHsgYWRkTmVpZ2hib3JzIH0gZnJvbSAnLi9uZWlnaGJvcnMuanM/dj0zNCc7','aW1wb3J0IHsgYWRkTmVpZ2hib3JzIH0gZnJvbSAnLi9uZWlnaGJvcnMuanM/dj0zNCc7CmltcG9ydCB7IGFkZE1vdW50YWluV2FsbCB9IGZyb20gJy4vbW91bnRhaW53YWxsLmpzP3Y9MzUnOw=='),
+            ('R','d2luZG93Ll9fbmVpZ2hib3JJbmZvID0gYWRkTmVpZ2hib3JzKFRIUkVFLCBzY2VuZSwgaGVpZ2h0QXQsIGxhbmRtYXJrcyk7','d2luZG93Ll9fbmVpZ2hib3JJbmZvID0gYWRkTmVpZ2hib3JzKFRIUkVFLCBzY2VuZSwgaGVpZ2h0QXQsIGxhbmRtYXJrcyk7CmNvbnN0IG1vdW50YWluV2FsbCA9IGFkZE1vdW50YWluV2FsbChUSFJFRSwgc2NlbmUsIGhlaWdodEF0KTs='),
+            ('R','ICBpZiAod2FsbExpbmVzKSB7CiAgICB3YWxsTGluZXMubWF0ZXJpYWwub3BhY2l0eSA9IDAuMTYgKyAwLjA2ICogTWF0aC5zaW4odCAqIDIuMikgKyBTLndhbGxGbGFzaCAqIDAuMzg7CiAgICB3YWxsTWVzaC5tYXRlcmlhbC5vcGFjaXR5ID0gMC4wMTggKyAwLjAxICogTWF0aC5zaW4odCAqIDIuMiArIDEpICsgUy53YWxsRmxhc2ggKiAwLjE2OwogIH0=','ICBpZiAod2FsbExpbmVzKSB7CiAgICB3YWxsTGluZXMubWF0ZXJpYWwub3BhY2l0eSA9IDAuMTYgKyAwLjA2ICogTWF0aC5zaW4odCAqIDIuMikgKyBTLndhbGxGbGFzaCAqIDAuMzg7CiAgICB3YWxsTWVzaC5tYXRlcmlhbC5vcGFjaXR5ID0gMC4wMTggKyAwLjAxICogTWF0aC5zaW4odCAqIDIuMiArIDEpICsgUy53YWxsRmxhc2ggKiAwLjE2OwogIH0KICBpZiAobW91bnRhaW5XYWxsKSB7CiAgICBtb3VudGFpbldhbGwubGluZXMubWF0ZXJpYWwub3BhY2l0eSA9IDAuMTYgKyAwLjA2ICogTWF0aC5zaW4odCAqIDIuMiArIDAuNykgKyBTLndhbGxGbGFzaCAqIDAuMzg7CiAgICBtb3VudGFpbldhbGwubWVzaC5tYXRlcmlhbC5vcGFjaXR5ID0gMC4wMTggKyAwLjAxICogTWF0aC5zaW4odCAqIDIuMiArIDEuNykgKyBTLndhbGxGbGFzaCAqIDAuMTY7CiAgICBmb3IgKGNvbnN0IHdlIG9mIG1vdW50YWluV2FsbC5lbWl0dGVycykgewogICAgICBjb25zdCBrID0gMC42ICsgMC40ICogTWF0aC5zaW4odCAqIDMgKyB3ZS5waGFzZSk7CiAgICAgIHdlLnRpcE1hdC5jb2xvci5zZXRSR0IoMC4zICsgMC40ICogaywgMC43NSArIDAuMiAqIGssIDEpOwogICAgICB3ZS5saW5rTWF0Lm9wYWNpdHkgPSAwLjMgKyAwLjM1ICogazsKICAgIH0KICB9'),
+          ]
+          s = open('sim.js').read()
+          for t, o, n in ops:
+              o = base64.b64decode(o).decode(); n = base64.b64decode(n).decode()
+              assert o in s, o
+              s = s.replace(o, n, 1)
+          open('sim.js', 'w').write(s)
+
+          PY
+          sed -i 's/v=34/v=35/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v35.yml .github/workflows/apply-v35b.yml
+          git add sim.js index.html
+          git commit -m "v35: second continuous laser wall on top of the mountain range"
+          git push
