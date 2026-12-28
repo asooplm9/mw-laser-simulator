@@ -1,0 +1,25 @@
+name: Apply v59
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          s = open('sim.js', encoding='utf-8').read()
+          a = "const ATTACKS_PAUSED = true;"
+          assert a in s
+          s = s.replace(a, "const ATTACKS_PAUSED = false;", 1)
+          open('sim.js', 'w', encoding='utf-8').write(s)
+          PY
+          sed -i 's/v=58/v=59/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v59.yml
+          git add sim.js index.html
+          git commit -m "v59: turn attacks on"
+          git push
