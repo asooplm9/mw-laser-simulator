@@ -1086,6 +1086,7 @@ function gapBonus(th) {
   const idx = Math.round(a / (Math.PI * 2) * STATIONS) % STATIONS;
   return stations[idx].offline ? 8 : 0;
 }
+const rangeOf = st => st.range || ENGAGE_RANGE;
 function nearestStation(th) {
   let best = null, bd = 1e9;
   for (const st of stations) { const d = th.pos.distanceTo(st.headWorld); if (d < bd) { bd = d; best = st; } }
@@ -1106,13 +1107,13 @@ function layers(dt) {
   S.linkT -= dt;
   if (S.linkT <= 0 && S.wave > 0) {
     S.linkT = 14 + Math.random() * 12;
-    const st = stations[Math.floor(Math.random() * STATIONS)];
+    const st = stations[STATIONS + Math.floor(Math.random() * (stations.length - STATIONS))];
     if (st.link && !st.offline) { st.link = false; st.linkT = 6 + Math.random() * 5; logLine('مرکز فرماندهی: ارتباط ' + st.name + ' قطع شد · ایستگاه وارد حالت خودکار شد', 'ai'); }
   }
   S.downT -= dt;
   if (S.downT <= 0 && S.wave > 0) {
     S.downT = 32 + Math.random() * 18;
-    const st = stations[Math.floor(Math.random() * STATIONS)];
+    const st = stations[STATIONS + Math.floor(Math.random() * (stations.length - STATIONS))];
     if (!st.offline && st.state !== 'firing') { st.offline = true; st.offT = 9 + Math.random() * 5; st.heat = 0; st.effQ = 0; st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0xff4d5e); logLine('آسیب: ' + st.name + ' از مدار خارج شد · پوشش شکاف به ایستگاه‌های همسایه واگذار شد', 'ok'); }
   }
   for (const st of stations) {
@@ -1164,7 +1165,7 @@ function simulate(dt) {
       if (!th.alive || !threats.includes(th)) { releaseStation(st, 0x57e39b, 0); continue; }
       tmpD.copy(th.pos).sub(st.headWorld);
       const d = tmpD.length();
-      if (d > ENGAGE_RANGE + 2 + gapBonus(th)) {
+      if (d > rangeOf(st) + 2) {
         if (th.assigned === st) th.assigned = null;
         if (th.helpers) th.helpers = th.helpers.filter(h => h !== st);
         releaseStation(st, 0x57e39b, 0);
@@ -1191,16 +1192,16 @@ function simulate(dt) {
         S.killed++;
         S.energy += 4;
         S.waveStationKills++; S.kStations++;
-        logLine('ایستگاه ' + fa(st.i + 1) + (helpers.length ? ' با همکاری ایستگاه ' + fa(helpers[0].i + 1) : '') + ': هدف منهدم شد', 'ok');
+        logLine(st.name + (helpers.length ? ' با همکاری ' + helpers[0].name : '') + ': هدف منهدم شد', 'ok');
       }
     } else if (st.state === 'idle' && st.coop <= 0 && !st.offline) {
-      let best = null, bestD = ENGAGE_RANGE;
+      let best = null, bestD = rangeOf(st);
       for (const th of threats) {
         if (!th.alive || th.runner || th.assigned === st) continue;
         if (th.assigned && (th.kind === 'drone' || (th.helpers && th.helpers.length >= 1))) continue;
         if (th.helpers && th.helpers.includes(st)) continue;
         const d = th.pos.distanceTo(st.headWorld);
-        const lim = ENGAGE_RANGE + gapBonus(th);
+        const lim = rangeOf(st);
         if (d < lim && d < bestD) { bestD = d; best = th; }
       }
       if (best) {
@@ -1210,7 +1211,7 @@ function simulate(dt) {
         st.killLeft = (4.2 / Math.max(0.35, st.effQ) + 0.5) * (isHelper ? 1.5 : 1);
         if (!st.link) logLine(st.name + ': رهگیری در حالت خودکار (بدون مرکز)', 'ai');
         st.lampMat.color.setHex(0x5fd8ff);
-        logLine('هوش مصنوعی: ایستگاه ' + fa(st.i + 1) + (isHelper ? ' به عنوان پشتیبان به کمک آمد' : ' پیشنهاد شد') + (isHelper ? '' : ' (اطمینان ' + fa(Math.round(70 + st.quality * 25 + Math.random() * 5)) + '٪) · مرکز تایید کرد'), 'ai');
+        logLine('هوش مصنوعی: ' + st.name + (isHelper ? ' به عنوان پشتیبان به کمک آمد' : ' پیشنهاد شد') + (isHelper ? '' : ' (اطمینان ' + fa(Math.round(70 + st.quality * 25 + Math.random() * 5)) + '٪) · مرکز تایید کرد'), 'ai');
       }
     }
   }
@@ -1273,7 +1274,7 @@ const radar = document.getElementById('radar');
 const rctx = radar.getContext('2d');
 function drawRadar() {
   const W = radar.width, H = radar.height;
-  const cx = W / 2, cy = H / 2, sc = (Math.min(W, H) / 2 - 12) / 72;
+  const cx = W / 2, cy = H / 2, sc = (Math.min(W, H) / 2 - 12) / 178;
   rctx.clearRect(0, 0, W, H);
   rctx.save();
   rctx.beginPath(); rctx.arc(cx, cy, Math.min(W, H) / 2 - 6, 0, Math.PI * 2); rctx.clip();
@@ -1289,8 +1290,10 @@ function drawRadar() {
   rctx.strokeStyle = 'rgba(120,220,255,.9)'; rctx.lineWidth = 1.4; rctx.stroke();
   rctx.strokeStyle = 'rgba(120,200,255,.12)'; rctx.lineWidth = 1;
   for (const rr of [25, 45]) { rctx.beginPath(); rctx.arc(cx, cy, rr * sc, 0, Math.PI * 2); rctx.stroke(); }
+  rctx.strokeStyle = 'rgba(160,220,255,.45)'; rctx.lineWidth = 1.2;
+  rctx.strokeRect(cx - MTN_E * sc, cy - MTN_E * sc, 2 * MTN_E * sc, 2 * MTN_E * sc);
   rctx.strokeStyle = 'rgba(95,216,255,.12)';
-  for (const st of stations) { rctx.beginPath(); rctx.moveTo(cx, cy); rctx.lineTo(cx + st.x * sc, cy + st.z * sc); rctx.stroke(); }
+  for (const st of stations) { if (st.i >= STATIONS) continue; rctx.beginPath(); rctx.moveTo(cx, cy); rctx.lineTo(cx + st.x * sc, cy + st.z * sc); rctx.stroke(); }
   for (const st of stations) {
     if (st.beam.visible && st.target) {
       rctx.strokeStyle = 'rgba(127,233,255,.85)'; rctx.lineWidth = 1.2;
@@ -1373,7 +1376,7 @@ function updateUI() {
     const tmp = 28 + st.heat * 52;
     $('sStPower').textContent = fa(Math.round(pw)) + ' kW';
     $('sStTemp').textContent = fa(Math.round(tmp)) + ' °C';
-    $('sStRange').textContent = fa1(ENGAGE_RANGE * KM_PER_UNIT) + ' km';
+    $('sStRange').textContent = fa1(rangeOf(st) * KM_PER_UNIT) + ' km';
     $('sStTime').textContent = st.state === 'firing' ? fa1(Math.max(0.1, st.killLeft)) + ' s' : '—';
     teleHist.power.push(pw); teleHist.temp.push(tmp);
     if (teleHist.power.length > 48) { teleHist.power.shift(); teleHist.temp.shift(); }
@@ -1423,7 +1426,7 @@ document.querySelector('.top-actions').appendChild(btnAnalysis);
 const analysisInfo = document.createElement('div');
 analysisInfo.className = 'panel';
 analysisInfo.style.cssText = 'position:fixed;top:84px;left:14px;z-index:6;padding:10px 12px;font-size:12px;line-height:1.9;color:#cfe6fa;display:none;max-width:270px';
-analysisInfo.innerHTML = '<b style="color:#8fe8ff">لایه تحلیل پوشش</b><br>پوشش مرکزی: ۱۳ ایستگاه × ۱۸ کیلومتر<br>پوشش کوهستانی: ۴۰ ایستگاه<br>نقطه کور: حلقهٔ نارنجی بیرون از پوشش مرکزی<br>ظرفیت ذخیره انرژی: ۱۲ مجتمع × ۴۰ مگاوات‌ساعت = ۴۸۰ مگاوات‌ساعت';
+analysisInfo.innerHTML = '<b style="color:#8fe8ff">لایه تحلیل پوشش</b><br>پوشش کوهستانی: ۴۰ ایستگاه × ۲۵ کیلومتر<br>پوشش مرکزی (پشتیبان): ۱۳ ایستگاه × ۱۸ کیلومتر<br>حمله‌ها فقط از پشت کوهستان می‌آیند و مرکز فرماندهی هدف نیست<br>ظرفیت ذخیره انرژی: ۱۲ مجتمع × ۴۰ مگاوات‌ساعت = ۴۸۰ مگاوات‌ساعت';
 document.body.appendChild(analysisInfo);
 btnAnalysis.onclick = () => {
   analysisLayer.group.visible = !analysisLayer.group.visible;
@@ -1512,7 +1515,7 @@ function openReport() {
     'نفوذکرده: ' + fa(S.leaked) + ' · نرخ رهگیری: ' + fa(rate) + '٪<br>' +
     'شلیک موشکی: ' + fa(S.missilesFired) + ' · انرژی مصرفی: ' + fa(S.energy) + ' · آمادگی سامانه: ' + fa(S.readiness) + '٪';
   const weak = [];
-  if (S.leaked > 0) weak.push('نفوذ به داخل کشور رخ داد؛ پوشش سایت‌های موشکی و رفع نقاط کور لازم است.');
+  if (S.leaked > 0) weak.push('نفوذ به تأسیسات کوهستانی رخ داد؛ پوشش ایستگاه‌های کوهستان و رفع نقاط کور لازم است.');
   if (S.weatherMode === 'dust' || S.weatherMode === 'fog' || S.weatherMode === 'rain' || S.weatherMode === 'snow') weak.push('شرایط جوی کیفیت پرتو ایستگاه‌ها را کم کرد.');
   if (S.readiness < 80) weak.push('مصرف انرژی و خسارت واردشده آمادگی سامانه را کاهش داد.');
   $('repWeak').textContent = weak.length ? 'نقاط قابل بهبود: ' + weak.join(' ') : 'نقطه‌ضعف شاخصی ثبت نشد.';
