@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography } from './geo.js?v=15';
+import { addGeography } from './geo.js?v=16';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -323,7 +323,7 @@ const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColor
 terrain.receiveShadow = true;
 scene.add(terrain);
 
-const water = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), new THREE.MeshStandardMaterial({ color: 0x35525e, roughness: 0.3, metalness: 0.15, transparent: true, opacity: 0.95 }));
+const water = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), new THREE.MeshStandardMaterial({ color: 0x35525e, roughness: 0.92, metalness: 0.0, transparent: true, opacity: 0.95 }));
 water.rotation.x = -Math.PI / 2;
 water.position.y = -1.5;
 scene.add(water);
