@@ -145,7 +145,7 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       else if (top.includes('عبور کرد') || top.includes('نفوذ')) alarm();
     }).observe(logEl, { childList: true, subtree: true });
   }
-  const actions = document.querySelector('.top-actions');
+  const actions = document.getElementById('dashTools');
   if (actions) {
     const b = document.createElement('button');
     b.className = 'btn'; b.id = 'btnSound'; b.textContent = 'صدا: خاموش';

@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=71';
-import { addNeighbors } from './neighbors.js?v=71';
-import { addMountainWall } from './mountainwall.js?v=71';
-import { addCables } from './cables.js?v=71';
-import { addTunnels } from './tunnels.js?v=71';
-import { addMountainTunnels } from './mtntunnels.js?v=71';
-import { addAllLabels } from './alllabels.js?v=71';
-import { addTransmission } from './transmission.js?v=71';
-import { addDefenseExtra } from './defense_extra.js?v=71';
-import { addDrone } from './drone.js?v=71';
-import { addAnalysis } from './analysis.js?v=71';
-import { attachSpecsUI } from './specsui.js?v=71';
-import { addCommandCenters } from './commandcenters.js?v=71';
-import { addPowerPlants } from './powerplants.js?v=71';
+import { addGeography, addRealCity } from './geo.js?v=72';
+import { addNeighbors } from './neighbors.js?v=72';
+import { addMountainWall } from './mountainwall.js?v=72';
+import { addCables } from './cables.js?v=72';
+import { addTunnels } from './tunnels.js?v=72';
+import { addMountainTunnels } from './mtntunnels.js?v=72';
+import { addAllLabels } from './alllabels.js?v=72';
+import { addTransmission } from './transmission.js?v=72';
+import { addDefenseExtra } from './defense_extra.js?v=72';
+import { addDrone } from './drone.js?v=72';
+import { addAnalysis } from './analysis.js?v=72';
+import { attachSpecsUI } from './specsui.js?v=72';
+import { addCommandCenters } from './commandcenters.js?v=72';
+import { addPowerPlants } from './powerplants.js?v=72';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1327,6 +1327,7 @@ function drawRadar() {
   rctx.setTransform(1, 0, 0, 1, 0, 0);
   rctx.clearRect(0, 0, RW, RH);
   rctx.setTransform(k, 0, 0, k, 0, 0);
+  rctx.direction = 'ltr';
   const W = 380, H = 380, cx = 190, cy = 190, R = 186;
   const sc = (R - 6) / 178;
   const px = x => cx + x * sc, py = z => cy + z * sc;
@@ -1343,7 +1344,7 @@ function drawRadar() {
     rctx.beginPath(); rctx.arc(cx, cy, rr, 0, Math.PI * 2); rctx.stroke();
     rctx.fillStyle = 'rgba(150,212,235,.62)';
     rctx.font = '600 8.5px Tahoma'; rctx.textAlign = 'center'; rctx.textBaseline = 'bottom';
-    rctx.fillText(fa(km) + ' km', cx, cy - rr - 3);
+    rctx.fillText(km + ' km', cx, cy - rr - 3);
   }
   rctx.strokeStyle = 'rgba(110,190,220,.13)'; rctx.lineWidth = 0.9;
   rctx.beginPath(); rctx.moveTo(cx, cy - R); rctx.lineTo(cx, cy + R); rctx.moveTo(cx - R, cy); rctx.lineTo(cx + R, cy); rctx.stroke();

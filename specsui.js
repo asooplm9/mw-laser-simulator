@@ -2,7 +2,7 @@
 export function attachSpecsUI(document) {
   const btn = document.createElement('button');
   btn.className = 'btn'; btn.id = 'btnSpecs'; btn.textContent = 'مشخصات فنی';
-  document.querySelector('.top-actions').appendChild(btn);
+  document.getElementById('dashTools').appendChild(btn);
 
   const rows = [
     ['توان پرتو هر ایستگاه', '۱ مگاوات همدوس (CW)'],
