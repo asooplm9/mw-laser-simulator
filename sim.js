@@ -4,18 +4,18 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=61';
-import { addNeighbors } from './neighbors.js?v=61';
-import { addMountainWall } from './mountainwall.js?v=61';
-import { addCables } from './cables.js?v=61';
-import { addTunnels } from './tunnels.js?v=61';
-import { addTransmission } from './transmission.js?v=61';
-import { addDefenseExtra } from './defense_extra.js?v=61';
-import { addDrone } from './drone.js?v=61';
-import { addAnalysis } from './analysis.js?v=61';
-import { attachSpecsUI } from './specsui.js?v=61';
-import { addCommandCenters } from './commandcenters.js?v=61';
-import { addPowerPlants } from './powerplants.js?v=61';
+import { addGeography, addRealCity } from './geo.js?v=62';
+import { addNeighbors } from './neighbors.js?v=62';
+import { addMountainWall } from './mountainwall.js?v=62';
+import { addCables } from './cables.js?v=62';
+import { addTunnels } from './tunnels.js?v=62';
+import { addTransmission } from './transmission.js?v=62';
+import { addDefenseExtra } from './defense_extra.js?v=62';
+import { addDrone } from './drone.js?v=62';
+import { addAnalysis } from './analysis.js?v=62';
+import { attachSpecsUI } from './specsui.js?v=62';
+import { addCommandCenters } from './commandcenters.js?v=62';
+import { addPowerPlants } from './powerplants.js?v=62';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1505,7 +1505,7 @@ function openReport() {
   const rate = (tot + S.leaked) > 0 ? Math.round((tot / (tot + S.leaked)) * 100) : 100;
   if ($('repHead')) $('repHead').innerHTML =
     '<table class="engtbl">' +
-    '<tr><th>عنوان پروژه</th><td>سامانهٔ لیزری همداس ۱ مگاواتی</td><th>کد سند</th><td>CB-1MW-1405-001</td></tr>' +
+    '<tr><th>عنوان پروژه</th><td>سامانهٔ لیزری همدوس ۱ مگاواتی</td><th>کد سند</th><td>CB-1MW-1405-001</td></tr>' +
     '<tr><th>نوع گزارش</th><td>جمع‌بندی شبیه‌سازی مقابله</td><th>تاریخ</th><td>۱ دی ۱۴۰۵ · بازبینی ۱٫۳</td></tr>' +
     '<tr><th>ایستگاه‌ها</th><td>۱۳ ایستگاه · فاصله ۲۰ km</td><th>توان هر ایستگاه</th><td>۱۰۰۰ kW (مفهومی)</td></tr>' +
     '<tr><th>برد درگیری</th><td>≈ ۱۷٫۷ km</td><th>وضعیت جوی</th><td>' + (S.weatherMode === 'auto' ? 'شش منطقه (خودکار)' : WEATHER[S.weatherMode].fa) + '</td></tr>' +

@@ -5,7 +5,7 @@ export function attachSpecsUI(document) {
   document.querySelector('.top-actions').appendChild(btn);
 
   const rows = [
-    ['توان پرتو هر ایستگاه', '۱ مگاوات همداس (CW)'],
+    ['توان پرتو هر ایستگاه', '۱ مگاوات همدوس (CW)'],
     ['ایستگاه‌های مرکزی روی حلقهٔ دفاعی', '۱۳ ایستگاه'],
     ['ایستگاه‌های لیزری روی کوه‌های مرزی', '۴۰ ایستگاه در چهار طرف'],
     ['مراکز فرماندهی روی دامنهٔ کوه', '۴۰ مرکز منطقه‌ای + ۱ مرکز فرماندهی اصلی'],
@@ -27,7 +27,7 @@ export function attachSpecsUI(document) {
   overlay.id = 'specsModal'; overlay.className = 'overlay hidden';
   overlay.innerHTML = '<div class="card wide">' +
     '<div class="eyebrow">مشخصات فنی سامانه</div>' +
-    '<h2>سامانهٔ لیزری همداس ۱ مگاواتی</h2>' +
+    '<h2>سامانهٔ لیزری همدوس ۱ مگاواتی</h2>' +
     '<div style="font-size:13px;line-height:2;color:#cfe6fa">' +
     rows.map(r => '<div style="display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(120,170,210,.18);padding:4px 0"><span class="muted">' + r[0] + '</span><b style="text-align:left">' + r[1] + '</b></div>').join('') +
     '</div>' +
