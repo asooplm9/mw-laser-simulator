@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>سامانهٔ شبیه‌سازی مهندسی سامانهٔ همدوس ۱ مگاواتی</title>
-<link rel="stylesheet" href="./sim.css?v=69">
+<link rel="stylesheet" href="./sim.css?v=70">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
@@ -30,82 +30,25 @@
   <div class="brand"><span class="mark">MW</span><div><b>سامانهٔ شبیه‌سازی مهندسی · همدوس ۱ مگاواتی</b><small>CB-1MW-1405-001 · منطقهٔ عملیاتی غرب کشور</small></div></div>
   <div class="top-actions">
     <span class="pill"><i id="dot"></i><span id="stateText">آماده</span></span>
-    <button id="btnPause" class="btn">توقف</button>
-    <button id="btnHelp" class="btn">نحوهٔ کار</button>
+    <button id="btnDash" class="btn primary dash-open">داشبورد مدیریتی</button>
   </div>
 </header>
 
-<aside class="panel stats">
-  <h3>وضعیت میدان</h3>
-  <div class="row"><span>موج</span><b id="sWave">۰</b></div>
-  <div class="row"><span>اهداف فعال</span><b id="sActive">۰</b></div>
-  <div class="row"><span>منهدم‌شده</span><b id="sKilled">۰</b></div>
-  <div class="row"><span>شلیک موشکی</span><b id="sMissiles">۰</b></div>
-  <div class="row"><span>نفوذکرده</span><b id="sLeaked">۰</b></div>
-  <div class="row"><span>انرژی مصرفی (نمایشی)</span><b id="sEnergy">۰</b></div>
-  <div class="row"><span>آمادگی سامانه</span><b id="sReady">۱۰۰٪</b></div>
-  <div class="row"><span>رصد خودکار</span><b id="sWatch">فعال ۲۴ ساعته</b></div>
-  <h3>ایستگاه انتخابی</h3>
-  <div class="row"><span>ایستگاه</span><b id="sStName">ـ</b></div>
-  <div class="row"><span>فاصله از مرکز</span><b id="sStDist">ـ</b></div>
-  <div class="row"><span>وضعیت جوی</span><b id="sStWeather">ـ</b></div>
-  <div class="row"><span>کیفیت پرتو</span><b id="sStQuality">ـ</b></div>
-  <div class="row"><span>وضعیت</span><b id="sStState">ـ</b></div>
-  <div class="row"><span>توان پرتو</span><b id="sStPower">ـ</b></div>
-  <div class="row"><span>دمای سامانه</span><b id="sStTemp">ـ</b></div>
-  <div class="row"><span>برد درگیری</span><b id="sStRange">ـ</b></div>
-  <div class="row"><span>زمان رهگیری</span><b id="sStTime">ـ</b></div>
-  <canvas id="teleChart" width="220" height="54"></canvas>
-</aside>
+<div class="panel radar-wrap">
+  <div class="radar-head"><span>رادار مراقبت و کنترل آتش</span><b id="radarCount">۰ هدف</b></div>
+  <canvas id="radar" width="760" height="760"></canvas>
+  <div class="radar-legend">
+    <span><i class="lg st-ok"></i>آماده</span>
+    <span><i class="lg st-fire"></i>درگیر</span>
+    <span><i class="lg st-off"></i>آفلاین</span>
+    <span><i class="lg st-th"></i>تهدید</span>
+    <span><i class="lg st-hq"></i>فرماندهی</span>
+  </div>
+</div>
 
 <div class="panel logbox">
   <h3>رصد و تصمیم</h3>
   <div id="logList" class="loglist"><div class="logline muted2">در انتظار شروع…</div></div>
-</div>
-
-<canvas id="radar" class="panel radar" width="360" height="360"></canvas>
-
-<div class="panel controls">
-  <div class="ctrl-head">کنسول کنترل آزمون</div>
-  <div class="ctrl-row">
-    <label>ضریب زمان</label>
-    <input id="speed" type="range" min="0.5" max="4" step="0.5" value="1.5">
-    <span id="speedVal">×۱٫۵</span>
-  </div>
-  <div class="ctrl-row">
-    <label>تعداد اهداف سناریو</label>
-    <input id="count" type="range" min="2" max="16" step="1" value="6">
-    <span id="countVal">۶</span>
-  </div>
-  <div class="ctrl-row wrap">
-    <label>شرایط جوی منطقه</label>
-    <button class="chip" data-w="auto">خودکار (شش منطقه)</button>
-    <button class="chip" data-w="clear">صاف</button>
-    <button class="chip" data-w="dust">گرد و غبار</button>
-    <button class="chip" data-w="fog">مه</button>
-    <button class="chip" data-w="rain">باران</button>
-    <button class="chip" data-w="snow">برف</button>
-    <button class="chip" data-w="wind">باد و تلاطم</button>
-  </div>
-  <div class="ctrl-row wrap tod-row">
-    <label>زمان عملیات</label>
-    <button class="chip tod on" data-t="auto">چرخهٔ شب و روز</button>
-    <button class="chip tod" data-t="day">روز</button>
-    <button class="chip tod" data-t="sunset">غروب</button>
-    <button class="chip tod" data-t="night">شب</button>
-  </div>
-  <div class="ctrl-row wrap scen-row">
-    <label>سناریوی آزمون</label>
-    <button class="chip scen" data-s="night">حملهٔ شبانه</button>
-    <button class="chip scen" data-s="storm">طوفان شن</button>
-    <button class="chip scen" data-s="heavy">حملهٔ سنگین</button>
-  </div>
-  <div class="ctrl-row wrap">
-    <button id="btnWave" class="btn primary">اجرای سناریو</button>
-    <button id="btnReport" class="btn">گزارش تحلیل</button>
-    <button id="btnCine" class="btn">نمای محیطی</button>
-    <button id="btnReset" class="btn">بازنشانی آزمون</button>
-  </div>
 </div>
 
 <div id="report" class="overlay hidden">
@@ -113,7 +56,7 @@
     <div class="eyebrow">گزارش عملکرد</div>
     <h2>جمع‌بندی مقابله</h2>
     <div id="repHead"></div>
-    <canvas id="repChart" width="560" height="230" style="width:100%;height:auto;background:rgba(4,14,24,.6);border:1px solid var(--line);border-radius:12px"></canvas>
+    <canvas id="repChart" width="560" height="230" style="width:100%;height:auto;background:rgba(4,14,24,.6);border:1px solid var(--line);border-radius:8px"></canvas>
     <div id="repStats" style="font-size:13px;line-height:2;color:#cfe6fa;margin-top:10px"></div>
     <div id="repWeak" class="muted" style="line-height:1.9;margin-top:6px"></div>
     <button id="btnPrint" class="btn" style="margin-top:10px">چاپ گزارش</button>
@@ -130,7 +73,7 @@
       <li><b>شناسایی و رصد خودکار ۲۴ ساعته:</b> رادار هر ایستگاه و رادارهای پشتیبان همراه با حسگرهای نوری، هر شیء ورودی (پهپاد کوچک، جت، موشک) را از آن سوی مرز شناسایی و ردیابی می‌کنند و داده‌اش را به مرکز می‌فرستند. در شبیه‌ساز، هر شناسایی در کادر «رصد و تصمیم» ثبت می‌شود.</li>
       <li><b>پشتیبانی تصمیم با هوش مصنوعی:</b> داده‌های حسگرها و رادارها برای تحلیل سریع، اولویت‌بندی تهدیدها و پیشنهاد تخصیص به مرکز فرماندهی می‌رود. هوش مصنوعی فقط پیشنهاد می‌دهد؛ تصمیم نهایی با انسان است. در شبیه‌ساز پیشنهاد و تایید هر رهگیری دیده می‌شود.</li>
       <li><b>مرکز فرماندهی و کنترل (C2):</b> مرکز اصلی داخل شهر مرکزی است و مراکز فرماندهی منطقه‌ای زیر نظر آن‌اند. خطوط داده، همهٔ ایستگاه‌ها را به این مراکز وصل می‌کند.</li>
-      <li><b>دیوار دفاعی شبکه‌ای:</b> ایستگاه‌های مجاور به هم وصل‌اند و یک شبکهٔ چندضلعی نورانی، دیوار دفاعی را در سرتاسر مرز می‌سازند؛ لیزرهای زمینی تک‌بعدی کنار هر دستگاه هم از خود آن محافظت می‌کنند.</li>
+      <li><b>دیوار دفاعی شبکه‌ای:</b> ایستگاه‌های مجاور به هم وصل‌اند و یک شبکهٔ چندضلعی نورانی، دیوار دفاعی را در سرتاسر مرز می‌سازد؛ لیزرهای زمینی تک‌بعدی کنار هر دستگاه هم از خود آن محافظت می‌کنند.</li>
       <li><b>رهگیری و مقابله:</b> ایستگاه نزدیک و آزاد پرتو را روی هدف قفل می‌کند. هرچه کیفیت پرتو کمتر باشد، رهگیری طولانی‌تر می‌شود.</li>
       <li><b>محدودیت‌های محیطی:</b> گرد و غبار، مه، باران، برف، باد و تلاطم، و «شکوفایی گرمایی» کیفیت پرتو را کم می‌کنند. در نمایش، شش منطقهٔ جوی کشور هر کدام وضعیت خودشان را دارند.</li>
       <li><b>انرژی، خنک‌کاری و آمادگی:</b> منبع توان خودکفا و سامانهٔ خنک‌کاری، آمادگی ایستگاه را حفظ می‌کنند تا سامانه بدون نیاز به خشاب‌گذاری، پیوسته در دسترس باشد.</li>
@@ -140,6 +83,120 @@
     <button id="btnHelpClose" class="btn primary">بستن</button>
   </div>
 </div>
+
+<div id="dashBackdrop" class="dash-backdrop hidden"></div>
+<aside id="dashboard" class="dashboard hidden" aria-label="داشبورد مدیریتی">
+  <div class="dash-head">
+    <div>
+      <div class="eyebrow">CB-1MW-1405-001 · نسخهٔ مهندسی ۱٫۴</div>
+      <h2>داشبورد مدیریتی سامانه</h2>
+    </div>
+    <button id="btnDashClose" class="dash-close" title="بستن">×</button>
+  </div>
+  <nav class="dash-tabs">
+    <button class="dtab on" data-tab="ops">وضعیت عملیات</button>
+    <button class="dtab" data-tab="ctrl">کنترل آزمون</button>
+    <button class="dtab" data-tab="view">نمایش و ابزار</button>
+  </nav>
+  <div class="dash-body">
+    <section class="dtab-panel on" data-panel="ops">
+      <div class="dsec">
+        <h3>وضعیت میدان</h3>
+        <div class="rows">
+          <div class="row"><span>موج</span><b id="sWave">۰</b></div>
+          <div class="row"><span>اهداف فعال</span><b id="sActive">۰</b></div>
+          <div class="row"><span>منهدم‌شده</span><b id="sKilled">۰</b></div>
+          <div class="row"><span>شلیک موشکی</span><b id="sMissiles">۰</b></div>
+          <div class="row"><span>نفوذکرده</span><b id="sLeaked">۰</b></div>
+          <div class="row"><span>انرژی مصرفی (نمایشی)</span><b id="sEnergy">۰</b></div>
+          <div class="row"><span>آمادگی سامانه</span><b id="sReady">۱۰۰٪</b></div>
+          <div class="row"><span>رصد خودکار</span><b id="sWatch">فعال ۲۴ ساعته</b></div>
+        </div>
+      </div>
+      <div class="dsec">
+        <h3>ایستگاه انتخابی</h3>
+        <div class="rows">
+          <div class="row"><span>ایستگاه</span><b id="sStName">ـ</b></div>
+          <div class="row"><span>فاصله از مرکز</span><b id="sStDist">ـ</b></div>
+          <div class="row"><span>وضعیت جوی</span><b id="sStWeather">ـ</b></div>
+          <div class="row"><span>کیفیت پرتو</span><b id="sStQuality">ـ</b></div>
+          <div class="row"><span>وضعیت</span><b id="sStState">ـ</b></div>
+          <div class="row"><span>توان پرتو</span><b id="sStPower">ـ</b></div>
+          <div class="row"><span>دمای سامانه</span><b id="sStTemp">ـ</b></div>
+          <div class="row"><span>برد درگیری</span><b id="sStRange">ـ</b></div>
+          <div class="row"><span>زمان رهگیری</span><b id="sStTime">ـ</b></div>
+        </div>
+        <canvas id="teleChart" width="340" height="72"></canvas>
+      </div>
+    </section>
+    <section class="dtab-panel" data-panel="ctrl">
+      <div class="dsec">
+        <h3>پارامترهای آزمون</h3>
+        <div class="ctrl-row">
+          <label>ضریب زمان</label>
+          <input id="speed" type="range" min="0.5" max="4" step="0.5" value="1.5">
+          <span id="speedVal">×۱٫۵</span>
+        </div>
+        <div class="ctrl-row">
+          <label>تعداد اهداف سناریو</label>
+          <input id="count" type="range" min="2" max="16" step="1" value="6">
+          <span id="countVal">۶</span>
+        </div>
+      </div>
+      <div class="dsec">
+        <h3>شرایط جوی منطقه</h3>
+        <div class="chips">
+          <button class="chip" data-w="auto">خودکار (شش منطقه)</button>
+          <button class="chip" data-w="clear">صاف</button>
+          <button class="chip" data-w="dust">گرد و غبار</button>
+          <button class="chip" data-w="fog">مه</button>
+          <button class="chip" data-w="rain">باران</button>
+          <button class="chip" data-w="snow">برف</button>
+          <button class="chip" data-w="wind">باد و تلاطم</button>
+        </div>
+      </div>
+      <div class="dsec">
+        <h3>زمان عملیات</h3>
+        <div class="chips">
+          <button class="chip tod on" data-t="auto">چرخهٔ شب و روز</button>
+          <button class="chip tod" data-t="day">روز</button>
+          <button class="chip tod" data-t="sunset">غروب</button>
+          <button class="chip tod" data-t="night">شب</button>
+        </div>
+      </div>
+      <div class="dsec">
+        <h3>سناریوی آزمون</h3>
+        <div class="chips">
+          <button class="chip scen" data-s="night">حملهٔ شبانه</button>
+          <button class="chip scen" data-s="storm">طوفان شن</button>
+          <button class="chip scen" data-s="heavy">حملهٔ سنگین</button>
+        </div>
+      </div>
+      <div class="dsec">
+        <h3>اجرای آزمون</h3>
+        <div class="dash-tools">
+          <button id="btnWave" class="btn primary">اجرای سناریو</button>
+          <button id="btnCine" class="btn">نمای محیطی</button>
+          <button id="btnReport" class="btn">گزارش تحلیل</button>
+          <button id="btnReset" class="btn">بازنشانی آزمون</button>
+        </div>
+      </div>
+    </section>
+    <section class="dtab-panel" data-panel="view">
+      <div class="dsec">
+        <h3>ابزارهای سامانه</h3>
+        <div id="dashTools" class="dash-tools">
+          <button id="btnPause" class="btn">توقف</button>
+          <button id="btnHelp" class="btn">نحوهٔ کار</button>
+        </div>
+      </div>
+      <div class="dsec">
+        <h3>راهنما</h3>
+        <p class="dash-hint">ابزارهای نمایشی مثل «نمایش فنی»، «اسم‌ها»، «لایه تحلیل»، «پهپاد گشتی» و «حالت ارائه» در همین بخش قرار دارند. دکمهٔ «اسم‌ها» برچسب همهٔ دستگاه‌ها و تونل‌ها را روشن یا خاموش می‌کند.</p>
+      </div>
+    </section>
+  </div>
+</aside>
 
 <div id="presentHud">
   <div><span>موج</span><b id="pHudWave">۰</b></div>
@@ -159,6 +216,6 @@
   </div>
 </div>
 <div id="tip" class="tip hidden"></div>
-<script type="module" src="./sim.js?v=69"></script>
+<script type="module" src="./sim.js?v=70"></script>
 </body>
 </html>
