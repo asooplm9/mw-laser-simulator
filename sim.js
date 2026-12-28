@@ -4,19 +4,19 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=63';
-import { addNeighbors } from './neighbors.js?v=63';
-import { addMountainWall } from './mountainwall.js?v=63';
-import { addCables } from './cables.js?v=63';
-import { addTunnels } from './tunnels.js?v=63';
-import { addMountainTunnels } from './mtntunnels.js?v=63';
-import { addTransmission } from './transmission.js?v=63';
-import { addDefenseExtra } from './defense_extra.js?v=63';
-import { addDrone } from './drone.js?v=63';
-import { addAnalysis } from './analysis.js?v=63';
-import { attachSpecsUI } from './specsui.js?v=63';
-import { addCommandCenters } from './commandcenters.js?v=63';
-import { addPowerPlants } from './powerplants.js?v=63';
+import { addGeography, addRealCity } from './geo.js?v=64';
+import { addNeighbors } from './neighbors.js?v=64';
+import { addMountainWall } from './mountainwall.js?v=64';
+import { addCables } from './cables.js?v=64';
+import { addTunnels } from './tunnels.js?v=64';
+import { addMountainTunnels } from './mtntunnels.js?v=64';
+import { addTransmission } from './transmission.js?v=64';
+import { addDefenseExtra } from './defense_extra.js?v=64';
+import { addDrone } from './drone.js?v=64';
+import { addAnalysis } from './analysis.js?v=64';
+import { attachSpecsUI } from './specsui.js?v=64';
+import { addCommandCenters } from './commandcenters.js?v=64';
+import { addPowerPlants } from './powerplants.js?v=64';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -630,6 +630,16 @@ function mtnSide(x, z) { return Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : (z
   for (const ms of mountainWall.stationObjs) {
     ms.i = stations.length;
     ms.name = 'ایستگاه کوهستانی ' + fa(stations.length - central + 1);
+    const len = Math.hypot(ms.x, ms.z) || 1;
+    const dx = ms.x / len, dz = ms.z / len;
+    const tx = -dz, tz = dx;
+    const px = ms.x + tx * 5.2, pz = ms.z + tz * 5.2;
+    const py = heightAt(px, pz);
+    ms.homePos = new THREE.Vector3(ms.x, ms.y, ms.z);
+    ms.portalPos = new THREE.Vector3(px, py, pz);
+    ms.insidePos = new THREE.Vector3(px + tx * 4.2, py, pz + tz * 4.2);
+    ms.retract = 0; ms.retractTarget = 0; ms.maintenance = false; ms.maintLeft = 0;
+    ms.maintT = 50 + Math.random() * 90;
     stations.push(ms);
   }
 }
@@ -1053,6 +1063,7 @@ function resetSim() {
     st.state = 'idle'; st.target = null; st.killLeft = 0; st.coop = 0;
     st.heat = 0; st.effQ = st.quality; st.link = true; st.linkT = 0; st.offline = false; st.offT = 0;
     st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b);
+    if (st.homePos) { st.retract = 0; st.retractTarget = 0; st.maintenance = false; st.maintLeft = 0; st.maintT = 50 + Math.random() * 90; st.group.position.copy(st.homePos); }
   }
   S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3; S.wallFlash = 0;
   S.waveStationKills = 0; S.waveWallKills = 0; S.waveMissileKills = 0; S.waveReported = false; S.dayT = 0; S.missilesFired = 0;
@@ -1090,6 +1101,22 @@ function gapBonus(th) {
   return stations[idx].offline ? 8 : 0;
 }
 const rangeOf = st => st.range || ENGAGE_RANGE;
+function slideStation(st, dt) {
+  if (!st.homePos) return;
+  const diff = st.retractTarget - st.retract;
+  if (diff !== 0) {
+    st.retract += Math.sign(diff) * Math.min(Math.abs(diff), dt * 0.6);
+    st.retract = Math.max(0, Math.min(1, st.retract));
+  }
+  const t = st.retract, h = st.homePos, p = st.portalPos, q = st.insidePos;
+  if (t <= 0.42) {
+    const k = t / 0.42;
+    st.group.position.set(h.x + (p.x - h.x) * k, h.y + (p.y - h.y) * k, h.z + (p.z - h.z) * k);
+  } else {
+    const k = (t - 0.42) / 0.58;
+    st.group.position.set(p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, p.z + (q.z - p.z) * k);
+  }
+}
 function nearestStation(th) {
   let best = null, bd = 1e9;
   for (const st of stations) { const d = th.pos.distanceTo(st.headWorld); if (d < bd) { bd = d; best = st; } }
@@ -1117,11 +1144,11 @@ function layers(dt) {
   if (S.downT <= 0 && S.wave > 0) {
     S.downT = 32 + Math.random() * 18;
     const st = stations[STATIONS + Math.floor(Math.random() * (stations.length - STATIONS))];
-    if (!st.offline && st.state !== 'firing') { st.offline = true; st.offT = 9 + Math.random() * 5; st.heat = 0; st.effQ = 0; st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0xff4d5e); logLine('آسیب: ' + st.name + ' از مدار خارج شد · پوشش شکاف به ایستگاه‌های همسایه واگذار شد', 'ok'); }
+    if (!st.offline && st.state !== 'firing') { st.offline = true; st.offT = 9 + Math.random() * 5; st.heat = 0; st.effQ = 0; st.beam.visible = false; st.glow.visible = false; st.retractTarget = 1; st.lampMat.color.setHex(0xff4d5e); logLine('آسیب: ' + st.name + ' از مدار خارج شد · ورود خودکار به تونل پناه', 'ok'); }
   }
   for (const st of stations) {
     if (!st.link) { st.linkT -= dt; if (st.linkT <= 0) { st.link = true; logLine('مرکز فرماندهی: ارتباط ' + st.name + ' دوباره برقرار شد', 'ai'); } }
-    if (st.offline) { st.offT -= dt; if (st.offT <= 0) { st.offline = false; st.lampMat.color.setHex(0x57e39b); logLine(st.name + ' دوباره فعال شد · به شبکهٔ پدافند پیوست', 'ok'); } }
+    if (st.offline) { st.offT -= dt; if (st.offT <= 0) { st.offline = false; st.retractTarget = 0; st.lampMat.color.setHex(0x57e39b); logLine(st.name + ' از تونل خارج شد · به شبکهٔ پدافند پیوست', 'ok'); } }
   }
 }
 function simulate(dt) {
@@ -1159,10 +1186,26 @@ function simulate(dt) {
   }
   updateMissiles(dt);
   for (const st of stations) {
+    if (st.homePos) {
+      slideStation(st, dt);
+      if (st.maintT > 0) st.maintT -= dt;
+      if (!st.offline && !st.maintenance && st.state !== 'firing' && st.retract === 0 && st.maintT <= 0) {
+        st.maintenance = true; st.retractTarget = 1; st.maintLeft = 8;
+        st.lampMat.color.setHex(0xffb454);
+        logLine(st.name + ': توقف برای تعمیر و نگهداری · ورود خودکار به تونل', 'ai');
+      }
+      if (st.maintenance) {
+        st.maintLeft -= dt;
+        if (st.maintLeft <= 0 || threats.some(t => t.alive && t.pos.distanceTo(st.headWorld) < 40)) {
+          st.maintenance = false; st.retractTarget = 0; st.maintT = 60 + Math.random() * 90;
+          logLine(st.name + ': پایان تعمیر · خروج از تونل و بازگشت به مقابله', 'ok');
+        }
+      }
+    }
     if (st.state !== 'firing') { st.heat = Math.max(0, st.heat - dt * (st.coop > 0 ? 0.3 : 0.11)); }
     st.effQ = st.offline ? 0 : Math.max(0.2, st.quality * (1 - 0.55 * st.heat));
     if (st.coop > 0) { st.coop -= dt; if (st.coop <= 0) { st.coop = 0; st.state = 'idle'; st.lampMat.color.setHex(0x57e39b); } }
-    if (st.offline) continue;
+    if (st.offline || st.maintenance || st.retract > 0.02) continue;
     if (st.state === 'firing' && st.target) {
       const th = st.target;
       if (!th.alive || !threats.includes(th)) { releaseStation(st, 0x57e39b, 0); continue; }
@@ -1197,7 +1240,7 @@ function simulate(dt) {
         S.waveStationKills++; S.kStations++;
         logLine(st.name + (helpers.length ? ' با همکاری ' + helpers[0].name : '') + ': هدف منهدم شد', 'ok');
       }
-    } else if (st.state === 'idle' && st.coop <= 0 && !st.offline) {
+    } else if (st.state === 'idle' && st.coop <= 0 && !st.offline && !st.maintenance && st.retract <= 0.02) {
       let best = null, bestD = rangeOf(st);
       for (const th of threats) {
         if (!th.alive || th.runner || th.assigned === st) continue;
