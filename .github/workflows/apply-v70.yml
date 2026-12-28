@@ -1,0 +1,19 @@
+name: Apply v70
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          python3 .github/workflows/patch70.py
+          sed -i 's/v=69/v=70/g' sim.js index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v70.yml .github/workflows/patch70.py
+          git add sim.js index.html
+          git commit -m "v70: management dashboard, clean main screen, professional radar"
+          git push
