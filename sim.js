@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=25';
+import { addGeography, addRealCity } from './geo.js?v=26';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -45,7 +45,20 @@ function heightAt(x, z) {
   if (d > 4) out = Math.max(0, Math.sin(x * 0.09 + 1) * Math.cos(z * 0.08) + 0.5 * Math.sin(x * 0.2 + z * 0.1)) * 3.4 * Math.min(1, (d - 4) / 14);
   const drop = Math.max(0, r - 86) * 0.22;
   const base = d < 0 ? 0.4 + hills * 0.5 + rough * 0.22 : 0.2 + out + rough * 0.6 - Math.max(0, d - 9) * 0.55;
-  return Math.max(-6, ridge + base - drop);
+  // رشته‌کوه سرتاسری پیرامون لبهٔ زمین (بیرون از دیوار مرزی)
+  let mount = 0;
+  if (d > 4.5 && d < 31) {
+    const u = (d - 4.5) / 26.5;
+    const prof = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), 0.72);
+    const teeth = Math.pow(Math.abs(Math.sin(t * 7.5 + 0.6)), 0.85);
+    const teeth2 = Math.pow(Math.abs(Math.sin(t * 15 + 2.1)), 1.15);
+    const teeth3 = Math.pow(Math.abs(Math.sin(t * 29 + 0.2)), 1.4);
+    const jag = 0.42 + 0.34 * teeth + 0.2 * teeth2 + 0.1 * teeth3;
+    const along = 0.78 + 0.22 * Math.sin(t * 3.3 + 1.1);
+    const spur = 1 + 0.18 * Math.sin(t * 23 + d * 0.55) * Math.sin(t * 11 + 2.3);
+    mount = 15.5 * prof * jag * along * spur;
+  }
+  return Math.max(-6, ridge + base + mount - drop);
 }
 
 const canvas = document.getElementById('scene');
@@ -261,8 +274,9 @@ for (let i = 0; i < pos.count; i++) {
   const r = Math.hypot(x, z), d = r - borderR(Math.atan2(z, x));
   const c = new THREE.Color();
   const ang = Math.atan2(z, x);
-  if (h > 5.6) c.copy(cSnow).lerp(cRock, Math.max(0, (7 - h) / 1.6));
-  else if (h > 3.4) c.copy(cRock).lerp(cSnow, Math.max(0, (h - 3.4) / 2.2));
+  if (h > 11.2) c.copy(cSnow).lerp(cRock, Math.max(0, (14.2 - h) / 3));
+  else if (h > 5.2) c.copy(cRock).lerp(cSnow, Math.max(0, (h - 5.2) / 6));
+  else if (h > 3.4) c.copy(cRock).lerp(cDry, 0.4);
   else if (d < -8) {
     const desert = Math.max(0, Math.cos(ang - 2.5));
     const forest = Math.max(0, Math.cos(ang - 0.3));
@@ -758,8 +772,8 @@ const threatMats = {
 function spawnThreat(wave, sector) {
   const kind = ['drone', 'drone', 'jet', 'missile'][Math.floor(Math.random() * 4)];
   const a = sector != null ? sector + (Math.random() - 0.5) * 0.95 : Math.random() * Math.PI * 2;
-  const r = borderR(a) + 24 + Math.random() * 6;
-  const start = new THREE.Vector3(Math.cos(a) * r, 9 + Math.random() * 5, Math.sin(a) * r);
+  const r = borderR(a) + 36 + Math.random() * 6;
+  const start = new THREE.Vector3(Math.cos(a) * r, 21 + Math.random() * 5, Math.sin(a) * r);
   const roll = Math.random();
   const runner = Math.random() < 0.4;
   let target;
