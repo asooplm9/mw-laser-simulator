@@ -10,14 +10,14 @@ jobs:
       - name: Patch
         run: |
           python3 - <<'PY'
-s = open('sim.js', encoding='utf-8').read()
-a = "    const vis = S.running && projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05 && (!lm.near || camera.position.distanceTo(lm.pos) < lm.near);"
-b = "    const vis = S.running && projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;"
-assert a in s
-s = s.replace(a, b, 1)
-open('sim.js', 'w', encoding='utf-8').write(s)
-print('ok')
-PY
+          s = open('sim.js', encoding='utf-8').read()
+          a = "    and (!lm.near || false)"
+          a = " && (!lm.near || camera.position.distanceTo(lm.pos) < lm.near)"
+          assert a in s
+          s = s.replace(a, "", 1)
+          open('sim.js', 'w', encoding='utf-8').write(s)
+          print('ok')
+          PY
           sed -i 's/v=66/v=67/g' index.html sim.js
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
