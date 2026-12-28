@@ -15,6 +15,7 @@ export function addPowerPlants(THREE, scene, heightAt, landmarks) {
     { x: -58, z: -107, side: 'شمال', label: false }, { x: 0, z: -107, side: 'شمال', label: true }, { x: 58, z: -107, side: 'شمال', label: false },
   ];
   let count = 0;
+  let storageCount = 0;
 
   for (const sp of spots) {
     const x = sp.x, z = sp.z;
@@ -53,9 +54,24 @@ export function addPowerPlants(THREE, scene, heightAt, landmarks) {
     const pylon2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 2.4, 5), dark); pylon2.position.set(-2.8, 1.4, 0.2); g.add(pylon2);
     const wire = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.04, 0.04), dark); wire.position.set(0.05, 2.55, -0.2); g.add(wire);
 
+    // مجتمع ذخیره انرژی کنار نیروگاه: کانتینرهای باتری، اینورتر و پست
+    const sx = 5.6;
+    const spad = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 5.6), dark); spad.position.set(sx, 0.15, 0); g.add(spad);
+    for (let b = 0; b < 4; b++) {
+      const cont = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.3, 1.0), conc); cont.position.set(sx - 0.9, 0.95, -1.9 + b * 1.25); g.add(cont);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 1.02), glow2); stripe.position.set(sx - 0.9, 1.25, -1.9 + b * 1.25); g.add(stripe);
+    }
+    for (let b = 0; b < 4; b++) {
+      const cont = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.3, 1.0), conc); cont.position.set(sx + 0.8, 0.95, -1.9 + b * 1.25); g.add(cont);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 1.02), glow); stripe.position.set(sx + 0.8, 1.25, -1.9 + b * 1.25); g.add(stripe);
+    }
+    const inv = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 1.6), dark); inv.position.set(sx + 2.0, 0.85, 1.6); g.add(inv);
+    const sub = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 1.2), conc); sub.position.set(sx - 1.0, 1.1, 2.6); g.add(sub);
+    const subLamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), lamp); subLamp.position.set(sx - 1.0, 2.0, 2.6); g.add(subLamp);
+    storageCount++;
     count++;
     if (sp.label) landmarks.push({ pos: new THREE.Vector3(x, y + 15, z), text: 'نیروگاه پیشرفته · ' + sp.side, color: '#8fe8ff' });
   }
 
-  return { count };
+  return { count, storage: storageCount };
 }
