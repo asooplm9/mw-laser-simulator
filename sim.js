@@ -175,8 +175,8 @@ function updateSky(raw) {
   sun.color.copy(sunColorLow).lerp(sunColorHigh, THREE.MathUtils.clamp(el / 0.4, 0, 1));
   rim.intensity = 0.12 + 0.28 * dayAmt;
   rim.color.setHex(nightAmt > 0.5 ? 0x8a98ac : 0x9ab6c8);
-  hemi.intensity = 0.22 + 0.62 * dayAmt;
-  hemi.color.setHex(0xc2d4e0).lerp(tmpCol.setHex(0x28313c), nightAmt * 0.85);
+  hemi.intensity = 0.36 + 0.5 * dayAmt;
+  hemi.color.setHex(0xc2d4e0).lerp(tmpCol.setHex(0x3a4756), nightAmt * 0.85);
   hemi.groundColor.setHex(0x242422).lerp(tmpCol.setHex(0x0c0d0c), nightAmt * 0.8);
   skyUniforms.topColor.value.copy(SKY_COLORS.nightTop).lerp(SKY_COLORS.dayTop, dayAmt);
   skyUniforms.horizonColor.value.copy(SKY_COLORS.nightHorizon).lerp(SKY_COLORS.dayHorizon, dayAmt);
@@ -256,7 +256,7 @@ const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColor
 terrain.receiveShadow = true;
 scene.add(terrain);
 
-const water = new THREE.Mesh(new THREE.PlaneGeometry(560, 560), new THREE.MeshStandardMaterial({ color: 0x3a5a66, roughness: 0.3, metalness: 0.15, transparent: true, opacity: 0.95 }));
+const water = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), new THREE.MeshStandardMaterial({ color: 0x35525e, roughness: 0.3, metalness: 0.15, transparent: true, opacity: 0.95 }));
 water.rotation.x = -Math.PI / 2;
 water.position.y = -1.5;
 scene.add(water);
