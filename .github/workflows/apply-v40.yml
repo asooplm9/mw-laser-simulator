@@ -1,0 +1,33 @@
+name: Apply v40 flat wall
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply v40 patch
+        run: |
+          python3 - <<'PY'
+          import base64
+          ops = [
+            ('sim','sim','aW1wb3J0IHsgYWRkTW91bnRhaW5XYWxsIH0gZnJvbSAnLi9tb3VudGFpbndhbGwuanM/dj0zOSc7','aW1wb3J0IHsgYWRkTW91bnRhaW5XYWxsIH0gZnJvbSAnLi9tb3VudGFpbndhbGwuanM/dj00MCc7'),
+            ('mw','mw','ICBjb25zdCB0eSA9IGd5Lm1hcCh5ID0+IHkgKyBIKTs=','ICBjb25zdCB0b3BGbGF0ID0gTWF0aC5tYXgoLi4uZ3kpICsgODsKICBjb25zdCB0eSA9IGd5Lm1hcCgoKSA9PiB0b3BGbGF0KTs='),
+            ('mw','mw','ICAgICAgbGluay5zY2FsZS5zZXQoMSwgTWF0aC5tYXgoMC42LCBIIC0gMS40KSwgMSk7','ICAgICAgbGluay5zY2FsZS5zZXQoMSwgTWF0aC5tYXgoMC42LCB0b3BGbGF0IC0gZyAtIDEuMiksIDEpOw=='),
+          ]
+          for f, t, o, n in ops:
+              p = 'sim.js' if f == 'sim' else 'mountainwall.js'
+              o = base64.b64decode(o).decode(); n = base64.b64decode(n).decode()
+              s = open(p).read()
+              assert o in s, o
+              open(p, 'w').write(s.replace(o, n, 1))
+
+          PY
+          sed -i 's/v=39/v=40/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v40.yml
+          git add sim.js index.html mountainwall.js
+          git commit -m "v40: flat straight top for the mountain laser wall"
+          git push
