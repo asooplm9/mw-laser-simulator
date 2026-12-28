@@ -1,0 +1,30 @@
+name: Apply v62
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          import glob, os
+          n = 0
+          for f in glob.glob('*.html') + glob.glob('*.js') + glob.glob('*.md') + glob.glob('*.css'):
+              s = open(f, encoding='utf-8').read()
+              if 'همداس' in s:
+                  s = s.replace('همداس', 'همدوس')
+                  open(f, 'w', encoding='utf-8').write(s)
+                  n += 1
+                  print('updated', f)
+          print('files', n)
+          PY
+          sed -i 's/v=61/v=62/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v62.yml
+          git add -A
+          git commit -m "v62: correct system name spelling to همدوس"
+          git push
