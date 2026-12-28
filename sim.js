@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography } from './geo.js?v=18';
+import { addGeography } from './geo.js?v=19';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -275,26 +275,32 @@ for (let i = 0; i < pos.count; i++) {
   else c.copy(cSand).lerp(cOut, Math.min(1, Math.max(0, (d - 2) / 6)));
   colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
 }
+for (let i = 0; i < colors.length; i += 3) {
+  const lum = colors[i] * 0.35 + colors[i + 1] * 0.45 + colors[i + 2] * 0.2;
+  colors[i] = colors[i] * 0.3 + lum * 0.7; colors[i+1] = colors[i+1] * 0.3 + lum * 0.7; colors[i+2] = colors[i+2] * 0.3 + lum * 0.7;
+  colors[i] = colors[i] * 0.42 + 0.56; colors[i+1] = colors[i+1] * 0.42 + 0.55; colors[i+2] = colors[i+2] * 0.42 + 0.52;
+}
 geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 geo.computeVertexNormals();
 function makeGroundTex() {
-  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const S = 1536;
+  const c = document.createElement('canvas'); c.width = c.height = S;
   const x = c.getContext('2d');
-  const img = x.createImageData(512, 512), d = img.data;
+  const img = x.createImageData(S, S), d = img.data;
   const hash = (ix, iy) => { let n = (ix * 374761393 + iy * 668265263) | 0; n = ((n ^ (n >> 13)) * 1274126177) | 0; return ((n ^ (n >> 16)) >>> 0) / 4294967295; };
   const vn = (px, py) => { const ix = Math.floor(px), iy = Math.floor(py), fx = px - ix, fy = py - iy; const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); const a = hash(ix, iy), b = hash(ix + 1, iy), e = hash(ix, iy + 1), f = hash(ix + 1, iy + 1); return a + (b - a) * sx + (e - a) * sy + (a - b - e + f) * sx * sy; };
-  for (let y = 0; y < 512; y++) for (let px = 0; px < 512; px++) {
-    let f = 0, amp = 0.5, fr = 0.03;
+  for (let y = 0; y < S; y++) for (let px = 0; px < S; px++) {
+    let f = 0, amp = 0.5, fr = 0.03 * S / 512;
     for (let o = 0; o < 4; o++) { f += vn(px * fr + o * 17, y * fr + o * 31) * amp; amp *= 0.5; fr *= 2.1; }
     f /= 0.9375;
-    const grain = (hash(px * 7 + 3, y * 13 + 5) - 0.5) * 0.16;
-    const v = Math.max(0.55, Math.min(1.22, 0.74 + f * 0.42 + grain));
-    const i = (y * 512 + px) * 4;
+    const grain = (hash(px * 7 + 3, y * 13 + 5) - 0.5) * 0.1;
+    const v = Math.max(0.62, Math.min(1.18, 0.78 + f * 0.34 + grain));
+    const i = (y * S + px) * 4;
     d[i] = Math.min(255, v * 252); d[i + 1] = Math.min(255, v * 244); d[i + 2] = Math.min(255, v * 226); d[i + 3] = 255;
   }
   x.putImageData(img, 0, 0);
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); t.anisotropy = 4;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 1); t.anisotropy = 4;
   return t;
 }
 const groundTex = makeGroundTex();
@@ -319,7 +325,7 @@ function loadSatellite(tex) {
   }
 }
 loadSatellite(groundTex);
-const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundTex, bumpMap: groundTex, bumpScale: 0.5, roughness: 0.97, metalness: 0.02 }));
+const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundTex, bumpMap: groundTex, bumpScale: 0.35, roughness: 0.97, metalness: 0.02 }));
 terrain.receiveShadow = true;
 scene.add(terrain);
 
