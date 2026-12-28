@@ -357,42 +357,42 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
   function boom(vol) {
     if (!audio.ctx || !audio.on) return;
     const ctx = audio.ctx, t = ctx.currentTime;
-    const len = ctx.sampleRate * 0.7;
+    const len = ctx.sampleRate * 1.1;
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) { const x = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 2.2); }
     const s = ctx.createBufferSource(); s.buffer = buf;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(260, t); lp.frequency.exponentialRampToValueAtTime(45, t + 0.6);
-    const g = ctx.createGain(); g.gain.setValueAtTime(vol || 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(300, t); lp.frequency.exponentialRampToValueAtTime(40, t + 0.9);
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol || 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
     s.connect(lp); lp.connect(g); g.connect(audio.master); s.start();
   }
   function zap() {
     if (!audio.ctx || !audio.on) return;
     const ctx = audio.ctx, t = ctx.currentTime;
-    const o = ctx.createOscillator(); o.type = 'sawtooth';
-    o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.22);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-    o.connect(g); g.connect(audio.master); o.start(); o.stop(t + 0.25);
+    const o = ctx.createOscillator(); o.type = 'triangle';
+    o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(160, t + 0.3);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.03, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+    o.connect(g); g.connect(audio.master); o.start(); o.stop(t + 0.33);
   }
   function whoosh() {
     if (!audio.ctx || !audio.on) return;
     const ctx = audio.ctx, t = ctx.currentTime;
-    const len = ctx.sampleRate * 0.65;
+    const len = ctx.sampleRate * 0.85;
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) { const x = i / len; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * x); }
     const s = ctx.createBufferSource(); s.buffer = buf;
-    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(1900, t + 0.45);
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 0.64);
-    s.connect(bp); bp.connect(g); g.connect(audio.master); s.start(); s.stop(t + 0.66);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(320, t); bp.frequency.exponentialRampToValueAtTime(1150, t + 0.55);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.12); g.gain.exponentialRampToValueAtTime(0.001, t + 0.84);
+    s.connect(bp); bp.connect(g); g.connect(audio.master); s.start(); s.stop(t + 0.86);
   }
   function alarm() {
     if (!audio.ctx || !audio.on) return;
     const ctx = audio.ctx, t = ctx.currentTime;
     for (let k = 0; k < 2; k++) {
-      const o = ctx.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(880, t + k * 0.18); o.frequency.setValueAtTime(660, t + k * 0.18 + 0.09);
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.001, t + k * 0.18); g.gain.exponentialRampToValueAtTime(0.07, t + k * 0.18 + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + k * 0.18 + 0.16);
-      o.connect(g); g.connect(audio.master); o.start(t + k * 0.18); o.stop(t + k * 0.18 + 0.17);
+      const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(540, t + k * 0.22); o.frequency.setValueAtTime(410, t + k * 0.22 + 0.12);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.001, t + k * 0.18); g.gain.exponentialRampToValueAtTime(0.045, t + k * 0.22 + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + k * 0.22 + 0.2);
+      o.connect(g); g.connect(audio.master); o.start(t + k * 0.22); o.stop(t + k * 0.22 + 0.21);
     }
   }
   document.addEventListener('pointerdown', () => { if (audio.ctx && audio.on && audio.ctx.state === 'suspended') audio.ctx.resume(); }, true);
