@@ -82,3 +82,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   .ctrl-row.wrap.tod-row,.ctrl-row.wrap.scen-row{display:flex;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
   .ctrl-row.wrap.tod-row .chip,.ctrl-row.wrap.scen-row .chip{flex:0 0 auto}
 }
+
+/* حذف برچسب‌های شناور روی صحنه و افزودن قاب تصویری */
+#labels{display:none}
+body::after{content:"";position:fixed;inset:0;z-index:6;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 52%,rgba(0,0,0,.45) 100%)}
+#presentHud{display:none}
+body.present .stats,body.present .logbox,body.present .radar,body.present .controls{display:none}
+body.present .brand{display:none}
+body.present .topbar{justify-content:flex-end;background:none}
+body.present #presentHud{display:flex;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9;gap:22px;padding:10px 22px;background:rgba(16,18,17,.82);border:1px solid var(--line);border-top:2px solid rgba(199,164,94,.6);border-radius:4px;backdrop-filter:blur(4px)}
+#presentHud div{display:flex;flex-direction:column;align-items:center;gap:2px}
+#presentHud span{font-size:10px;color:var(--muted)}
+#presentHud b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums}

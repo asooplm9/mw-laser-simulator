@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { addGeography } from './geo.js?v=9';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { addGeography } from './geo.js?v=11';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -32,11 +36,12 @@ function heightAt(x, z) {
   const r = Math.hypot(x, z), t = Math.atan2(z, x);
   const br = borderR(t), d = r - br;
   const hills = 1.1 * Math.sin(x * 0.11) * Math.cos(z * 0.09) + 0.7 * Math.sin(x * 0.23 + z * 0.17) + 0.35 * Math.sin(x * 0.5) * Math.sin(z * 0.43);
+  const rough = 0.55 * Math.sin(x * 0.37 + z * 0.21 + 1.1) * Math.cos(z * 0.33) + 0.3 * Math.sin(x * 0.71 - z * 0.53);
   const ridge = 6.5 * Math.exp(-(d * d) / (2 * 3.4 * 3.4));
   let out = 0;
   if (d > 4) out = Math.max(0, Math.sin(x * 0.09 + 1) * Math.cos(z * 0.08) + 0.5 * Math.sin(x * 0.2 + z * 0.1)) * 3.4 * Math.min(1, (d - 4) / 14);
   const drop = Math.max(0, r - 86) * 0.22;
-  const base = d < 0 ? 0.4 + hills * 0.5 : 0.2 + out - Math.max(0, d - 9) * 0.55;
+  const base = d < 0 ? 0.4 + hills * 0.5 + rough * 0.22 : 0.2 + out + rough * 0.6 - Math.max(0, d - 9) * 0.55;
   return Math.max(-6, ridge + base - drop);
 }
 
@@ -66,6 +71,39 @@ controls.maxPolarAngle = 1.46;
 controls.minDistance = 16;
 controls.maxDistance = 200;
 controls.autoRotateSpeed = 0.45;
+
+let composer = null, bloomPass = null;
+try {
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.45, 0.86);
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+} catch (e) { composer = null; }
+
+// لایهٔ ابرهای نازک
+const cloudsGroup = new THREE.Group();
+{
+  const cc = document.createElement('canvas'); cc.width = cc.height = 256;
+  const cg = cc.getContext('2d');
+  for (let i = 0; i < 16; i++) {
+    const px = 60 + Math.random() * 136, py = 80 + Math.random() * 96, pr = 26 + Math.random() * 44;
+    const gr = cg.createRadialGradient(px, py, 0, px, py, pr);
+    gr.addColorStop(0, 'rgba(255,255,255,0.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    cg.fillStyle = gr; cg.beginPath(); cg.arc(px, py, pr, 0, Math.PI * 2); cg.fill();
+  }
+  const ct = new THREE.CanvasTexture(cc);
+  const cm = new THREE.SpriteMaterial({ map: ct, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
+  for (let i = 0; i < 16; i++) {
+    const sp = new THREE.Sprite(cm);
+    const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 150;
+    sp.position.set(Math.cos(a) * r, 46 + Math.random() * 30, Math.sin(a) * r);
+    const sc = 60 + Math.random() * 80;
+    sp.scale.set(sc, sc * 0.5, 1);
+    cloudsGroup.add(sp);
+  }
+  scene.add(cloudsGroup);
+}
 
 const hemi = new THREE.HemisphereLight(0xc2d4e0, 0x1c1e1c, 0.8);
 scene.add(hemi);
@@ -252,7 +290,28 @@ function makeGroundTex() {
   return t;
 }
 const groundTex = makeGroundTex();
-const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundTex, bumpMap: groundTex, bumpScale: 0.7, roughness: 0.97, metalness: 0.02 }));
+function loadSatellite(tex) {
+  const z = 6, lat = 32.4, lon = 53.0, n = 3, tile = 384;
+  const xn = Math.pow(2, z);
+  const tx = Math.floor((lon + 180) / 360 * xn);
+  const ty = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * xn);
+  const c = document.createElement('canvas'); c.width = c.height = tile * n;
+  const g = c.getContext('2d');
+  let left = n * n, ok = true;
+  for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) {
+    const img = new Image(); img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      g.filter = 'brightness(1.42) saturate(0.72) contrast(0.92)';
+      g.drawImage(img, dx * tile, dy * tile, tile, tile);
+      g.filter = 'none';
+      if (--left === 0 && ok) { tex.image = c; tex.repeat.set(1, 1); tex.needsUpdate = true; }
+    };
+    img.onerror = () => { ok = false; };
+    img.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + (ty - 1 + dy) + '/' + (tx - 1 + dx);
+  }
+}
+loadSatellite(groundTex);
+const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundTex, bumpMap: groundTex, bumpScale: 0.5, roughness: 0.97, metalness: 0.02 }));
 terrain.receiveShadow = true;
 scene.add(terrain);
 
@@ -469,11 +528,15 @@ let missileGeo, missileMat, missileTailMat;
     const base = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 2.2), baseMat); base.position.y = 0.25; g.add(base);
     const rack = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.7, 1.4), baseMat); rack.position.y = 0.85; g.add(rack);
     const launcher = new THREE.Group(); launcher.position.set(0, 1.5, 0); launcher.rotation.x = -0.6; g.add(launcher);
-    for (let i = 0; i < 4; i++) {
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1.5, 8), tubeMat);
-      tube.position.set(i % 2 ? 0.3 : -0.3, 0, i < 2 ? 0.3 : -0.3);
+    for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) {
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.6, 10), tubeMat);
+      tube.position.set(k ? 0.32 : -0.32, 0, -0.42 + i * 0.28);
       launcher.add(tube);
     }
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.12, 1.5), baseMat); frame.position.y = -0.28; launcher.add(frame);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 0.9), baseMat); cab.position.set(0.9, 0.55, -0.5); g.add(cab);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.1, 6), tubeMat); mast.position.set(-0.85, 1.9, -0.8); g.add(mast);
+    const rdr = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.3, 0.1), domeMat); rdr.position.set(-0.85, 2.45, -0.8); rdr.rotation.y = 0.6; g.add(rdr);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), domeMat); dome.position.set(-1.0, 0.9, -0.9); g.add(dome);
     const lampMat = new THREE.MeshBasicMaterial({ color: 0x57e39b });
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), lampMat); lamp.position.y = 2.7; g.add(lamp);
@@ -581,16 +644,25 @@ let rainSnow;
 
 const threats = [];
 const threatGeo = {
-  body: new THREE.BoxGeometry(0.9, 0.3, 1.1),
-  wing: new THREE.BoxGeometry(2.2, 0.08, 0.45),
-  jet: new THREE.ConeGeometry(0.35, 1.9, 6),
-  missile: new THREE.CylinderGeometry(0.18, 0.18, 1.6, 6),
-  tip: new THREE.ConeGeometry(0.2, 0.6, 6),
+  fuse: (() => { const g = new THREE.CylinderGeometry(0.1, 0.2, 1.5, 10); g.rotateX(Math.PI / 2); return g; })(),
+  wing: new THREE.BoxGeometry(2.8, 0.05, 0.5),
+  tailWing: new THREE.BoxGeometry(1.1, 0.04, 0.3),
+  fin: new THREE.BoxGeometry(0.04, 0.4, 0.4),
+  sensor: new THREE.SphereGeometry(0.13, 10, 8),
+  prop: new THREE.BoxGeometry(0.05, 0.05, 0.8),
+  jetBody: (() => { const g = new THREE.CylinderGeometry(0.14, 0.22, 2.2, 12); g.rotateX(Math.PI / 2); return g; })(),
+  jetNose: (() => { const g = new THREE.ConeGeometry(0.14, 0.9, 12); g.rotateX(Math.PI / 2); return g; })(),
+  canopy: new THREE.SphereGeometry(0.15, 10, 8),
+  jetWing: new THREE.BoxGeometry(2.4, 0.06, 1.1),
+  jetTail: new THREE.BoxGeometry(1.2, 0.05, 0.5),
+  mslBody: (() => { const g = new THREE.CylinderGeometry(0.11, 0.11, 1.9, 10); g.rotateX(Math.PI / 2); return g; })(),
+  mslNose: (() => { const g = new THREE.ConeGeometry(0.11, 0.55, 10); g.rotateX(Math.PI / 2); return g; })(),
+  mslFin: new THREE.BoxGeometry(0.03, 0.34, 0.36),
 };
 const threatMats = {
-  drone: new THREE.MeshStandardMaterial({ color: 0x3a3f38, roughness: 0.7, metalness: 0.3 }),
-  jet: new THREE.MeshStandardMaterial({ color: 0x4a4f4a, roughness: 0.6, metalness: 0.35 }),
-  missile: new THREE.MeshStandardMaterial({ color: 0x5a5448, roughness: 0.6, metalness: 0.35 }),
+  body: new THREE.MeshStandardMaterial({ color: 0x4a4f48, roughness: 0.7, metalness: 0.25 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x262b2a, roughness: 0.55, metalness: 0.35 }),
+  glass: new THREE.MeshStandardMaterial({ color: 0x141b1d, roughness: 0.2, metalness: 0.6 }),
 };
 function spawnThreat(wave, sector) {
   const kind = ['drone', 'drone', 'jet', 'missile'][Math.floor(Math.random() * 4)];
@@ -610,15 +682,30 @@ function spawnThreat(wave, sector) {
   else if (roll < 0.85) { const s = stations[Math.floor(Math.random() * STATIONS)]; target = new THREE.Vector3(s.x, s.y + 3, s.z); }
   else { const t2 = Math.random() * Math.PI * 2, rr = Math.random() * 30; target = new THREE.Vector3(Math.cos(t2) * rr, 1.5, Math.sin(t2) * rr); }
   const g = new THREE.Group();
+  const M = threatMats;
   if (kind === 'drone') {
-    g.add(new THREE.Mesh(threatGeo.body, threatMats.drone));
-    g.add(new THREE.Mesh(threatGeo.wing, threatMats.drone));
+    g.add(new THREE.Mesh(threatGeo.fuse, M.body));
+    const w = new THREE.Mesh(threatGeo.wing, M.dark); w.position.z = 0.1; g.add(w);
+    const tw = new THREE.Mesh(threatGeo.tailWing, M.dark); tw.position.z = -0.72; g.add(tw);
+    for (const sx of [-0.42, 0.42]) { const f = new THREE.Mesh(threatGeo.fin, M.dark); f.position.set(sx, 0.12, -0.74); f.rotation.z = sx > 0 ? 0.35 : -0.35; g.add(f); }
+    const sn = new THREE.Mesh(threatGeo.sensor, M.glass); sn.position.set(0, -0.15, 0.55); g.add(sn);
+    const pr = new THREE.Mesh(threatGeo.prop, M.dark); pr.position.z = -0.82; g.add(pr);
   } else if (kind === 'jet') {
-    const j = new THREE.Mesh(threatGeo.jet, threatMats.jet); j.rotation.x = Math.PI / 2; g.add(j);
-    const w = new THREE.Mesh(threatGeo.wing, threatMats.jet); w.scale.set(0.8, 0.8, 0.8); g.add(w);
+    g.add(new THREE.Mesh(threatGeo.jetBody, M.body));
+    const n = new THREE.Mesh(threatGeo.jetNose, M.body); n.position.z = 1.5; g.add(n);
+    const c = new THREE.Mesh(threatGeo.canopy, M.glass); c.position.set(0, 0.14, 0.6); c.scale.set(1, 0.7, 2.2); g.add(c);
+    const w = new THREE.Mesh(threatGeo.jetWing, M.dark); w.position.z = -0.15; g.add(w);
+    const tw = new THREE.Mesh(threatGeo.jetTail, M.dark); tw.position.z = -0.95; g.add(tw);
+    for (const sx of [-0.36, 0.36]) { const f = new THREE.Mesh(threatGeo.fin, M.dark); f.scale.set(1, 1.3, 1.2); f.position.set(sx, 0.3, -0.9); g.add(f); }
   } else {
-    const m = new THREE.Mesh(threatGeo.missile, threatMats.missile); m.rotation.x = Math.PI / 2; g.add(m);
-    const tip = new THREE.Mesh(threatGeo.tip, threatMats.missile); tip.rotation.x = Math.PI / 2; tip.position.z = 1.1; g.add(tip);
+    g.add(new THREE.Mesh(threatGeo.mslBody, M.body));
+    const n = new THREE.Mesh(threatGeo.mslNose, M.dark); n.position.z = 1.2; g.add(n);
+    for (let k = 0; k < 4; k++) {
+      const f = new THREE.Mesh(threatGeo.mslFin, M.dark);
+      const a = k * Math.PI / 2;
+      f.position.set(Math.cos(a) * 0.2, Math.sin(a) * 0.2, -0.78);
+      f.rotation.z = a + Math.PI / 2; g.add(f);
+    }
   }
   const speed = kind === 'drone' ? 2.2 : kind === 'jet' ? 3.3 : 3.8;
   g.position.copy(start);
@@ -1064,6 +1151,13 @@ function updateUI() {
   dot.className = !S.running ? '' : S.paused ? 'off' : firing ? 'busy' : '';
   stateText.textContent = !S.running ? 'آماده' : S.paused ? 'متوقف' : firing ? 'در حال مقابله' : 'رصد';
   btnPause.textContent = S.paused ? 'ادامه' : 'توقف';
+  if ($('pHudWave')) {
+    $('pHudWave').textContent = fa(S.wave);
+    $('pHudActive').textContent = fa(threats.filter(t => t.alive).length);
+    $('pHudKilled').textContent = fa(S.killed);
+    $('pHudLeaked').textContent = fa(S.leaked);
+    $('pHudReady').textContent = fa(S.readiness) + '٪';
+  }
 }
 
 $('btnStart').onclick = () => {
@@ -1090,6 +1184,13 @@ btnTour.onclick = () => {
   btnTour.classList.toggle('primary', S.tour);
 };
 $('btnReset').onclick = () => { S.tour = false; S.zoom = null; btnTour.classList.remove('primary'); resetSim(); };
+const btnPresent = document.createElement('button');
+btnPresent.className = 'btn'; btnPresent.textContent = 'حالت ارائه';
+document.querySelector('.top-actions').appendChild(btnPresent);
+btnPresent.onclick = () => {
+  const on = document.body.classList.toggle('present');
+  btnPresent.textContent = on ? 'خروج از ارائه' : 'حالت ارائه';
+};
 $('speed').oninput = e => { S.speed = parseFloat(e.target.value); $('speedVal').textContent = '×' + fa1(S.speed); };
 $('count').oninput = e => { S.count = parseInt(e.target.value); $('countVal').textContent = fa(S.count); };
 document.querySelectorAll('.chip[data-w]').forEach(c => c.onclick = () => { S.weatherMode = c.dataset.w; updateWeather(); });
@@ -1251,12 +1352,14 @@ function animate() {
   }
   uiTick += raw;
   if (uiTick > 0.12) { uiTick = 0; updateUI(); }
-  renderer.render(scene, camera);
+  cloudsGroup.rotation.y += raw * 0.004;
+  if (composer) composer.render(); else renderer.render(scene, camera);
 }
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  if (composer) composer.setSize(innerWidth, innerHeight);
   renderer.setSize(innerWidth, innerHeight);
 });
 
