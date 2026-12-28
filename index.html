@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>سامانهٔ شبیه‌سازی مهندسی سامانهٔ همدوس ۱ مگاواتی</title>
-<link rel="stylesheet" href="./sim.css?v=17">
+<link rel="stylesheet" href="./sim.css?v=18">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
@@ -22,7 +22,7 @@
     <h1>سامانهٔ شبیه‌سازی مهندسی سامانهٔ لیزری همداس ۱ مگاواتی</h1>
     <p>شبیه‌سازی عملکرد سامانه در یک منطقهٔ عملیاتی واقعی در غرب کشور: حلقه‌ای از ۱۳ ایستگاه روی عارضهٔ مرزی، هر ۲۰ کیلومتر یک ایستگاه، دیوار دفاعی شبکه‌ای، سایت‌های موشکی پشتیبان و مرکز فرماندهی. صحنه روی نقشهٔ ماهواره‌ای واقعی با مختصات جغرافیایی و مقیاس کیلومتری بنا شده است.</p>
     <p class="muted">پارامترها مفهومی و برای نمایش معماری و زنجیرهٔ رهگیری است. این سامانه یک ابزار تحلیل مهندسی است و ادعای عملکرد عملیاتی واقعی ندارد.</p>
-    <button id="btnStart" class="btn primary">شروع شبیه‌سازی</button>
+    <button id="btnStart" class="btn primary">آغاز آزمون</button>
   </div>
 </div>
 
@@ -66,18 +66,19 @@
 <canvas id="radar" class="panel radar" width="360" height="360"></canvas>
 
 <div class="panel controls">
+  <div class="ctrl-head">کنسول کنترل آزمون</div>
   <div class="ctrl-row">
-    <label>سرعت شبیه‌سازی</label>
+    <label>ضریب زمان</label>
     <input id="speed" type="range" min="0.5" max="4" step="0.5" value="1.5">
     <span id="speedVal">×۱٫۵</span>
   </div>
   <div class="ctrl-row">
-    <label>تعداد اهداف هر موج</label>
+    <label>تعداد اهداف سناریو</label>
     <input id="count" type="range" min="2" max="16" step="1" value="6">
     <span id="countVal">۶</span>
   </div>
   <div class="ctrl-row wrap">
-    <label>شرایط جوی</label>
+    <label>شرایط جوی منطقه</label>
     <button class="chip" data-w="auto">خودکار (شش منطقه)</button>
     <button class="chip" data-w="clear">صاف</button>
     <button class="chip" data-w="dust">گرد و غبار</button>
@@ -87,23 +88,23 @@
     <button class="chip" data-w="wind">باد و تلاطم</button>
   </div>
   <div class="ctrl-row wrap tod-row">
-    <label>زمان روز</label>
+    <label>زمان عملیات</label>
     <button class="chip tod on" data-t="auto">چرخهٔ شب و روز</button>
     <button class="chip tod" data-t="day">روز</button>
     <button class="chip tod" data-t="sunset">غروب</button>
     <button class="chip tod" data-t="night">شب</button>
   </div>
   <div class="ctrl-row wrap scen-row">
-    <label>سناریوها</label>
+    <label>سناریوی آزمون</label>
     <button class="chip scen" data-s="night">حملهٔ شبانه</button>
     <button class="chip scen" data-s="storm">طوفان شن</button>
     <button class="chip scen" data-s="heavy">حملهٔ سنگین</button>
   </div>
   <div class="ctrl-row wrap">
-    <button id="btnWave" class="btn primary">شروع موج جدید</button>
-    <button id="btnReport" class="btn">گزارش عملکرد</button>
-    <button id="btnCine" class="btn">نمای سینمایی</button>
-    <button id="btnReset" class="btn">بازنشانی</button>
+    <button id="btnWave" class="btn primary">اجرای سناریو</button>
+    <button id="btnReport" class="btn">گزارش تحلیل</button>
+    <button id="btnCine" class="btn">نمای محیطی</button>
+    <button id="btnReset" class="btn">بازنشانی آزمون</button>
   </div>
 </div>
 
@@ -158,6 +159,6 @@
   </div>
 </div>
 <div id="tip" class="tip hidden"></div>
-<script type="module" src="./sim.js?v=17"></script>
+<script type="module" src="./sim.js?v=18"></script>
 </body>
 </html>

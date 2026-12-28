@@ -121,3 +121,13 @@ body.present #presentHud{display:flex;position:fixed;left:50%;bottom:22px;transf
   #report canvas{background:#fff!important;border:1px solid #555!important}
   #report button{display:none!important}
 }
+
+/* کنسول کنترل آزمون */
+.controls{padding:10px 14px 12px;gap:7px;border-radius:4px;background:rgba(16,18,17,.9);border-top:2px solid rgba(199,164,94,.7)}
+.ctrl-head{font-size:10px;letter-spacing:.08em;color:var(--cyan);border-bottom:1px solid var(--line);padding-bottom:4px;margin-bottom:2px;font-weight:700}
+.controls .chip{border-radius:2px;padding:4px 10px;font-size:11px;background:rgba(28,31,30,.9)}
+.controls .chip.on{background:rgba(199,164,94,.22);border-color:var(--cyan);color:#f2e6ca}
+.controls .btn{border-radius:3px;padding:7px 13px;font-size:12px}
+.controls label{font-size:11px;min-width:104px;color:#a9b0a9}
+.controls input[type=range]{height:16px}
+.ctrl-row.wrap{gap:6px}

@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography } from './geo.js?v=17';
+import { addGeography } from './geo.js?v=18';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -1284,7 +1284,7 @@ $('btnCine').onclick = () => {
   if (!S.cine) { camera.position.set(-38, 62, 92); controls.target.set(0, 3, 0); }
 };
 const btnTour = document.createElement('button');
-btnTour.className = 'btn'; btnTour.textContent = 'تور ایستگاه‌ها';
+btnTour.className = 'btn'; btnTour.textContent = 'بازدید ایستگاه‌ها';
 $('btnCine').insertAdjacentElement('afterend', btnTour);
 btnTour.onclick = () => {
   S.tour = !S.tour; S.tourT = 0; S.zoom = null;
