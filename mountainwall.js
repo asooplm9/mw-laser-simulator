@@ -13,7 +13,8 @@ export function addMountainWall(THREE, scene, heightAt) {
   }
   const P = pts.length;
   const gy = pts.map(p => heightAt(p.x, p.z));
-  const ty = gy.map(y => y + H);
+  const topFlat = Math.max(...gy) + 8;
+  const ty = gy.map(() => topFlat);
 
   const linePts = [], meshPos = [];
   for (let i = 0; i < P; i++) {
@@ -66,7 +67,7 @@ export function addMountainWall(THREE, scene, heightAt) {
       const linkMat = new THREE.MeshBasicMaterial({ color: 0xaee0f6, transparent: true, opacity: 0.55, depthWrite: false });
       const link = new THREE.Mesh(linkGeo, linkMat);
       link.position.set(x, g + 1.2, z);
-      link.scale.set(1, Math.max(0.6, H - 1.4), 1);
+      link.scale.set(1, Math.max(0.6, topFlat - g - 1.2), 1);
       scene.add(link);
       emitters.push({ tipMat, linkMat, phase: Math.random() * 6.28 });
     }
