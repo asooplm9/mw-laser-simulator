@@ -1,0 +1,35 @@
+  // --- درخت‌ها: تنه و تاج واقعی سه‌بعدی ---
+  {
+    const N = trees.length;
+    out.trees = N;
+    if (N > 0) {
+      const trunkG = new THREE.CylinderGeometry(0.011, 0.016, 1, 5);
+      trunkG.translate(0, 0.5, 0);
+      const crownG = new THREE.IcosahedronGeometry(1, 1);
+      crownG.translate(0, 1, 0);
+      const trunkM = new THREE.MeshStandardMaterial({ color: 0x5b4633, roughness: 0.95 });
+      const crownM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
+      const trunks = new THREE.InstancedMesh(trunkG, trunkM, N);
+      const crowns = new THREE.InstancedMesh(crownG, crownM, N);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
+      const tc = new THREE.Color();
+      for (let i = 0; i < N; i++) {
+        const x = px(trees[i][0]), z = pz(trees[i][1]);
+        const y = heightAt(x, z);
+        const s = 0.075 + rnd(i * 9.3 + 4) * 0.055;
+        const th = 0.06 + s * 0.9;
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(i * 2.7) * 6.28);
+        pv.set(x, y - 0.01, z); sv.set(1, th, 1); m4.compose(pv, q, sv); trunks.setMatrixAt(i, m4);
+        pv.set(x, y + th * 0.82, z);
+        sv.set(s * (0.85 + rnd(i * 4.1) * 0.35), s * (1.05 + rnd(i * 6.7) * 0.55), s * (0.85 + rnd(i * 8.3) * 0.35));
+        m4.compose(pv, q, sv); crowns.setMatrixAt(i, m4);
+        tc.setHex(0x44603a).lerp(new THREE.Color(0x31492b), rnd(i * 3.3 + 1));
+        crowns.setColorAt(i, tc);
+      }
+      trunks.castShadow = true; trunks.receiveShadow = true; crowns.castShadow = true; crowns.receiveShadow = true;
+      trunks.name = 'osm-tree-trunks'; crowns.name = 'osm-tree-crowns';
+      scene.add(trunks, crowns);
+    }
+  }
+  return out;
+}
