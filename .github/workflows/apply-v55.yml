@@ -1,4 +1,4 @@
-name: Apply v55c
+name: Apply v55d
 on: push
 permissions:
   contents: write
@@ -10,28 +10,21 @@ jobs:
       - name: Patch
         run: |
           python3 - <<'PY'
-          s = open('sim.js', encoding='utf-8').read()
-          def rep(a, b, n=1):
+          s = open('mountainwall.js', encoding='utf-8').read()
+          def rep(a, b):
               global s
               assert a in s, 'MISS: ' + a[:60]
-              s = s.replace(a, b) if n == 0 else s.replace(a, b, n)
-          rep("function nearestStation(th) {", "const rangeOf = st => st.range || ENGAGE_RANGE;\nfunction nearestStation(th) {")
-          rep("if (d > ENGAGE_RANGE + 2 + gapBonus(th)) {", "if (d > rangeOf(st) + 2) {")
-          rep("let best = null, bestD = ENGAGE_RANGE;", "let best = null, bestD = rangeOf(st);")
-          rep("const lim = ENGAGE_RANGE + gapBonus(th);", "const lim = rangeOf(st);")
-          rep("$('sStRange').textContent = fa1(ENGAGE_RANGE * KM_PER_UNIT) + ' km';", "$('sStRange').textContent = fa1(rangeOf(st) * KM_PER_UNIT) + ' km';")
-          rep("logLine('ایستگاه ' + fa(st.i + 1) + (helpers.length ? ' با همکاری ایستگاه ' + fa(helpers[0].i + 1) : '') + ': هدف منهدم شد', 'ok');", "logLine(st.name + (helpers.length ? ' با همکاری ' + helpers[0].name : '') + ': هدف منهدم شد', 'ok');")
-          rep("logLine('هوش مصنوعی: ایستگاه ' + fa(st.i + 1) + (isHelper ? ' به عنوان پشتیبان به کمک آمد' : ' پیشنهاد شد')", "logLine('هوش مصنوعی: ' + st.name + (isHelper ? ' به عنوان پشتیبان به کمک آمد' : ' پیشنهاد شد')")
-          rep("const st = stations[Math.floor(Math.random() * STATIONS)];", "const st = stations[STATIONS + Math.floor(Math.random() * (stations.length - STATIONS))];", 0)
-          rep("const cx = W / 2, cy = H / 2, sc = (Math.min(W, H) / 2 - 12) / 72;", "const cx = W / 2, cy = H / 2, sc = (Math.min(W, H) / 2 - 12) / 178;")
-          rep("  rctx.strokeStyle = 'rgba(95,216,255,.12)';\n  for (const st of stations) { rctx.beginPath(); rctx.moveTo(cx, cy); rctx.lineTo(cx + st.x * sc, cy + st.z * sc); rctx.stroke(); }", "  rctx.strokeStyle = 'rgba(160,220,255,.45)'; rctx.lineWidth = 1.2;\n  rctx.strokeRect(cx - MTN_E * sc, cy - MTN_E * sc, 2 * MTN_E * sc, 2 * MTN_E * sc);\n  rctx.strokeStyle = 'rgba(95,216,255,.12)';\n  for (const st of stations) { if (st.i >= STATIONS) continue; rctx.beginPath(); rctx.moveTo(cx, cy); rctx.lineTo(cx + st.x * sc, cy + st.z * sc); rctx.stroke(); }")
-          rep("پوشش مرکزی: ۱۳ ایستگاه × ۱۸ کیلومتر<br>پوشش کوهستانی: ۴۰ ایستگاه<br>نقطه کور: حلقهٔ نارنجی بیرون از پوشش مرکزی<br>", "پوشش کوهستانی: ۴۰ ایستگاه × ۲۵ کیلومتر<br>پوشش مرکزی (پشتیبان): ۱۳ ایستگاه × ۱۸ کیلومتر<br>حمله‌ها فقط از پشت کوهستان می‌آیند و مرکز فرماندهی هدف نیست<br>")
-          rep("if (S.leaked > 0) weak.push('نفوذ به داخل کشور رخ داد؛ پوشش سایت‌های موشکی و رفع نقاط کور لازم است.');", "if (S.leaked > 0) weak.push('نفوذ به تأسیسات کوهستانی رخ داد؛ پوشش ایستگاه‌های کوهستان و رفع نقاط کور لازم است.');")
-          open('sim.js', 'w', encoding='utf-8').write(s)
+              s = s.replace(a, b, 1)
+          rep("  const stLamp = new THREE.MeshBasicMaterial({ color: 0x57e39b });\n  const stationPts = [];\n  let stationCount = 0;", "  const stLamp = new THREE.MeshBasicMaterial({ color: 0x57e39b });\n  const beamGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 8, 1, true);\n  beamGeo.translate(0, 0.5, 0);\n  const beamMat = new THREE.MeshBasicMaterial({ color: 0xd6efff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });\n  const glowGeo = new THREE.CylinderGeometry(0.2, 0.2, 1, 8, 1, true);\n  glowGeo.translate(0, 0.5, 0);\n  const glowMat = new THREE.MeshBasicMaterial({ color: 0x8fc4dc, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false });\n  const stationPts = [];\n  const stationObjs = [];\n  let stationCount = 0;")
+          rep("    const lamp = new THREE.Mesh(stGeo.lamp, stLamp); lamp.position.y = 4.35; grp.add(lamp);\n    const house = new THREE.Mesh(stGeo.house, stHouse); house.position.set(-1.5, 0.45, 1.1); house.rotation.y = 0.4; grp.add(house);\n    stationPts.push(new THREE.Vector3(x, g + 4.4, z));\n    stationCount++;\n  }", "    const lampMat = new THREE.MeshBasicMaterial({ color: 0x57e39b });\n    const lamp = new THREE.Mesh(stGeo.lamp, lampMat); lamp.position.y = 4.35; grp.add(lamp);\n    const house = new THREE.Mesh(stGeo.house, stHouse); house.position.set(-1.5, 0.45, 1.1); house.rotation.y = 0.4; grp.add(house);\n    const beam = new THREE.Mesh(beamGeo, beamMat);\n    beam.visible = false; scene.add(beam);\n    const glow = new THREE.Mesh(glowGeo, glowMat);\n    glow.visible = false; scene.add(glow);\n    const headWorld = new THREE.Vector3(x, g + 3.9, z);\n    stationPts.push(new THREE.Vector3(x, g + 4.4, z));\n    stationObjs.push({\n      i: stationCount, angle: Math.atan2(z, x), x, z, y: g, group: grp, lampMat, dish, headWorld, regional: false,\n      beam, glow, state: 'idle', target: null, killLeft: 0, coop: 0,\n      weather: 'clear', quality: 1, effQ: 1, heat: 0, link: true, linkT: 0, offline: false, offT: 0,\n      range: 24, name: '',\n    });\n    stationCount++;\n  }")
+          rep("  function buildHQ(x, z, g, rotY) {", "  const hqPts = [];\n  function buildHQ(x, z, g, rotY) {")
+          rep("    const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.3, 0.1), stMetal); door.position.set(-0.4, 0.65, 1.46); grp.add(door);\n    hqCount++;", "    const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.3, 0.1), stMetal); door.position.set(-0.4, 0.65, 1.46); grp.add(door);\n    hqPts.push({ x, z, y: g });\n    hqCount++;")
+          rep("  return { lines, mesh, emitters, stations: stationCount, hq: hqCount, stationPts };", "  return { lines, mesh, emitters, stations: stationCount, hq: hqCount, stationPts, stationObjs, hqPts };")
+          open('mountainwall.js', 'w', encoding='utf-8').write(s)
           print('ok')
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add sim.js
-          git commit -m "v55c: mountain stations fire with their own range, radar shows mountain ring, texts updated"
+          git add mountainwall.js
+          git commit -m "v55d: mountain stations expose beam, combat state and target points"
           git push
