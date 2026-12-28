@@ -1,0 +1,20 @@
+name: Apply v68
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          sed -i 's/^#labels{display:none}$/#labels{display:block}/' sim.css
+          grep -n '^#labels' sim.css
+          sed -i 's/v=67/v=68/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v68.yml
+          git add sim.css index.html sim.js
+          git commit -m "v68: make floating system labels visible"
+          git push
