@@ -1,58 +1,5 @@
-// جغرافیای ایران و کشورهای همسایه: فقط افزوده، بدون تغییر دادن دیوار و بقیهٔ چیزها
+// لایهٔ جغرافیای واقعی: پناهگاه و مرکز فرماندهی ایستگاه‌ها، صدای شبیه‌ساز و شهر واقعی قصر شیرین از دادهٔ OpenStreetMap
 export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
-  const V = (t, r, dy) => {
-    const x = Math.cos(t) * r, z = Math.sin(t) * r;
-    return new THREE.Vector3(x, heightAt(x, z) + (dy || 0), z);
-  };
-
-  // دریاها
-  function sea(a0, a1, r0, r1, level, color) {
-    const na = 34, nr = 10, pos = [], idx = [];
-    for (let i = 0; i <= na; i++) {
-      const t = a0 + (a1 - a0) * i / na;
-      const rs = Math.max(r0, borderR(t) + 2);
-      for (let j = 0; j <= nr; j++) {
-        const r = rs + (r1 - rs) * j / nr;
-        pos.push(Math.cos(t) * r, level, Math.sin(t) * r);
-      }
-    }
-    for (let i = 0; i < na; i++) for (let j = 0; j < nr; j++) {
-      const a = i * (nr + 1) + j, b = a + 1, c = a + nr + 1, d = c + 1;
-      idx.push(a, c, b, b, c, d);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx); g.computeVertexNormals();
-    scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.18, metalness: 0.45, transparent: true, opacity: 0.93 })));
-  }
-  const north = -Math.PI / 2;
-  sea(north - 0.38, north + 0.5, 0, 84, 3.6, 0x1d6ea6);
-  sea(1.05, 1.75, 0, 84, 3.1, 0x1b6798);
-  sea(0.56, 1.05, 0, 86, 3.1, 0x1e74a8);
-
-  // کویرهای داخل کشور
-  function disc(t, r, rad, color) {
-    const nr = 6, na = 30;
-    const cx = Math.cos(t) * r, cz = Math.sin(t) * r;
-    const pos = [], idx = [];
-    for (let i = 0; i < na; i++) {
-      const a = i / na * Math.PI * 2;
-      for (let j = 0; j <= nr; j++) {
-        const rr = rad * j / nr;
-        const x = cx + Math.cos(a) * rr, z = cz + Math.sin(a) * rr;
-        pos.push(x, heightAt(x, z) + 0.16, z);
-      }
-    }
-    for (let i = 0; i < na; i++) for (let j = 0; j < nr; j++) {
-      const a = i * (nr + 1) + j, b = (i + 1) % na * (nr + 1) + j;
-      idx.push(a, b, a + 1, a + 1, b, b + 1);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx); g.computeVertexNormals();
-    scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.96, metalness: 0.02 })));
-  }
-
   const box = new THREE.BoxGeometry(1, 1, 1);
   const ST = 13;
   const glowMat = new THREE.MeshBasicMaterial({ color: 0xb4bfb6 });
@@ -124,171 +71,6 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       scene.add(g);
     }
   }
-
-  // منابع برق و برج خنک‌کاری
-  const steam = [];
-  {
-    const bodyM = new THREE.MeshStandardMaterial({ color: 0x9a9d94, roughness: 0.75, metalness: 0.15 });
-    const towerM = new THREE.MeshStandardMaterial({ color: 0xa9aca4, roughness: 0.85 });
-    const redM = new THREE.MeshStandardMaterial({ color: 0x8f5a50, roughness: 0.7 });
-    const puffG = new THREE.SphereGeometry(0.42, 8, 6);
-    for (let i = 0; i < ST; i++) {
-      const t = (i / ST) * Math.PI * 2 + 0.05;
-      const r = borderR(t) - 9.6;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      const y = heightAt(x, z);
-      const g = new THREE.Group();
-      g.position.set(x, y, z);
-      const hall = new THREE.Mesh(box, bodyM); hall.scale.set(1.9, 1.1, 1.4); hall.position.y = 0.55; g.add(hall);
-      const strip = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: 0xc7a45e })); strip.scale.set(0.5, 0.16, 0.06); strip.position.set(0.5, 0.7, 0.72); g.add(strip);
-      for (let k = 0; k < 2; k++) {
-        const tw = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.15, 1.9 + k * 0.3, 10), towerM);
-        tw.position.set(-0.5 + k * 1.0, 1.0 + k * 0.15, -0.85 - k * 0.3); g.add(tw);
-      }
-      const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 2.7, 6), redM); ch.position.set(1.15, 1.35, -0.6); g.add(ch);
-      g.rotation.y = -t + Math.PI / 2;
-      scene.add(g);
-      for (let k = 0; k < 3; k++) {
-        const pm = new THREE.MeshBasicMaterial({ color: 0xd9dedc, transparent: true, opacity: 0.2, depthWrite: false });
-        const pf = new THREE.Mesh(puffG, pm);
-        scene.add(pf);
-        steam.push({ pf, x, z, y: y + 2.1, ph: (i * 0.37 + k / 3) % 1 });
-      }
-    }
-  }
-
-  // جادهٔ حلقه‌ای، ماشین‌ها و آدم‌ها
-  const cars = [], walkers = [];
-  {
-    const na = 140, pos = [], idx = [];
-    for (let i = 0; i <= na; i++) {
-      const t = i / na * Math.PI * 2, r = borderR(t) - 11.8;
-      for (const dr of [-0.7, 0.7]) {
-        const x = Math.cos(t) * (r + dr), z = Math.sin(t) * (r + dr);
-        pos.push(x, heightAt(x, z) + 0.26, z);
-      }
-    }
-    for (let i = 0; i < na; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx); g.computeVertexNormals();
-    scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x3a3c3a, roughness: 0.95 })));
-  }
-
-  // کشورهای همسایه: زمین محو در محیط، کوه طبیعی، درخت، ساختمان
-  const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  const peakMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.03, flatShading: true });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2e6b45, roughness: 0.9 });
-  const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x3f7d4c, roughness: 0.9 });
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 0.95 });
-  const bMats = [0xd9c7a3, 0xcdb894, 0xb9a98f, 0xe6dcc6].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }));
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x8a5a44, roughness: 0.8 });
-  const roofG = new THREE.ConeGeometry(0.85, 0.6, 4);
-  const trunkG = new THREE.CylinderGeometry(0.12, 0.16, 0.7, 5);
-  const leafG = new THREE.ConeGeometry(0.7, 1.9, 6);
-  const leafG2 = new THREE.SphereGeometry(0.75, 7, 6);
-  const seaRanges = [[north - 0.4, north + 0.52], [0.54, 1.76]];
-  const inSea = t => seaRanges.some(([a, b]) => t > a && t < b);
-
-  // کوه طبیعی: بدنهٔ ناهموار با قلهٔ برفی
-  function makePeak(seed, rad, h) {
-    const g = new THREE.ConeGeometry(rad, h, 12, 5);
-    const p = g.attributes.position;
-    const col = new Float32Array(p.count * 3);
-    const rock = new THREE.Color(0x6b6f75), dark = new THREE.Color(0x4c525c), snow = new THREE.Color(0xf0f6ff);
-    for (let i = 0; i < p.count; i++) {
-      const k = (p.getY(i) + h / 2) / h;
-      const ang = Math.atan2(p.getZ(i), p.getX(i));
-      const n = Math.sin(ang * 3 + seed) * 0.2 + Math.sin(ang * 5 + seed * 2.1) * 0.12 + Math.sin(ang * 2 + seed * 0.7) * 0.12;
-      const rr = 1 + n * (1 - k * 0.55);
-      p.setX(i, p.getX(i) * rr);
-      p.setZ(i, p.getZ(i) * rr);
-      const c = new THREE.Color();
-      if (k > 0.6) c.copy(snow).lerp(rock, Math.max(0, (0.9 - k) / 0.3));
-      else c.copy(rock).lerp(dark, 0.45 * (1 - k));
-      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.computeVertexNormals();
-    return g;
-  }
-
-  function country(name, c, hw, landColor, opts, seed) {
-    const na = 18, nr = 8, pos = [], col = [], idx = [];
-    const rEdge = borderR(c) + 2.2;
-    const rEnd = rEdge + 30;
-    const cc = new THREE.Color(landColor), ccOut = new THREE.Color(0x26303f);
-    for (let i = 0; i <= na; i++) {
-      const u = i / na, t = c - hw + (2 * hw) * u;
-      const r0 = borderR(t) + 2.2;
-      const fadeT = Math.min(1, Math.min(u, 1 - u) * 6);
-      for (let j = 0; j <= nr; j++) {
-        const v = j / nr, r = r0 + (rEnd - r0) * v;
-        const x = Math.cos(t) * r, z = Math.sin(t) * r;
-        pos.push(x, heightAt(x, z) + 0.07, z);
-        const a = Math.min(fadeT, Math.min(1, Math.min(v, 1 - v) * 5));
-        const c2 = ccOut.clone().lerp(cc, a);
-        col.push(c2.r, c2.g, c2.b, a);
-      }
-    }
-    for (let i = 0; i < na; i++) for (let j = 0; j < nr; j++) {
-      const a = i * (nr + 1) + j, b = a + 1, cc2 = a + nr + 1, d = cc2 + 1;
-      idx.push(a, cc2, b, b, cc2, d);
-    }
-    const gg = new THREE.BufferGeometry();
-    gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    gg.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-    gg.setIndex(idx); gg.computeVertexNormals();
-    scene.add(new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.95, depthWrite: false })));
-
-    const place = (t, r, obj) => {
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      obj.position.set(x, heightAt(x, z), z);
-      scene.add(obj);
-    };
-
-    const nm = opts.mountains || 0;
-    for (let i = 0; i < nm; i++) {
-      const t = c + (rnd(seed + 100 + i * 3.7) - 0.5) * hw * 1.5;
-      if (inSea(t)) continue;
-      const r = borderR(t) + 18 + rnd(seed + 120 + i * 2.2) * 10;
-      const h = 4 + rnd(seed + 140 + i) * 5.2, rad = 1.9 + rnd(seed + 160 + i) * 1.8;
-      const pk = new THREE.Mesh(makePeak(seed + i * 2.3, rad, h), peakMat);
-      pk.rotation.y = rnd(seed + 180 + i) * 3;
-      place(t, r, pk);
-      pk.position.y -= 0.4;
-    }
-  }
-
-  country('ترکیه', -2.65, 0.24, 0x4d6b52, { city: 9, trees: 14, mountains: 6 }, 11);
-  country('ارمنستان', -2.24, 0.13, 0x5a7060, { city: 5, trees: 6, mountains: 5 }, 23);
-  country('آذربایجان', -1.95, 0.16, 0x58735a, { city: 8, trees: 9, mountains: 4 }, 37);
-  country('ترکمنستان', -0.62, 0.26, 0xb9a477, { city: 8, trees: 5, mountains: 2 }, 41);
-  country('افغانستان', -0.08, 0.3, 0x9c8f78, { city: 7, trees: 4, mountains: 8 }, 53);
-  country('پاکستان', 0.4, 0.14, 0x8d8a70, { city: 7, trees: 7, mountains: 6 }, 67);
-  country('عراق', 3.05, 0.32, 0xb29f78, { city: 10, trees: 10, mountains: 4 }, 71);
-  country('کویت و عربستان', 1.95, 0.15, 0xcbb07c, { city: 7, trees: 3, mountains: 0 }, 83);
-
-  // برچسب کشورهای همسایه و جاهای مهم
-  const L = [
-    [V(-1.45, 74, 8), 'دریای خزر (شمال)', '#9fe8ff'],
-    [V(1.38, 74, 8), 'خلیج فارس (جنوب)', '#9fe8ff'],
-    [V(0.8, 76, 8), 'دریای عمان (جنوب شرق)', '#9fe8ff'],
-    [V(-1.1, 19, 4), 'دشت کویر', '#ffe0a3'],
-    [V(0.72, 27, 4), 'کویر لوت', '#ffe0a3'],
-    [V(3.0, 62, 8), 'کشور عراق', '#ffcf8a'],
-    [V(-2.62, 62, 8), 'کشور ترکیه', '#ffcf8a'],
-    [V(-2.24, 60, 8), 'ارمنستان', '#ffcf8a'],
-    [V(-1.95, 60, 8), 'آذربایجان', '#ffcf8a'],
-    [V(-0.65, 62, 8), 'ترکمنستان', '#ffcf8a'],
-    [V(-0.08, 64, 8), 'افغانستان', '#ffcf8a'],
-    [V(0.4, 60, 8), 'پاکستان', '#ffcf8a'],
-    [V(1.95, 62, 8), 'کویت و عربستان', '#ffcf8a'],
-  ];
-  for (const [pos, text, color] of L) landmarks.push({ pos, text, color });
-
-  // سایه برای همهٔ اجسام صحنه
-  scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
   // صدا: باد، شلیک و انفجار (اختیاری با دکمه)
   const audio = { on: false, ctx: null, master: null, lastTop: '' };
@@ -366,41 +148,233 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
   const actions = document.querySelector('.top-actions');
   if (actions) {
     const b = document.createElement('button');
-    b.className = 'btn'; b.textContent = 'صدا: خاموش';
+    b.className = 'btn'; b.id = 'btnSound'; b.textContent = 'صدا: خاموش';
     b.onclick = () => {
       audio.on = !audio.on;
       if (audio.on) { initAudio(); if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume(); }
       b.textContent = audio.on ? 'صدا: روشن' : 'صدا: خاموش';
       if (audio.master) audio.master.gain.value = audio.on ? 0.6 : 0;
     };
-    actions.insertBefore(b, actions.children[1] || null);
+    const pauseBtn = document.getElementById('btnPause');
+    if (pauseBtn && pauseBtn.parentNode === actions) actions.insertBefore(b, pauseBtn.nextSibling);
+    else actions.insertBefore(b, actions.children[1] || null);
+  }
+}
+
+// ---------- شهر واقعی قصر شیرین از دادهٔ OpenStreetMap (city.json.gz) ----------
+// چندضلعی‌ها، خیابان‌ها، درخت‌ها و بیشه‌ها از دادهٔ واقعی OSM می‌آیند.
+// چون صحنه با مقیاس ۱ واحد = ۱٫۰۴ کیلومتر ساخته شده، نقشهٔ شهر برای دیده شدن افقی و ارتفاعی بزرگ‌نمایی می‌شود؛
+// نسبت‌ها و جای‌گذاری نسبت به مرکز شهر واقعی است.
+async function fetchCityData() {
+  const res = await fetch(new URL('./city.json.gz', import.meta.url));
+  if (!res.ok) throw new Error('city.json.gz: HTTP ' + res.status);
+  const buf = await res.arrayBuffer();
+  const head = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (head[0] === 0x1f && head[1] === 0x8b) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('DecompressionStream پشتیبانی نمی‌شود');
+    const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(stream).text());
+  }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+
+export async function addRealCity(THREE, scene, heightAt, opts) {
+  const kmPerUnit = (opts && opts.kmPerUnit) || 1.04;
+  const HX = 4;    // بزرگ‌نمایی افقی نقشهٔ شهر
+  const VY = 42;   // بزرگ‌نمایی ارتفاع ساختمان‌ها
+  const W = m => m / (1000 * kmPerUnit);      // متر واقعی → واحد صحنه
+  const px = m => m * HX * W(1), pz = m => m * HX * W(1);
+  const hy = h => h * VY * W(1);
+
+  let data;
+  try { data = await fetchCityData(); }
+  catch (err) { console.warn('شهر واقعی بارگذاری نشد:', err); return null; }
+
+  const rnd = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const out = { buildings: data.buildings.length, roads: data.roads.length, trees: 0, woods: data.woods.length };
+
+  // --- ساختمان‌ها: دیوار و بام از روی چندضلعی واقعی ---
+  {
+    const pos = [], col = [];
+    const wallC = new THREE.Color(0xc9b9a2), roofC = new THREE.Color(0xdccfb8);
+    const tmpC = new THREE.Color();
+    for (let bi = 0; bi < data.buildings.length; bi++) {
+      const ring = data.buildings[bi][0], h = data.buildings[bi][1];
+      const n = ring.length - 1;
+      if (n < 3) continue;
+      const wx = [], wz = [], wy = [];
+      let cx = 0, cz = 0;
+      for (let i = 0; i < n; i++) {
+        const x = px(ring[i][0]), z = pz(ring[i][1]);
+        wx.push(x); wz.push(z); wy.push(heightAt(x, z));
+        cx += x; cz += z;
+      }
+      cx /= n; cz /= n;
+      const base = heightAt(cx, cz) - 0.03;
+      const hw = Math.max(0.06, hy(h));
+      const top = base + hw + 0.03;
+      const tint = 0.82 + 0.26 * rnd(bi * 3.7 + 1);
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        const x0 = wx[i], z0 = wz[i], x1 = wx[j], z1 = wz[j];
+        const b0 = Math.min(wy[i], wy[j], base);
+        pos.push(x0, b0, z0, x1, b0, z1, x1, top, z1);
+        pos.push(x0, b0, z0, x1, top, z1, x0, top, z0);
+        const shade = (0.78 + 0.22 * Math.abs(rnd(bi * 7.1 + i * 2.3))) * tint;
+        tmpC.copy(wallC).multiplyScalar(shade);
+        for (let k = 0; k < 6; k++) col.push(tmpC.r, tmpC.g, tmpC.b);
+      }
+      // بام: طرف‌سازی از مرکز چندضلعی
+      const rc = roofC.clone().multiplyScalar(tint);
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        pos.push(cx, top, cz, wx[i], top, wz[i], wx[j], top, wz[j]);
+        for (let k = 0; k < 3; k++) col.push(rc.r, rc.g, rc.b);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0.0, side: THREE.DoubleSide }));
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.name = 'osm-buildings';
+    scene.add(mesh);
   }
 
-  // حرکت بخار، ماشین‌ها و آدم‌ها
-  let last = performance.now();
-  function tick(now) {
-    requestAnimationFrame(tick);
-    const dt = Math.min((now - last) / 1000, 0.05); last = now;
-    const tt = now / 1000;
-    for (const s of steam) {
-      const k = (tt * 0.55 + s.ph) % 1;
-      s.pf.position.set(s.x + Math.sin(tt + s.ph * 12) * 0.25 * k, s.y + k * 3.2, s.z + k * 0.4);
-      s.pf.scale.setScalar(0.5 + k * 2.2);
-      s.pf.material.opacity = (1 - k) * 0.45;
+  // --- خیابان‌ها: نوار روی زمین ---
+  {
+    const ROAD = {
+      trunk: [0.085, 0x4a4a48], primary: [0.08, 0x51504d], secondary: [0.07, 0x595855], tertiary: [0.06, 0x615f5b],
+      residential: [0.046, 0x6b6862], unclassified: [0.044, 0x6f6b64], service: [0.032, 0x777268], services: [0.032, 0x777268],
+      track: [0.028, 0x7d7667], construction: [0.03, 0x726d63],
+      footway: [0.02, 0x8d8779], path: [0.018, 0x8d8779], steps: [0.02, 0x8d8779], pedestrian: [0.03, 0x8a8478],
+    };
+    const pos = [], col = [];
+    const c = new THREE.Color();
+    for (const [type, pts] of data.roads) {
+      const spec = ROAD[type]; if (!spec || pts.length < 2) continue;
+      const half = spec[0] / 2;
+      c.setHex(spec[1]);
+      const wx = [], wz = [], wy = [];
+      for (const [mx, mz] of pts) { const x = px(mx), z = pz(mz); wx.push(x); wz.push(z); wy.push(heightAt(x, z) + 0.02); }
+      const nx = [], nz = [];
+      for (let i = 0; i < wx.length; i++) {
+        const a = Math.max(0, i - 1), b = Math.min(wx.length - 1, i + 1);
+        let dx = wx[b] - wx[a], dz = wz[b] - wz[a];
+        const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+        nx.push(-dz); nz.push(dx);
+      }
+      for (let i = 0; i < wx.length - 1; i++) {
+        const aL = [wx[i] - nx[i] * half, wy[i], wz[i] - nz[i] * half], aR = [wx[i] + nx[i] * half, wy[i], wz[i] + nz[i] * half];
+        const bL = [wx[i + 1] - nx[i + 1] * half, wy[i + 1], wz[i + 1] - nz[i + 1] * half], bR = [wx[i + 1] + nx[i + 1] * half, wy[i + 1], wz[i + 1] + nz[i + 1] * half];
+        pos.push(...aL, ...aR, ...bR, ...aL, ...bR, ...bL);
+        for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
+      }
     }
-    for (const c of cars) {
-      c.t0 += c.dir * c.sp * dt;
-      const t = c.t0, r = borderR(t) - 11.8 + c.lane;
-      const x = Math.cos(t) * r, z = Math.sin(t) * r;
-      c.g.position.set(x, heightAt(x, z) + 0.22, z);
-      c.g.rotation.y = -t + (c.dir > 0 ? 0 : Math.PI);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0.0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    mesh.receiveShadow = true;
+    mesh.name = 'osm-roads';
+    scene.add(mesh);
+  }
+
+  // --- بیشه‌ها و پارک‌ها: لکهٔ سبز روی زمین + درخت‌های داخل آن ---
+  const trees = data.trees.slice();
+  {
+    const pos = [], col = [];
+    const c = new THREE.Color(), g1 = new THREE.Color(0x3f5732), g2 = new THREE.Color(0x4d6540);
+    for (let wi = 0; wi < data.woods.length; wi++) {
+      const ring = data.woods[wi];
+      const n = ring.length - 1;
+      if (n < 3) continue;
+      let cx = 0, cz = 0;
+      const wx = [], wz = [], wy = [];
+      for (let i = 0; i < n; i++) { const x = px(ring[i][0]), z = pz(ring[i][1]); wx.push(x); wz.push(z); wy.push(heightAt(x, z) + 0.015); cx += x; cz += z; }
+      cx /= n; cz /= n;
+      const cy = heightAt(cx, cz) + 0.015;
+      c.copy(g1).lerp(g2, rnd(wi * 5.3 + 2));
+      // بام سبز: طرف‌سازی از مرکز
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        pos.push(cx, cy, cz, wx[i], wy[i], wz[i], wx[j], wy[j], wz[j]);
+        for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
+      }
+      // درخت‌های پراکنده در بیشه (نسبت به مساحت واقعی چندضلعی)
+      let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9, ar = 0;
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        ar += ring[i][0] * ring[j][1] - ring[j][0] * ring[i][1];
+        minx = Math.min(minx, ring[i][0]); maxx = Math.max(maxx, ring[i][0]);
+        minz = Math.min(minz, ring[i][1]); maxz = Math.max(maxz, ring[i][1]);
+      }
+      ar = Math.abs(ar) / 2;
+      const want = Math.round(Math.max(3, Math.min(150, ar / 170)));
+      const step = Math.sqrt((maxx - minx) * (maxz - minz) / want);
+      let placed = 0;
+      const inside = (mx, mz) => {
+        let ins = false;
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const xi = ring[i][0], zi = ring[i][1], xj = ring[j][0], zj = ring[j][1];
+          if ((zi > mz) !== (zj > mz) && mx < (xj - xi) * (mz - zi) / (zj - zi) + xi) ins = !ins;
+        }
+        return ins;
+      };
+      let k = 0;
+      for (let mx = minx; mx < maxx && placed < 150; mx += step) for (let mz = minz; mz < maxz && placed < 150; mz += step) {
+        k++;
+        const tx = mx + (rnd(wi * 131 + k * 3.1) - 0.5) * step * 0.8, tz = mz + (rnd(wi * 197 + k * 5.7) - 0.5) * step * 0.8;
+        if (!inside(tx, tz)) continue;
+        trees.push([tx, tz]); placed++;
+      }
     }
-    for (const w of walkers) {
-      w.t0 += w.dir * w.sp * dt;
-      const t = w.t0;
-      const x = Math.cos(t) * w.r, z = Math.sin(t) * w.r;
-      w.g.position.set(x, heightAt(x, z) + Math.abs(Math.sin(tt * 6 + w.r)) * 0.06, z);
+    if (pos.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.computeVertexNormals();
+      const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98, metalness: 0.0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+      mesh.receiveShadow = true;
+      mesh.name = 'osm-woods';
+      scene.add(mesh);
     }
   }
-  requestAnimationFrame(tick);
+
+  // --- درخت‌ها: تنه و تاج واقعی سه‌بعدی ---
+  {
+    const N = trees.length;
+    out.trees = N;
+    if (N > 0) {
+      const trunkG = new THREE.CylinderGeometry(0.011, 0.016, 1, 5);
+      trunkG.translate(0, 0.5, 0);
+      const crownG = new THREE.IcosahedronGeometry(1, 1);
+      crownG.translate(0, 1, 0);
+      const trunkM = new THREE.MeshStandardMaterial({ color: 0x5b4633, roughness: 0.95 });
+      const crownM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
+      const trunks = new THREE.InstancedMesh(trunkG, trunkM, N);
+      const crowns = new THREE.InstancedMesh(crownG, crownM, N);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
+      const tc = new THREE.Color();
+      for (let i = 0; i < N; i++) {
+        const x = px(trees[i][0]), z = pz(trees[i][1]);
+        const y = heightAt(x, z);
+        const s = 0.075 + rnd(i * 9.3 + 4) * 0.055;
+        const th = 0.06 + s * 0.9;
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(i * 2.7) * 6.28);
+        pv.set(x, y - 0.01, z); sv.set(1, th, 1); m4.compose(pv, q, sv); trunks.setMatrixAt(i, m4);
+        pv.set(x, y + th * 0.82, z);
+        sv.set(s * (0.85 + rnd(i * 4.1) * 0.35), s * (1.05 + rnd(i * 6.7) * 0.55), s * (0.85 + rnd(i * 8.3) * 0.35));
+        m4.compose(pv, q, sv); crowns.setMatrixAt(i, m4);
+        tc.setHex(0x44603a).lerp(new THREE.Color(0x31492b), rnd(i * 3.3 + 1));
+        crowns.setColorAt(i, tc);
+      }
+      trunks.castShadow = true; trunks.receiveShadow = true; crowns.castShadow = true; crowns.receiveShadow = true;
+      trunks.name = 'osm-tree-trunks'; crowns.name = 'osm-tree-crowns';
+      scene.add(trunks, crowns);
+    }
+  }
+  return out;
 }

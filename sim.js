@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography } from './geo.js?v=22';
+import { addGeography, addRealCity } from './geo.js?v=23';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -22,7 +22,7 @@ const fa = n => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).for
 const fa1 = n => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(n);
 const fa2 = n => new Intl.NumberFormat('fa-IR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 const KM_PER_UNIT = 1.04;
-const CENTER_LAT = 34.30, CENTER_LON = 46.40;
+const CENTER_LAT = 34.5128, CENTER_LON = 45.5783; // مرکز قصر شیرین
 const logs = [];
 function logLine(text, kind) {
   logs.unshift({ text, kind: kind || '' });
@@ -304,54 +304,48 @@ function makeGroundTex() {
   return t;
 }
 const groundTex = makeGroundTex();
-function loadSatellite(tex) {
-  const z = 10, lat = CENTER_LAT, lon = CENTER_LON, n = 8, tile = 256, off = n / 2 - 1;
+// نقشهٔ ماهواره‌ای واقعی Esri: کاشی‌ها دقیقاً روی گسترهٔ زمین صحنه (SIZE واحد) و با مرکز قصر شیرین منطبق می‌شوند
+function loadSatellite(tex, onDone) {
+  const z = 10, lat = CENTER_LAT, lon = CENTER_LON, tile = 256;
   const xn = Math.pow(2, z);
-  const tx = Math.floor((lon + 180) / 360 * xn);
-  const ty = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * xn);
-  const c = document.createElement('canvas'); c.width = c.height = tile * n;
+  const spanKm = SIZE * KM_PER_UNIT;
+  const cosLat = Math.cos(lat * Math.PI / 180);
+  const dLat = (spanKm / 2) / 111.32;
+  const dLon = (spanKm / 2) / (111.32 * cosLat);
+  const lonX = lo => (lo + 180) / 360 * xn;
+  const latY = la => (1 - Math.log(Math.tan(la * Math.PI / 180) + 1 / Math.cos(la * Math.PI / 180)) / Math.PI) / 2 * xn;
+  const latN = lat + dLat, latS = lat - dLat, lonW = lon - dLon, lonE = lon + dLon;
+  const x0 = Math.floor(lonX(lonW)), x1 = Math.floor(lonX(lonE));
+  const y0 = Math.floor(latY(latN)), y1 = Math.floor(latY(latS));
+  const cols = x1 - x0 + 1, rows = y1 - y0 + 1;
+  const c = document.createElement('canvas'); c.width = cols * tile; c.height = rows * tile;
   const g = c.getContext('2d');
-  let left = n * n, ok = true;
-  for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) {
+  let left = cols * rows, failed = 0;
+  const finish = () => {
+    // نگاشت کاشی‌ها روی زمین: u از غرب به شرق، v از جنوب به شمال
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set((lonX(lonE) - lonX(lonW)) / cols, (latY(latS) - latY(latN)) / rows);
+    tex.offset.set((lonX(lonW) - x0) / cols, 1 - (latY(latS) - y0) / rows);
+    tex.image = c; tex.needsUpdate = true;
+    if (onDone) onDone(cols * rows - failed, cols * rows);
+  };
+  for (let dy = 0; dy < rows; dy++) for (let dx = 0; dx < cols; dx++) {
     const img = new Image(); img.crossOrigin = 'anonymous';
     img.onload = () => {
-      g.filter = 'brightness(1.3) saturate(0.9) contrast(1.02)';
+      g.filter = 'brightness(1.12) saturate(0.96) contrast(1.03)';
       g.drawImage(img, dx * tile, dy * tile, tile, tile);
       g.filter = 'none';
-      if (--left === 0 && ok) { tex.image = c; tex.repeat.set(1, 1); tex.needsUpdate = true; }
+      if (--left === 0) finish();
     };
-    img.onerror = () => { ok = false; };
-    img.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + (ty - off + dy) + '/' + (tx - off + dx);
+    img.onerror = () => { failed++; if (--left === 0) finish(); };
+    img.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + (y0 + dy) + '/' + (x0 + dx);
   }
 }
-loadSatellite(groundTex);
+loadSatellite(groundTex, (ok, total) => { window.__satInfo = { ok, total }; });
 const terrain = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundTex, bumpMap: groundTex, bumpScale: 0.35, roughness: 0.97, metalness: 0.02 }));
 terrain.receiveShadow = true;
 scene.add(terrain);
 
-const water = new THREE.Mesh(new THREE.PlaneGeometry(1800, 1800), new THREE.MeshStandardMaterial({ color: 0x35525e, roughness: 0.92, metalness: 0.0, transparent: true, opacity: 0.95 }));
-water.rotation.x = -Math.PI / 2;
-water.position.y = -1.5;
-scene.add(water);
-
-{
-  const bGeo = new THREE.BoxGeometry(1, 1, 1);
-  const bMat = new THREE.MeshStandardMaterial({ color: 0xa39a8c, roughness: 0.75, metalness: 0.1, emissive: 0x090a09 });
-  const inst = new THREE.InstancedMesh(bGeo, bMat, 260);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
-  for (let i = 0; i < 260; i++) {
-    const a = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * 8.5;
-    const x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-    const near = 1 - rr / 10;
-    const w = 0.5 + Math.random() * 0.5, h = 0.4 + Math.random() * (1.2 + near * 3.2);
-    p.set(x, heightAt(x, z) + h / 2, z);
-    s.set(w, h, w * (0.7 + Math.random() * 0.6));
-    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI);
-    m.compose(p, q, s);
-    inst.setMatrixAt(i, m);
-  }
-  scene.add(inst);
-}
 const c2pos = new THREE.Vector3(0, heightAt(0, 0), 0);
 const c2 = new THREE.Group();
 c2.position.copy(c2pos);
@@ -517,7 +511,6 @@ const wallEmitters = [];
 
 const geoToWorld = (lat, lon) => ({ x: (lon - CENTER_LON) * 111.32 * Math.cos(CENTER_LAT * Math.PI / 180) / KM_PER_UNIT, z: -(lat - CENTER_LAT) * 111.32 / KM_PER_UNIT });
 const cityLabels = [
-  [34.5128, 45.5783, 'قصر شیرین', '#ffd9a0'],
   [34.4614, 45.8622, 'سرپل ذهاب', '#ffd9a0'],
   [34.1406, 45.9203, 'گیلانغرب', '#ffd9a0'],
   [34.2833, 46.2333, 'کرند غرب', '#ffd9a0'],
@@ -534,13 +527,12 @@ const cityLandmarks = cityLabels.map(([lat, lon, text, color]) => {
 });
 const landmarks = [
   ...cityLandmarks,
-  { pos: new THREE.Vector3(0, 9, 0), text: 'شهر مرکزی · مرکز فرماندهی' },
-  { pos: new THREE.Vector3(Math.cos(2.5) * 24, heightAt(Math.cos(2.5) * 24, Math.sin(2.5) * 24) + 4, Math.sin(2.5) * 24), text: 'بیابان خشک' },
-  { pos: new THREE.Vector3(Math.cos(0.3) * 25, heightAt(Math.cos(0.3) * 25, Math.sin(0.3) * 25) + 4, Math.sin(0.3) * 25), text: 'دشت و جنگل' },
-  { pos: new THREE.Vector3(Math.cos(-1.6) * 68, 1, Math.sin(-1.6) * 68), text: 'دریا' },
+  { pos: new THREE.Vector3(0, 11, 0), text: 'قصر شیرین · مرکز فرماندهی اصلی', color: '#ffd9a0' },
   { pos: new THREE.Vector3(stations[0].x, stations[0].y + 10, stations[0].z), text: 'کوه‌های مرزی · حلقهٔ ایستگاه‌ها' },
 ];
 addGeography(THREE, scene, heightAt, borderR, landmarks);
+// شهر واقعی قصر شیرین از دادهٔ OpenStreetMap
+addRealCity(THREE, scene, heightAt, { kmPerUnit: KM_PER_UNIT }).then(res => { window.__cityInfo = res; });
 
 // ---------- سایت‌های موشکی پدافندی (پشت دیوار لیزری و داخل کشور) ----------
 const missileSites = [];
@@ -1483,7 +1475,6 @@ function animate() {
       p2.needsUpdate = true;
     }
   }
-  water.position.y = -1.5 + Math.sin(t * 0.5) * 0.06;
   for (const st of stations) st.dish.rotation.y += raw * 0.6;
   updateFx(raw);
   updateCamera(raw);
