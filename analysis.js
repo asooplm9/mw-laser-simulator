@@ -21,7 +21,7 @@ export function addAnalysis(THREE, scene, stations, stationPts) {
   }
   let mountain = 0;
   if (stationPts) {
-    for (const p of stationPts) { ring(p.x, p.y + 0.6, p.z, 24, 0x9fe8c8, 0.35, 40); mountain++; }
+    for (const p of stationPts) { ring(p.x, p.y + 0.6, p.z, 34, 0x9fe8c8, 0.35, 40); mountain++; }
   }
   ring(0, 1.0, 0, 56, 0xff8a6a, 0.35, 96);
 

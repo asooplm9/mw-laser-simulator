@@ -4,18 +4,18 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=59';
-import { addNeighbors } from './neighbors.js?v=59';
-import { addMountainWall } from './mountainwall.js?v=59';
-import { addCables } from './cables.js?v=59';
-import { addTunnels } from './tunnels.js?v=59';
-import { addTransmission } from './transmission.js?v=59';
-import { addDefenseExtra } from './defense_extra.js?v=59';
-import { addDrone } from './drone.js?v=59';
-import { addAnalysis } from './analysis.js?v=59';
-import { attachSpecsUI } from './specsui.js?v=59';
-import { addCommandCenters } from './commandcenters.js?v=59';
-import { addPowerPlants } from './powerplants.js?v=59';
+import { addGeography, addRealCity } from './geo.js?v=60';
+import { addNeighbors } from './neighbors.js?v=60';
+import { addMountainWall } from './mountainwall.js?v=60';
+import { addCables } from './cables.js?v=60';
+import { addTunnels } from './tunnels.js?v=60';
+import { addTransmission } from './transmission.js?v=60';
+import { addDefenseExtra } from './defense_extra.js?v=60';
+import { addDrone } from './drone.js?v=60';
+import { addAnalysis } from './analysis.js?v=60';
+import { attachSpecsUI } from './specsui.js?v=60';
+import { addCommandCenters } from './commandcenters.js?v=60';
+import { addPowerPlants } from './powerplants.js?v=60';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -873,7 +873,7 @@ function spawnThreat(wave, sector) {
   // فقط از پشت کوه، هم‌راستا با هدف روی دامنه یا تاج کوهستان
   const lat = (side === 0 || side === 2) ? target.x : target.z;
   const u = lat + (Math.random() - 0.5) * 16;
-  const D = MTN_E + 26 + Math.random() * 14;
+  const D = MTN_E + 34 + Math.random() * 14;
   let sx, sz;
   if (side === 0) { sx = u; sz = -D; } else if (side === 1) { sx = D; sz = u; } else if (side === 2) { sx = u; sz = D; } else { sx = -D; sz = u; }
   const rx = Math.max(-MTN_E, Math.min(MTN_E, sx)), rz = Math.max(-MTN_E, Math.min(MTN_E, sz));
@@ -906,6 +906,7 @@ function spawnThreat(wave, sector) {
     }
   }
   const speed = kind === 'drone' ? 2.2 : kind === 'jet' ? 3.3 : 3.8;
+  g.scale.setScalar(kind === 'drone' ? 2.8 : kind === 'jet' ? 2.6 : 3.0);
   g.position.copy(start);
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
@@ -1426,7 +1427,7 @@ document.querySelector('.top-actions').appendChild(btnAnalysis);
 const analysisInfo = document.createElement('div');
 analysisInfo.className = 'panel';
 analysisInfo.style.cssText = 'position:fixed;top:84px;left:14px;z-index:6;padding:10px 12px;font-size:12px;line-height:1.9;color:#cfe6fa;display:none;max-width:270px';
-analysisInfo.innerHTML = '<b style="color:#8fe8ff">لایه تحلیل پوشش</b><br>پوشش کوهستانی: ۴۰ ایستگاه × ۲۵ کیلومتر<br>پوشش مرکزی (پشتیبان): ۱۳ ایستگاه × ۱۸ کیلومتر<br>حمله‌ها فقط از پشت کوهستان می‌آیند و مرکز فرماندهی هدف نیست<br>ظرفیت ذخیره انرژی: ۱۲ مجتمع × ۴۰ مگاوات‌ساعت = ۴۸۰ مگاوات‌ساعت';
+analysisInfo.innerHTML = '<b style="color:#8fe8ff">لایه تحلیل پوشش</b><br>پوشش کوهستانی: ۴۰ ایستگاه × ۳۵ کیلومتر<br>پوشش مرکزی (پشتیبان): ۱۳ ایستگاه × ۱۸ کیلومتر<br>حمله‌ها فقط از پشت کوهستان می‌آیند و مرکز فرماندهی هدف نیست<br>ظرفیت ذخیره انرژی: ۱۲ مجتمع × ۴۰ مگاوات‌ساعت = ۴۸۰ مگاوات‌ساعت';
 document.body.appendChild(analysisInfo);
 btnAnalysis.onclick = () => {
   analysisLayer.group.visible = !analysisLayer.group.visible;

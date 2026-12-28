@@ -102,7 +102,7 @@ export function addMountainWall(THREE, scene, heightAt) {
       i: stationCount, angle: Math.atan2(z, x), x, z, y: g, group: grp, lampMat, dish, headWorld, regional: false,
       beam, glow, state: 'idle', target: null, killLeft: 0, coop: 0,
       weather: 'clear', quality: 1, effQ: 1, heat: 0, link: true, linkT: 0, offline: false, offT: 0,
-      range: 24, name: '',
+      range: 34, name: '',
     });
     stationCount++;
   }
