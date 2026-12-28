@@ -121,7 +121,12 @@ export function addMountainWall(THREE, scene, heightAt) {
       link.scale.set(1, Math.max(0.6, topFlat - g - 1.2), 1);
       scene.add(link);
       emitters.push({ tipMat, linkMat, phase: Math.random() * 6.28 });
-      if (k % 2 === 0) buildStation(x, z, g, Math.atan2(x, z));
+      if (k % 2 === 0) {
+        const slen = Math.hypot(x, z) || 1;
+        const stD = 5 + ((k + c) % 2) * 1.5;
+        const sx = x - (x / slen) * stD, sz = z - (z / slen) * stD;
+        buildStation(sx, sz, heightAt(sx, sz), Math.atan2(sx, sz));
+      }
       if (k % 2 === 0) {
         const len = Math.hypot(x, z) || 1;
         const inD = 12 + ((k + c) % 3) * 2;
