@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography } from './geo.js?v=11';
+import { addGeography } from './geo.js?v=13';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -56,9 +56,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a1b2e);
-scene.fog = new THREE.FogExp2(0x0d2238, 0.0042);
+scene.fog = new THREE.FogExp2(0x0d2238, 0.003);
 const weatherBase = new THREE.Color(0x1b2c3f);
-let weatherDensity = 0.0042;
+let weatherDensity = 0.003;
 
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 900);
 camera.position.set(-38, 62, 92);
@@ -76,7 +76,7 @@ let composer = null, bloomPass = null;
 try {
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.45, 0.86);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.1, 0.4, 0.9);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 } catch (e) { composer = null; }
@@ -93,12 +93,12 @@ const cloudsGroup = new THREE.Group();
     cg.fillStyle = gr; cg.beginPath(); cg.arc(px, py, pr, 0, Math.PI * 2); cg.fill();
   }
   const ct = new THREE.CanvasTexture(cc);
-  const cm = new THREE.SpriteMaterial({ map: ct, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
-  for (let i = 0; i < 16; i++) {
+  const cm = new THREE.SpriteMaterial({ map: ct, transparent: true, opacity: 0.16, depthWrite: false, fog: false });
+  for (let i = 0; i < 10; i++) {
     const sp = new THREE.Sprite(cm);
-    const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 150;
-    sp.position.set(Math.cos(a) * r, 46 + Math.random() * 30, Math.sin(a) * r);
-    const sc = 60 + Math.random() * 80;
+    const a = Math.random() * Math.PI * 2, r = 70 + Math.random() * 160;
+    sp.position.set(Math.cos(a) * r, 66 + Math.random() * 30, Math.sin(a) * r);
+    const sc = 38 + Math.random() * 42;
     sp.scale.set(sc, sc * 0.5, 1);
     cloudsGroup.add(sp);
   }
@@ -809,16 +809,16 @@ function updateWeather() {
   if (S.weatherMode === 'auto') {
     for (const st of stations) st.weather = autoWeather(st.angle);
     scene.fog.color.setHex(0x1b2c3f);
-    scene.fog.density = 0.0042;
+    scene.fog.density = 0.003;
     scene.background.setHex(0x0a1b2e);
   } else {
     for (const st of stations) st.weather = S.weatherMode;
     if (S.weatherMode === 'dust') { scene.fog.color.setHex(0x6b5a44); scene.fog.density = 0.0062; }
     else if (S.weatherMode === 'fog') { scene.fog.color.setHex(0x64788c); scene.fog.density = 0.0085; }
-    else if (S.weatherMode === 'wind') { scene.fog.color.setHex(0x2d4258); scene.fog.density = 0.0052; }
-    else if (S.weatherMode === 'rain') { scene.fog.color.setHex(0x27394d); scene.fog.density = 0.007; }
-    else if (S.weatherMode === 'snow') { scene.fog.color.setHex(0x8aa0b8); scene.fog.density = 0.0078; }
-    else { scene.fog.color.setHex(0x0f2438); scene.fog.density = 0.0038; }
+    else if (S.weatherMode === 'wind') { scene.fog.color.setHex(0x2d4258); scene.fog.density = 0.0042; }
+    else if (S.weatherMode === 'rain') { scene.fog.color.setHex(0x27394d); scene.fog.density = 0.0055; }
+    else if (S.weatherMode === 'snow') { scene.fog.color.setHex(0x8aa0b8); scene.fog.density = 0.0062; }
+    else { scene.fog.color.setHex(0x0f2438); scene.fog.density = 0.003; }
     scene.background.copy(scene.fog.color).multiplyScalar(0.45);
   }
   for (const st of stations) st.quality = WEATHER[st.weather].quality;
