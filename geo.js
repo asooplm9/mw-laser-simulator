@@ -52,8 +52,6 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
     g.setIndex(idx); g.computeVertexNormals();
     scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.96, metalness: 0.02 })));
   }
-  disc(-1.1, 19, 7.5, 0xd8b06a);
-  disc(0.72, 27, 8.5, 0xd3aa63);
 
   const box = new THREE.BoxGeometry(1, 1, 1);
   const ST = 13;

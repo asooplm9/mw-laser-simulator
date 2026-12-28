@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography } from './geo.js?v=13';
+import { addGeography } from './geo.js?v=14';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -20,6 +20,9 @@ const WEATHER_ORDER = ['clear', 'dust', 'fog', 'rain', 'snow', 'wind'];
 const KIND_FA = { drone: 'پهپاد', jet: 'جت', missile: 'موشک' };
 const fa = n => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(n);
 const fa1 = n => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(n);
+const fa2 = n => new Intl.NumberFormat('fa-IR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+const KM_PER_UNIT = 1.04;
+const CENTER_LAT = 32.4, CENTER_LON = 53.0;
 const logs = [];
 function logLine(text, kind) {
   logs.unshift({ text, kind: kind || '' });
@@ -70,7 +73,7 @@ controls.dampingFactor = 0.07;
 controls.maxPolarAngle = 1.46;
 controls.minDistance = 16;
 controls.maxDistance = 200;
-controls.autoRotateSpeed = 0.45;
+controls.autoRotateSpeed = 0.22;
 
 let composer = null, bloomPass = null;
 try {
@@ -148,7 +151,7 @@ const sky = new THREE.Mesh(
       '  vec3 col = mix(horizonColor, topColor, up);',
       '  col = mix(col, bottomColor, clamp(-h * 5.0, 0.0, 1.0));',
       '  float d = max(dot(normalize(vDir), normalize(sunDir)), 0.0);',
-      '  col += sunColor * (pow(d, 320.0) * 0.9 + pow(d, 14.0) * 0.22) * sunAmt;',
+      '  col += sunColor * (pow(d, 320.0) * 0.55 + pow(d, 14.0) * 0.05) * sunAmt;',
       '  float band = pow(1.0 - abs(h), 6.0);',
       '  col = mix(col, hazeColor, clamp(hazeAmt * (0.35 + 0.65 * band), 0.0, 0.92));',
       '  gl_FragColor = vec4(col, 1.0);',
@@ -159,7 +162,7 @@ const sky = new THREE.Mesh(
 sky.frustumCulled = false;
 scene.add(sky);
 
-const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(13, 32), new THREE.MeshBasicMaterial({ color: 0xfff4d4, transparent: true, opacity: 0.95, fog: false, depthWrite: false }));
+const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(8, 32), new THREE.MeshBasicMaterial({ color: 0xfff4d4, transparent: true, opacity: 0.7, fog: false, depthWrite: false }));
 sunDisc.frustumCulled = false;
 scene.add(sunDisc);
 const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(9, 32), new THREE.MeshBasicMaterial({ color: 0xdfe9ff, transparent: true, opacity: 0, fog: false, depthWrite: false }));
@@ -235,7 +238,7 @@ function updateSky(raw) {
   skyUniforms.hazeAmt.value = THREE.MathUtils.clamp((weatherDensity - 0.004) / 0.006, 0, 1) * 0.85;
   sunDisc.position.copy(tmpSunDir).multiplyScalar(SKY_R * 0.9);
   sunDisc.lookAt(camera.position);
-  sunDisc.material.opacity = THREE.MathUtils.clamp((el + 0.06) / 0.12, 0, 1) * 0.95;
+  sunDisc.material.opacity = THREE.MathUtils.clamp((el + 0.06) / 0.12, 0, 1) * 0.7;
   sunDisc.visible = sunDisc.material.opacity > 0.01;
   moonDisc.position.set(-tmpSunDir.x * 0.95, Math.abs(tmpSunDir.y) * 0.9 + 0.25, -tmpSunDir.z * 0.95).normalize().multiplyScalar(SKY_R * 0.88);
   moonDisc.lookAt(camera.position);
@@ -455,11 +458,11 @@ let wallLines, wallMesh;
   }
   const lg = new THREE.BufferGeometry();
   lg.setAttribute('position', new THREE.Float32BufferAttribute(linePts, 3));
-  wallLines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x8fc4dd, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+  wallLines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x8fc4dd, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false }));
   scene.add(wallLines);
   const mg = new THREE.BufferGeometry();
   mg.setAttribute('position', new THREE.Float32BufferAttribute(meshPos, 3));
-  wallMesh = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0x6fa8c4, transparent: true, opacity: 0.045, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  wallMesh = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0x6fa8c4, transparent: true, opacity: 0.02, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
   scene.add(wallMesh);
 }
 
@@ -552,6 +555,74 @@ let missileGeo, missileMat, missileTailMat;
   missileGeo = new THREE.CylinderGeometry(0.3, 0.3, 2.6, 8); missileGeo.rotateX(Math.PI / 2);
   missileMat = new THREE.MeshStandardMaterial({ color: 0xd8d5c6, roughness: 0.5, metalness: 0.3, emissive: 0x1a1612 });
   missileTailMat = new THREE.MeshBasicMaterial({ color: 0xff8a3c, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+}
+
+// ---------- نمایش فنی: حلقه‌های پوشش و برچسب اهداف ----------
+const techGroup = new THREE.Group();
+techGroup.visible = false;
+scene.add(techGroup);
+{
+  const mkRing = (cx, cz, rad, color, op) => {
+    const pts = [];
+    for (let i = 0; i <= 72; i++) {
+      const a = i / 72 * Math.PI * 2;
+      const x = cx + Math.cos(a) * rad, z = cz + Math.sin(a) * rad;
+      pts.push(new THREE.Vector3(x, heightAt(x, z) + 0.45, z));
+    }
+    const g = new THREE.BufferGeometry().setFromPoints(pts);
+    techGroup.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op })));
+  };
+  for (const st of stations) mkRing(st.x, st.z, ENGAGE_RANGE, 0xc7a45e, 0.55);
+  for (const st of stations) mkRing(st.x, st.z, 26, 0x8fb6c4, 0.28);
+  for (const ms of missileSites) mkRing(ms.x, ms.z, 30, 0xa8906a, 0.4);
+}
+const techTagsEl = document.getElementById('techTags');
+const techTagPool = [];
+const tmpTgtA = new THREE.Vector3(), tmpTgtB = new THREE.Vector3(), tmpRight = new THREE.Vector3();
+function updateTechTags() {
+  if (!techGroup.visible) { techTagsEl.style.display = 'none'; return; }
+  techTagsEl.style.display = 'block';
+  let n = 0;
+  for (const th of threats) {
+    if (!th.alive) continue;
+    projV.copy(th.pos).project(camera);
+    if (projV.z > 1 || Math.abs(projV.x) > 1.05 || Math.abs(projV.y) > 1.05) continue;
+    let el = techTagPool[n];
+    if (!el) { el = document.createElement('div'); el.className = 'techtag'; techTagsEl.appendChild(el); techTagPool[n] = el; }
+    const kpm = th.kind === 'drone' ? 82 : th.kind === 'jet' ? 260 : 420;
+    el.textContent = KIND_FA[th.kind] + ' · ' + fa(Math.round(th.speed * kpm)) + ' km/h';
+    el.style.display = 'block';
+    el.style.left = ((projV.x * 0.5 + 0.5) * innerWidth) + 'px';
+    el.style.top = ((-projV.y * 0.5 + 0.5) * innerHeight - 16) + 'px';
+    n++;
+  }
+  for (let i = n; i < techTagPool.length; i++) techTagPool[i].style.display = 'none';
+}
+const scaleLine = document.getElementById('scaleLine');
+const miCoord = document.getElementById('miCoord');
+const northArrow = document.getElementById('northArrow');
+const miTime = document.getElementById('miTime');
+function updateMapInfo() {
+  const tgt = controls.target;
+  tmpTgtA.copy(tgt).project(camera);
+  tmpRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+  tmpTgtB.copy(tgt).addScaledVector(tmpRight, 20 / KM_PER_UNIT).project(camera);
+  if (scaleLine) scaleLine.style.width = Math.max(24, Math.min(200, Math.abs(tmpTgtB.x - tmpTgtA.x) * 0.5 * innerWidth)) + 'px';
+  if (miCoord) {
+    const lat = CENTER_LAT + (-tgt.z * KM_PER_UNIT) / 111.32;
+    const lon = CENTER_LON + (tgt.x * KM_PER_UNIT) / (111.32 * Math.cos(CENTER_LAT * Math.PI / 180));
+    miCoord.textContent = fa2(lat) + '° شمالی · ' + fa2(lon) + '° شرقی';
+  }
+  if (northArrow) {
+    tmpTgtB.copy(tgt).add(new THREE.Vector3(0, 0, -10)).project(camera);
+    const dx = (tmpTgtB.x - tmpTgtA.x) * innerWidth, dy = -(tmpTgtB.y - tmpTgtA.y) * innerHeight;
+    northArrow.style.transform = 'rotate(' + Math.atan2(dx, dy).toFixed(3) + 'rad)';
+  }
+  if (miTime) {
+    const sec = Math.floor(S.time), hh = String(Math.floor(sec / 3600)).padStart(2, '0'), mm = String(Math.floor(sec / 60) % 60).padStart(2, '0'), ss = String(sec % 60).padStart(2, '0');
+    miTime.textContent = hh + ':' + mm + ':' + ss;
+    if ($('pHudTime')) $('pHudTime').textContent = hh + ':' + mm + ':' + ss;
+  }
 }
 function launchMissile(site, th) {
   site.ready = 6.5;
@@ -1138,6 +1209,28 @@ const $ = id => document.getElementById(id);
 const startEl = $('start'), helpEl = $('help'), tipEl = $('tip'), dot = $('dot'), stateText = $('stateText');
 const btnPause = $('btnPause');
 
+
+const teleHist = { power: [], temp: [] };
+function drawTelemetry(st) {
+  const c = $('teleChart'); if (!c) return;
+  const g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(170,178,172,.25)'; g.lineWidth = 1;
+  for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, i * H / 4); g.lineTo(W, i * H / 4); g.stroke(); }
+  const draw = (arr, col, max) => {
+    if (arr.length < 2) return;
+    g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath();
+    arr.forEach((v, i) => {
+      const x = i / (arr.length - 1) * W, y = H - Math.min(1, v / max) * (H - 4) - 2;
+      if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    });
+    g.stroke();
+  };
+  draw(teleHist.power, '#c7a45e', 1000);
+  draw(teleHist.temp, '#9fc4d8', 85);
+  g.font = '9px Tahoma'; g.fillStyle = '#c7a45e'; g.textAlign = 'right'; g.fillText('توان', W - 4, 10);
+  g.fillStyle = '#9fc4d8'; g.fillText('دما', W - 34, 10);
+}
 function updateUI() {
   $('sWave').textContent = fa(S.wave);
   $('sActive').textContent = fa(threats.filter(t => t.alive).length);
@@ -1156,6 +1249,17 @@ function updateUI() {
   dot.className = !S.running ? '' : S.paused ? 'off' : firing ? 'busy' : '';
   stateText.textContent = !S.running ? 'آماده' : S.paused ? 'متوقف' : firing ? 'در حال مقابله' : 'رصد';
   btnPause.textContent = S.paused ? 'ادامه' : 'توقف';
+  if ($('sStPower')) {
+    const pw = st.offline ? 0 : st.effQ * 1000;
+    const tmp = 28 + st.heat * 52;
+    $('sStPower').textContent = fa(Math.round(pw)) + ' kW';
+    $('sStTemp').textContent = fa(Math.round(tmp)) + ' °C';
+    $('sStRange').textContent = fa1(ENGAGE_RANGE * KM_PER_UNIT) + ' km';
+    $('sStTime').textContent = st.state === 'firing' ? fa1(Math.max(0.1, st.killLeft)) + ' s' : '—';
+    teleHist.power.push(pw); teleHist.temp.push(tmp);
+    if (teleHist.power.length > 48) { teleHist.power.shift(); teleHist.temp.shift(); }
+    drawTelemetry(st);
+  }
   if ($('pHudWave')) {
     $('pHudWave').textContent = fa(S.wave);
     $('pHudActive').textContent = fa(threats.filter(t => t.alive).length);
@@ -1189,6 +1293,13 @@ btnTour.onclick = () => {
   btnTour.classList.toggle('primary', S.tour);
 };
 $('btnReset').onclick = () => { S.tour = false; S.zoom = null; btnTour.classList.remove('primary'); resetSim(); };
+const btnTech = document.createElement('button');
+btnTech.className = 'btn'; btnTech.textContent = 'نمایش فنی';
+document.querySelector('.top-actions').appendChild(btnTech);
+btnTech.onclick = () => {
+  techGroup.visible = !techGroup.visible;
+  btnTech.classList.toggle('primary', techGroup.visible);
+};
 const btnPresent = document.createElement('button');
 btnPresent.className = 'btn'; btnPresent.textContent = 'حالت ارائه';
 document.querySelector('.top-actions').appendChild(btnPresent);
@@ -1251,6 +1362,13 @@ function drawReportChart(rate) {
 function openReport() {
   const tot = S.kStations + S.kWall + S.kMissiles;
   const rate = (tot + S.leaked) > 0 ? Math.round((tot / (tot + S.leaked)) * 100) : 100;
+  if ($('repHead')) $('repHead').innerHTML =
+    '<table class="engtbl">' +
+    '<tr><th>عنوان پروژه</th><td>سامانهٔ لیزری همداس ۱ مگاواتی</td><th>کد سند</th><td>CB-1MW-1405-001</td></tr>' +
+    '<tr><th>نوع گزارش</th><td>جمع‌بندی شبیه‌سازی مقابله</td><th>تاریخ</th><td>۱ دی ۱۴۰۵ · بازبینی ۱٫۳</td></tr>' +
+    '<tr><th>ایستگاه‌ها</th><td>۱۳ ایستگاه · فاصله ۲۰ km</td><th>توان هر ایستگاه</th><td>۱۰۰۰ kW (مفهومی)</td></tr>' +
+    '<tr><th>برد درگیری</th><td>≈ ۱۷٫۷ km</td><th>وضعیت جوی</th><td>' + (S.weatherMode === 'auto' ? 'شش منطقه (خودکار)' : WEATHER[S.weatherMode].fa) + '</td></tr>' +
+    '</table>';
   $('repStats').innerHTML =
     'موج‌ها: ' + fa(S.wave) + ' · اهداف مقابله‌شده: ' + fa(tot + S.leaked) + ' · باقی‌مانده: ' + fa(threats.filter(t => t.alive).length) + '<br>' +
     'انهدام با ایستگاه لیزری: ' + fa(S.kStations) + ' · با دیوار دفاعی: ' + fa(S.kWall) + ' · با موشک: ' + fa(S.kMissiles) + '<br>' +
@@ -1266,6 +1384,7 @@ function openReport() {
 }
 if ($('btnReport')) $('btnReport').onclick = openReport;
 if ($('btnRepClose')) $('btnRepClose').onclick = () => $('report').classList.add('hidden');
+if ($('btnPrint')) $('btnPrint').onclick = () => window.print();
 
 raycaster = new THREE.Raycaster();
 const stationMeshes = [];
@@ -1307,8 +1426,8 @@ function animate() {
   const t = clock.elapsedTime;
   if (S.wallFlash > 0) S.wallFlash = Math.max(0, S.wallFlash - raw * 2);
   if (wallLines) {
-    wallLines.material.opacity = 0.34 + 0.16 * Math.sin(t * 2.2) + S.wallFlash * 0.5;
-    wallMesh.material.opacity = 0.05 + 0.03 * Math.sin(t * 2.2 + 1) + S.wallFlash * 0.25;
+    wallLines.material.opacity = 0.16 + 0.06 * Math.sin(t * 2.2) + S.wallFlash * 0.38;
+    wallMesh.material.opacity = 0.018 + 0.01 * Math.sin(t * 2.2 + 1) + S.wallFlash * 0.16;
   }
   for (const we of wallEmitters) {
     const k = 0.6 + 0.4 * Math.sin(t * 3 + we.phase);
@@ -1356,7 +1475,8 @@ function animate() {
     }
   }
   uiTick += raw;
-  if (uiTick > 0.12) { uiTick = 0; updateUI(); }
+  updateTechTags();
+  if (uiTick > 0.12) { uiTick = 0; updateUI(); updateMapInfo(); }
   cloudsGroup.rotation.y += raw * 0.004;
   if (composer) composer.render(); else renderer.render(scene, camera);
 }

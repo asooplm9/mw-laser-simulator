@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>شبیه‌ساز مفهومی سامانهٔ همدوس ۱ مگاواتی</title>
-<link rel="stylesheet" href="./sim.css?v=11">
+<link rel="stylesheet" href="./sim.css?v=14">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
@@ -51,6 +51,11 @@
   <div class="row"><span>وضعیت جوی</span><b id="sStWeather">ـ</b></div>
   <div class="row"><span>کیفیت پرتو</span><b id="sStQuality">ـ</b></div>
   <div class="row"><span>وضعیت</span><b id="sStState">ـ</b></div>
+  <div class="row"><span>توان پرتو</span><b id="sStPower">ـ</b></div>
+  <div class="row"><span>دمای سامانه</span><b id="sStTemp">ـ</b></div>
+  <div class="row"><span>برد درگیری</span><b id="sStRange">ـ</b></div>
+  <div class="row"><span>زمان رهگیری</span><b id="sStTime">ـ</b></div>
+  <canvas id="teleChart" width="220" height="54"></canvas>
 </aside>
 
 <div class="panel logbox">
@@ -106,9 +111,11 @@
   <div class="card wide">
     <div class="eyebrow">گزارش عملکرد</div>
     <h2>جمع‌بندی مقابله</h2>
+    <div id="repHead"></div>
     <canvas id="repChart" width="560" height="230" style="width:100%;height:auto;background:rgba(4,14,24,.6);border:1px solid var(--line);border-radius:12px"></canvas>
     <div id="repStats" style="font-size:13px;line-height:2;color:#cfe6fa;margin-top:10px"></div>
     <div id="repWeak" class="muted" style="line-height:1.9;margin-top:6px"></div>
+    <button id="btnPrint" class="btn" style="margin-top:10px">چاپ گزارش</button>
     <button id="btnRepClose" class="btn primary" style="margin-top:10px">بستن</button>
   </div>
 </div>
@@ -139,8 +146,18 @@
   <div><span>منهدم‌شده</span><b id="pHudKilled">۰</b></div>
   <div><span>نفوذکرده</span><b id="pHudLeaked">۰</b></div>
   <div><span>آمادگی</span><b id="pHudReady">۱۰۰٪</b></div>
+  <div><span>زمان</span><b id="pHudTime">00:00:00</b></div>
+</div>
+<div id="techTags"></div>
+<div id="mapInfo" class="panel mapinfo">
+  <div class="mi-sc"><span>مقیاس</span><div class="scaleWrap"><div id="scaleLine"></div></div><span>۲۰ km</span></div>
+  <div class="mi-row"><span>مختصات مرکز</span><b id="miCoord">۳۲٫۴۰° شمالی · ۵۳٫۰۰° شرقی</b></div>
+  <div class="mi-row mi-bot">
+    <span class="mi-n"><svg id="northArrow" width="24" height="24" viewBox="0 0 26 26"><path d="M13 2 L18 22 L13 18 L8 22 Z" fill="#c7a45e"/></svg>شمال</span>
+    <span>زمان شبیه‌سازی <b id="miTime">00:00:00</b></span>
+  </div>
 </div>
 <div id="tip" class="tip hidden"></div>
-<script type="module" src="./sim.js?v=13"></script>
+<script type="module" src="./sim.js?v=14"></script>
 </body>
 </html>

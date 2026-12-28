@@ -94,3 +94,30 @@ body.present #presentHud{display:flex;position:fixed;left:50%;bottom:22px;transf
 #presentHud div{display:flex;flex-direction:column;align-items:center;gap:2px}
 #presentHud span{font-size:10px;color:var(--muted)}
 #presentHud b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums}
+
+/* اطلاعات نقشه، نمایش فنی، جدول مهندسی و چاپ */
+.mapinfo{right:14px;bottom:14px;width:236px;padding:10px 12px;font-size:11px}
+.mi-sc{display:flex;align-items:center;gap:8px;color:var(--muted);margin-bottom:6px}
+.scaleWrap{flex:1;height:12px;position:relative;border-bottom:2px solid #cfd3cb}
+#scaleLine{position:absolute;left:0;bottom:-2px;height:10px;border-left:1px solid #cfd3cb;border-right:1px solid #cfd3cb;width:80px}
+.mi-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 0;color:var(--muted)}
+.mi-row b{color:#e4e6e0;font-variant-numeric:tabular-nums;font-weight:600}
+.mi-bot{border-top:1px solid var(--line);margin-top:4px;padding-top:5px}
+.mi-n{display:inline-flex;align-items:center;gap:4px}
+#northArrow{transform-origin:50% 50%}
+#techTags{position:fixed;inset:0;z-index:7;pointer-events:none;display:none}
+.techtag{position:absolute;transform:translate(-50%,-100%);font-size:9.5px;color:#e6d8b8;background:rgba(16,18,17,.7);border:1px solid rgba(199,164,94,.4);border-radius:2px;padding:1px 5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#teleChart{width:100%;height:auto;margin-top:5px;border:1px solid var(--line);border-radius:2px;background:rgba(8,10,10,.5)}
+.engtbl{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:11.5px}
+.engtbl th{text-align:right;color:var(--muted);font-weight:600;padding:4px 6px;border:1px solid var(--line);background:rgba(255,255,255,.03);width:16%}
+.engtbl td{padding:4px 6px;border:1px solid var(--line);color:#e4e6e0;width:34%}
+@media (max-width:880px){.mapinfo{display:none}}
+@media print{
+  body>*{display:none!important}
+  #report{display:block!important;position:static;background:#fff;padding:0}
+  #report .card{display:block!important;max-width:none;background:#fff;border:0;box-shadow:none;color:#111}
+  #report *{color:#111!important}
+  #report .engtbl th,#report .engtbl td{border-color:#555!important;background:#fff!important}
+  #report canvas{background:#fff!important;border:1px solid #555!important}
+  #report button{display:none!important}
+}
