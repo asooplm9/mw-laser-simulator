@@ -1,0 +1,18 @@
+name: Apply v50
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bump
+        run: |
+          sed -i 's/v=49/v=50/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v50.yml
+          git add index.html sim.js
+          git commit -m "v50: thinner, fainter HQ cables"
+          git push
