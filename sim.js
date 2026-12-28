@@ -4,8 +4,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=34';
-import { addNeighbors } from './neighbors.js?v=34';
+import { addGeography, addRealCity } from './geo.js?v=35';
+import { addNeighbors } from './neighbors.js?v=35';
+import { addMountainWall } from './mountainwall.js?v=35';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -588,6 +589,7 @@ const landmarks = [
 ];
 addGeography(THREE, scene, heightAt, borderR, landmarks);
 window.__neighborInfo = addNeighbors(THREE, scene, heightAt, landmarks);
+const mountainWall = addMountainWall(THREE, scene, heightAt);
 // شهر واقعی قصر شیرین از دادهٔ OpenStreetMap
 addRealCity(THREE, scene, heightAt, { kmPerUnit: KM_PER_UNIT }).then(res => { window.__cityInfo = res; });
 
@@ -1500,6 +1502,15 @@ function animate() {
   if (wallLines) {
     wallLines.material.opacity = 0.16 + 0.06 * Math.sin(t * 2.2) + S.wallFlash * 0.38;
     wallMesh.material.opacity = 0.018 + 0.01 * Math.sin(t * 2.2 + 1) + S.wallFlash * 0.16;
+  }
+  if (mountainWall) {
+    mountainWall.lines.material.opacity = 0.16 + 0.06 * Math.sin(t * 2.2 + 0.7) + S.wallFlash * 0.38;
+    mountainWall.mesh.material.opacity = 0.018 + 0.01 * Math.sin(t * 2.2 + 1.7) + S.wallFlash * 0.16;
+    for (const we of mountainWall.emitters) {
+      const k = 0.6 + 0.4 * Math.sin(t * 3 + we.phase);
+      we.tipMat.color.setRGB(0.3 + 0.4 * k, 0.75 + 0.2 * k, 1);
+      we.linkMat.opacity = 0.3 + 0.35 * k;
+    }
   }
   for (const we of wallEmitters) {
     const k = 0.6 + 0.4 * Math.sin(t * 3 + we.phase);
