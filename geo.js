@@ -181,7 +181,9 @@ async function fetchCityData() {
 export async function addRealCity(THREE, scene, heightAt, opts) {
   const kmPerUnit = (opts && opts.kmPerUnit) || 1.04;
   const HX = 4;    // بزرگ‌نمایی افقی نقشهٔ شهر
-  const VY = 42;   // بزرگ‌نمایی ارتفاع ساختمان‌ها
+  const VY = 50;   // بزرگ‌نمایی ارتفاع ساختمان‌ها
+  const BF = 5;    // بزرگ‌نمایی ابعاد هر خانه دور مرکز خودش (تا از دور دیده شود)
+  const RF = 4.5;  // پهنای خیابان‌ها
   const W = m => m / (1000 * kmPerUnit);      // متر واقعی → واحد صحنه
   const px = m => m * HX * W(1), pz = m => m * HX * W(1);
   const hy = h => h * VY * W(1);
@@ -203,16 +205,17 @@ export async function addRealCity(THREE, scene, heightAt, opts) {
       const n = ring.length - 1;
       if (n < 3) continue;
       const wx = [], wz = [], wy = [];
-      let cx = 0, cz = 0;
+      let cmx = 0, cmz = 0;
+      for (let i = 0; i < n; i++) { cmx += ring[i][0]; cmz += ring[i][1]; }
+      cmx /= n; cmz /= n;
       for (let i = 0; i < n; i++) {
-        const x = px(ring[i][0]), z = pz(ring[i][1]);
+        const x = px(cmx + (ring[i][0] - cmx) * BF), z = pz(cmz + (ring[i][1] - cmz) * BF);
         wx.push(x); wz.push(z); wy.push(heightAt(x, z));
-        cx += x; cz += z;
       }
-      cx /= n; cz /= n;
-      const base = heightAt(cx, cz) - 0.03;
-      const hw = Math.max(0.06, hy(h));
-      const top = base + hw + 0.03;
+      const cx = px(cmx), cz = pz(cmz);
+      const base = heightAt(cx, cz) - 0.1;
+      const hw = Math.max(0.14, hy(h));
+      const top = base + hw + 0.1;
       const tint = 0.82 + 0.26 * rnd(bi * 3.7 + 1);
       for (let i = 0; i < n; i++) {
         const j = (i + 1) % n;
@@ -254,10 +257,10 @@ export async function addRealCity(THREE, scene, heightAt, opts) {
     const c = new THREE.Color();
     for (const [type, pts] of data.roads) {
       const spec = ROAD[type]; if (!spec || pts.length < 2) continue;
-      const half = spec[0] / 2;
+      const half = spec[0] * RF / 2;
       c.setHex(spec[1]);
       const wx = [], wz = [], wy = [];
-      for (const [mx, mz] of pts) { const x = px(mx), z = pz(mz); wx.push(x); wz.push(z); wy.push(heightAt(x, z) + 0.02); }
+      for (const [mx, mz] of pts) { const x = px(mx), z = pz(mz); wx.push(x); wz.push(z); wy.push(heightAt(x, z) + 0.04); }
       const nx = [], nz = [];
       for (let i = 0; i < wx.length; i++) {
         const a = Math.max(0, i - 1), b = Math.min(wx.length - 1, i + 1);
@@ -361,8 +364,8 @@ export async function addRealCity(THREE, scene, heightAt, opts) {
       for (let i = 0; i < N; i++) {
         const x = px(trees[i][0]), z = pz(trees[i][1]);
         const y = heightAt(x, z);
-        const s = 0.075 + rnd(i * 9.3 + 4) * 0.055;
-        const th = 0.06 + s * 0.9;
+        const s = (0.075 + rnd(i * 9.3 + 4) * 0.055) * 2.6;
+        const th = 0.1 + s * 0.95;
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(i * 2.7) * 6.28);
         pv.set(x, y - 0.01, z); sv.set(1, th, 1); m4.compose(pv, q, sv); trunks.setMatrixAt(i, m4);
         pv.set(x, y + th * 0.82, z);
