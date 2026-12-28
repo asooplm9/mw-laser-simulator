@@ -1,0 +1,68 @@
+name: Apply v64
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          s = open('sim.js', encoding='utf-8').read()
+          def rep(a, b):
+              global s
+              assert a in s, 'MISS: ' + a[:70]
+              s = s.replace(a, b, 1)
+          old_block = """{
+            const central = stations.length;
+            for (const ms of mountainWall.stationObjs) {
+              ms.i = stations.length;
+              ms.name = 'ایستگاه کوهستانی ' + fa(stations.length - central + 1);
+              stations.push(ms);
+            }
+          }
+          """
+          new_block = """{
+            const central = stations.length;
+            for (const ms of mountainWall.stationObjs) {
+              ms.i = stations.length;
+              ms.name = 'ایستگاه کوهستانی ' + fa(stations.length - central + 1);
+              const len = Math.hypot(ms.x, ms.z) || 1;
+              const dx = ms.x / len, dz = ms.z / len;
+              const tx = -dz, tz = dx;
+              const px = ms.x + tx * 5.2, pz = ms.z + tz * 5.2;
+              const py = heightAt(px, pz);
+              ms.homePos = new THREE.Vector3(ms.x, ms.y, ms.z);
+              ms.portalPos = new THREE.Vector3(px, py, pz);
+              ms.insidePos = new THREE.Vector3(px + tx * 4.2, py, pz + tz * 4.2);
+              ms.retract = 0; ms.retractTarget = 0; ms.maintenance = false; ms.maintLeft = 0;
+              ms.maintT = 50 + Math.random() * 90;
+              stations.push(ms);
+            }
+          }
+          """
+          rep(old_block, new_block)
+          rep("const rangeOf = st => st.range || ENGAGE_RANGE;", "const rangeOf = st => st.range || ENGAGE_RANGE;\nfunction slideStation(st, dt) {\n  if (!st.homePos) return;\n  const diff = st.retractTarget - st.retract;\n  if (diff !== 0) {\n    st.retract += Math.sign(diff) * Math.min(Math.abs(diff), dt * 0.6);\n    st.retract = Math.max(0, Math.min(1, st.retract));\n  }\n  const t = st.retract, h = st.homePos, p = st.portalPos, q = st.insidePos;\n  if (t <= 0.42) {\n    const k = t / 0.42;\n    st.group.position.set(h.x + (p.x - h.x) * k, h.y + (p.y - h.y) * k, h.z + (p.z - h.z) * k);\n  } else {\n    const k = (t - 0.42) / 0.58;\n    st.group.position.set(p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, p.z + (q.z - p.z) * k);\n  }\n}")
+          rep("st.offline = true; st.offT = 9 + Math.random() * 5; st.heat = 0; st.effQ = 0; st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0xff4d5e); logLine('آسیب: ' + st.name + ' از مدار خارج شد · پوشش شکاف به ایستگاه‌های همسایه واگذار شد', 'ok');", "st.offline = true; st.offT = 9 + Math.random() * 5; st.heat = 0; st.effQ = 0; st.beam.visible = false; st.glow.visible = false; st.retractTarget = 1; st.lampMat.color.setHex(0xff4d5e); logLine('آسیب: ' + st.name + ' از مدار خارج شد · ورود خودکار به تونل پناه', 'ok');")
+          rep("if (st.offline) { st.offT -= dt; if (st.offT <= 0) { st.offline = false; st.lampMat.color.setHex(0x57e39b); logLine(st.name + ' دوباره فعال شد · به شبکهٔ پدافند پیوست', 'ok'); } }", "if (st.offline) { st.offT -= dt; if (st.offT <= 0) { st.offline = false; st.retractTarget = 0; st.lampMat.color.setHex(0x57e39b); logLine(st.name + ' از تونل خارج شد · به شبکهٔ پدافند پیوست', 'ok'); } }")
+          rep("    st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b);\n  }\n  S.wave = 0;", "    st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b);\n    if (st.homePos) { st.retract = 0; st.retractTarget = 0; st.maintenance = false; st.maintLeft = 0; st.maintT = 50 + Math.random() * 90; st.group.position.copy(st.homePos); }\n  }\n  S.wave = 0;")
+          rep("  for (const st of stations) {\n    if (st.state !== 'firing') { st.heat = Math.max(0, st.heat - dt * (st.coop > 0 ? 0.3 : 0.11)); }", "  for (const st of stations) {\n    if (st.homePos) {\n      slideStation(st, dt);\n      if (st.maintT > 0) st.maintT -= dt;\n      if (!st.offline && !st.maintenance && st.state !== 'firing' && st.retract === 0 && st.maintT <= 0) {\n        st.maintenance = true; st.retractTarget = 1; st.maintLeft = 8;\n        st.lampMat.color.setHex(0xffb454);\n        logLine(st.name + ': توقف برای تعمیر و نگهداری · ورود خودکار به تونل', 'ai');\n      }\n      if (st.maintenance) {\n        st.maintLeft -= dt;\n        if (st.maintLeft <= 0 || threats.some(t => t.alive && t.pos.distanceTo(st.headWorld) < 40)) {\n          st.maintenance = false; st.retractTarget = 0; st.maintT = 60 + Math.random() * 90;\n          logLine(st.name + ': پایان تعمیر · خروج از تونل و بازگشت به مقابله', 'ok');\n        }\n      }\n    }\n    if (st.state !== 'firing') { st.heat = Math.max(0, st.heat - dt * (st.coop > 0 ? 0.3 : 0.11)); }")
+          rep("    if (st.offline) continue;", "    if (st.offline || st.maintenance || st.retract > 0.02) continue;")
+          rep("} else if (st.state === 'idle' && st.coop <= 0 && !st.offline) {", "} else if (st.state === 'idle' && st.coop <= 0 && !st.offline && !st.maintenance && st.retract <= 0.02) {")
+          open('sim.js', 'w', encoding='utf-8').write(s)
+          sp = open('specsui.js', encoding='utf-8').read()
+          a = "['تونل‌های پناه و نگهداری سامانه‌های کوهستان', '۸۴ دهانه: ۴۰ ایستگاه لیزری، ۴۰ مرکز فرماندهی دامنه و ۴ برج رادار'],"
+          assert a in sp
+          sp = sp.replace(a, a + "\n    ['سامانهٔ ریلی خودکار ایستگاه‌های کوهستان', 'ریل اختصاصی هر ایستگاه؛ ورود خودکار به تونل در تعمیر یا اضطرار و خروج برای مقابله'],", 1)
+          open('specsui.js', 'w', encoding='utf-8').write(sp)
+          print('ok')
+          PY
+          sed -i 's/v=63/v=64/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v64.yml
+          git add sim.js specsui.js index.html
+          git commit -m "v64: stations retract on rails into tunnels automatically and come back out to engage"
+          git push
