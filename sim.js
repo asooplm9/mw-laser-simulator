@@ -4,8 +4,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=33';
-import { addNeighbors } from './neighbors.js?v=33';
+import { addGeography, addRealCity } from './geo.js?v=34';
+import { addNeighbors } from './neighbors.js?v=34';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -101,9 +101,9 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a1b2e);
-scene.fog = new THREE.FogExp2(0x0d2238, 0.003);
+scene.fog = new THREE.FogExp2(0x0d2238, 0.0014);
 const weatherBase = new THREE.Color(0x1b2c3f);
-let weatherDensity = 0.003;
+let weatherDensity = 0.0014;
 
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 900);
 camera.position.set(-38, 62, 92);
@@ -114,7 +114,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.07;
 controls.maxPolarAngle = 1.46;
 controls.minDistance = 16;
-controls.maxDistance = 300;
+controls.maxDistance = 650;
 controls.autoRotateSpeed = 0.22;
 
 let composer = null, bloomPass = null;
@@ -952,7 +952,7 @@ function updateWeather() {
   if (S.weatherMode === 'auto') {
     for (const st of stations) st.weather = autoWeather(st.angle);
     scene.fog.color.setHex(0x1b2c3f);
-    scene.fog.density = 0.003;
+    scene.fog.density = 0.0014;
     scene.background.setHex(0x0a1b2e);
   } else {
     for (const st of stations) st.weather = S.weatherMode;
@@ -961,7 +961,7 @@ function updateWeather() {
     else if (S.weatherMode === 'wind') { scene.fog.color.setHex(0x2d4258); scene.fog.density = 0.0042; }
     else if (S.weatherMode === 'rain') { scene.fog.color.setHex(0x27394d); scene.fog.density = 0.0055; }
     else if (S.weatherMode === 'snow') { scene.fog.color.setHex(0x8aa0b8); scene.fog.density = 0.0062; }
-    else { scene.fog.color.setHex(0x0f2438); scene.fog.density = 0.003; }
+    else { scene.fog.color.setHex(0x0f2438); scene.fog.density = 0.0014; }
     scene.background.copy(scene.fog.color).multiplyScalar(0.45);
   }
   for (const st of stations) st.quality = WEATHER[st.weather].quality;
