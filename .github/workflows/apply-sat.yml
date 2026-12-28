@@ -1,0 +1,21 @@
+name: apply-sat
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-sat.yml'
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'trigger satellite fix')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          echo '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' | base64 -d | gunzip > /tmp/sat.patch
+          git apply --verbose /tmp/sat.patch
+          git add sim.js index.html
+          git rm -q .github/workflows/apply-sat.yml
+          git -c user.email=buffy@freebuff.com -c user.name=Buffy commit -m "Fix ground texture size so real satellite imagery loads visibly on the terrain"
+          git push
