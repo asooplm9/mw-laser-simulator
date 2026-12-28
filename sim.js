@@ -4,12 +4,13 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=52';
-import { addNeighbors } from './neighbors.js?v=52';
-import { addMountainWall } from './mountainwall.js?v=52';
-import { addCables } from './cables.js?v=52';
-import { addCommandCenters } from './commandcenters.js?v=52';
-import { addPowerPlants } from './powerplants.js?v=52';
+import { addGeography, addRealCity } from './geo.js?v=53';
+import { addNeighbors } from './neighbors.js?v=53';
+import { addMountainWall } from './mountainwall.js?v=53';
+import { addCables } from './cables.js?v=53';
+import { addTunnels } from './tunnels.js?v=53';
+import { addCommandCenters } from './commandcenters.js?v=53';
+import { addPowerPlants } from './powerplants.js?v=53';
 
 const ATTACKS_PAUSED = true; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -613,6 +614,7 @@ window.__commandCenters = addCommandCenters(THREE, scene, heightAt, landmarks);
 window.__powerPlants = addPowerPlants(THREE, scene, heightAt, landmarks);
 const mountainWall = addMountainWall(THREE, scene, heightAt);
 window.__cables = addCables(THREE, scene, new THREE.Vector3(2.4, c2pos.y + 10.7, -1.4), mountainWall.stationPts);
+window.__tunnels = addTunnels(THREE, scene, heightAt, landmarks);
 // شهر واقعی قصر شیرین از دادهٔ OpenStreetMap
 addRealCity(THREE, scene, heightAt, { kmPerUnit: KM_PER_UNIT }).then(res => { window.__cityInfo = res; });
 
