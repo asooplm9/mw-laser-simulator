@@ -1,0 +1,22 @@
+name: apply-del
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-del.yml'
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'trigger remove iran map')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          echo 'H4sICHteMmsCA2RlbC5wYXRjaACVVMtOGzEU3ecrLG9YDBOT0BI1zKShCKXdAAK6rpwZk5jO2FPbiYgQUovEY5Flv6AbWqQKUfiYGbLrl/R6Ji8QizRSxh7fc4/vveckrusiSjSPy0e65DgOak9emk3kvlquIcc+ms0S4nEilUEnaI+JkKldqjU6RYdKxmjJdBVjhIahFJokUptEyYBpzUWHzOBAu7Q+R/RRKEajd5GU8cJsz3KeU+70TNIzC7PN4AWROyUCfIvJjqJJdzClKpMOk4B82/erFYA7i8OrtswSCqAIg/YPNg4+7GzvIx9VVtcnp1vbrY3W1qe9je3Wlo3UoJ5cHg4DPC53TRyNJZo7sDLVrEy1sUxezAxFXWMSl33p8b6PN2nQZe6mFEbJCNvLDBPGx0K6gQ0tI9hpIxXs4p42rmJ9GvGQGoYbLxHuKtqJ6QtMOdxwE7FGep9eZ+fwvcgus+8ofUh/jobZ5d+vQxtJ/4yGKDuH0EV6m97DyzM8PM7T2+wqvUejO0A+3kLoChJvRkOPFFeUXC/i4jNSLPKxNoOI6S5jBiMQ/NDH5dzJgS7UgtKcxeHVvBMdKJ4YZAYJ83EhdUwTGzoZv2pcP8G5wXAd2xHpOiFBKED0kEW8r8qCGSKSmOSg5kq5srZSXiHtHo/C4qwcy7AXMcjAy/iJV/+Pkh3TOIGeyJGOCT49hfpJ0UAjN8lq1boEnmu5TezH0wkVKIjA/j5OeBThhscRD30cSgN7whsFxB5pA344YMcQSH9YpUCeS7gC4o3xMmZt94yRRVLbiF3a0wxPboEDyL/JrrKz7JtHCujLie9ZlDzNA7P8hkzrj8dfUMDdjMDNCeg8fKorV1TkPxaMctl9bKANN2SBVNRwKepCCmbps7P0obDr9WiY3lk3eoTm5Xkk5H1rCtJlFP7PYJuPFYYPE3Uqr99MBzuDjldY8qYMnzUEe9TlYciEHXQOdJ8arvAF1KyCiTuPJl6eSessmFSdT4LS2jIcFO3AYBqlf1u41QAIBgAA' | base64 -d | gunzip > /tmp/del.patch
+          git apply --verbose /tmp/del.patch
+          git rm -q iran.html
+          git add sim.js index.html
+          git rm -q .github/workflows/apply-del.yml
+          git -c user.email=buffy@freebuff.com -c user.name=Buffy commit -m "Remove national Iran map page and its button"
+          git push
