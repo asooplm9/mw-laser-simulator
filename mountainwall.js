@@ -69,7 +69,14 @@ export function addMountainWall(THREE, scene, heightAt) {
   const stHouse = new THREE.MeshStandardMaterial({ color: 0x7a7a6c, roughness: 0.8, metalness: 0.1 });
   const stHQ = new THREE.MeshStandardMaterial({ color: 0x8f9184, roughness: 0.65, metalness: 0.2 });
   const stLamp = new THREE.MeshBasicMaterial({ color: 0x57e39b });
+  const beamGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 8, 1, true);
+  beamGeo.translate(0, 0.5, 0);
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xd6efff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+  const glowGeo = new THREE.CylinderGeometry(0.2, 0.2, 1, 8, 1, true);
+  glowGeo.translate(0, 0.5, 0);
+  const glowMat = new THREE.MeshBasicMaterial({ color: 0x8fc4dc, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false });
   const stationPts = [];
+  const stationObjs = [];
   let stationCount = 0;
   function buildStation(x, z, g, rotY) {
     const grp = new THREE.Group();
@@ -82,13 +89,26 @@ export function addMountainWall(THREE, scene, heightAt) {
     const dish = new THREE.Mesh(stGeo.dish, stDish); dish.position.set(0.95, 2.9, 0.6); dish.rotation.set(-0.9, 0.5, 0); grp.add(dish);
     const aux1 = new THREE.Mesh(stGeo.aux, stMetal); aux1.position.set(-0.8, 0.95, -0.6); aux1.rotation.z = 0.5; aux1.rotation.x = -0.4; grp.add(aux1);
     const aux2 = new THREE.Mesh(stGeo.aux, stMetal); aux2.position.set(0.7, 0.95, -0.8); aux2.rotation.z = -0.45; aux2.rotation.x = -0.4; grp.add(aux2);
-    const lamp = new THREE.Mesh(stGeo.lamp, stLamp); lamp.position.y = 4.35; grp.add(lamp);
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0x57e39b });
+    const lamp = new THREE.Mesh(stGeo.lamp, lampMat); lamp.position.y = 4.35; grp.add(lamp);
     const house = new THREE.Mesh(stGeo.house, stHouse); house.position.set(-1.5, 0.45, 1.1); house.rotation.y = 0.4; grp.add(house);
+    const beam = new THREE.Mesh(beamGeo, beamMat);
+    beam.visible = false; scene.add(beam);
+    const glow = new THREE.Mesh(glowGeo, glowMat);
+    glow.visible = false; scene.add(glow);
+    const headWorld = new THREE.Vector3(x, g + 3.9, z);
     stationPts.push(new THREE.Vector3(x, g + 4.4, z));
+    stationObjs.push({
+      i: stationCount, angle: Math.atan2(z, x), x, z, y: g, group: grp, lampMat, dish, headWorld, regional: false,
+      beam, glow, state: 'idle', target: null, killLeft: 0, coop: 0,
+      weather: 'clear', quality: 1, effQ: 1, heat: 0, link: true, linkT: 0, offline: false, offT: 0,
+      range: 24, name: '',
+    });
     stationCount++;
   }
 
   // مرکز فرماندهی هر ایستگاه: روی دامنهٔ کوه، پایین‌تر از تیغهٔ قله
+  const hqPts = [];
   function buildHQ(x, z, g, rotY) {
     const grp = new THREE.Group();
     grp.position.set(x, g, z);
@@ -100,6 +120,7 @@ export function addMountainWall(THREE, scene, heightAt) {
     const antLamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), stLamp); antLamp.position.set(1.3, 5.55, -0.4); grp.add(antLamp);
     const sat = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 8, 0, Math.PI * 2, 0, Math.PI / 3), stDish); sat.position.set(-1.1, 3.0, -1.1); sat.rotation.x = -0.8; sat.rotation.y = 0.4; grp.add(sat);
     const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.3, 0.1), stMetal); door.position.set(-0.4, 0.65, 1.46); grp.add(door);
+    hqPts.push({ x, z, y: g });
     hqCount++;
   }
   let hqCount = 0;
@@ -136,5 +157,5 @@ export function addMountainWall(THREE, scene, heightAt) {
     }
   }
 
-  return { lines, mesh, emitters, stations: stationCount, hq: hqCount, stationPts };
+  return { lines, mesh, emitters, stations: stationCount, hq: hqCount, stationPts, stationObjs, hqPts };
 }
