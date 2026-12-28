@@ -1,0 +1,39 @@
+name: Apply v63
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          s = open('sim.js', encoding='utf-8').read()
+          def rep(a, b):
+              global s
+              assert a in s, 'MISS: ' + a[:60]
+              s = s.replace(a, b, 1)
+          rep("import { addTunnels } from './tunnels.js?v=62';", "import { addTunnels } from './tunnels.js?v=62';\nimport { addMountainTunnels } from './mtntunnels.js?v=63';")
+          rep("window.__cables = addCables", "window.__mountainTunnels = addMountainTunnels(THREE, scene, heightAt, mountainWall);\nwindow.__cables = addCables")
+          open('sim.js', 'w', encoding='utf-8').write(s)
+          sp = open('specsui.js', encoding='utf-8').read()
+          a = "['تونل‌های تأسیسات زیرزمینی', '۱۶ تونل مستحکم در چهار طرف'],"
+          assert a in sp
+          sp = sp.replace(a, a + "\n    ['تونل‌های پناه و نگهداری سامانه‌های کوهستان', '۸۴ دهانه: ۴۰ ایستگاه لیزری، ۴۰ مرکز فرماندهی دامنه و ۴ برج رادار'],", 1)
+          open('specsui.js', 'w', encoding='utf-8').write(sp)
+          h = open('index.html', encoding='utf-8').read()
+          a2 = "۱۶ تونل تأسیسات زیرزمینی و رادارهای بلندبرد"
+          assert a2 in h
+          h = h.replace(a2, "۱۶ تونل تأسیسات زیرزمینی، تونل‌های پناه و نگهداری برای تمام سامانه‌های کوهستان و رادارهای بلندبرد", 1)
+          open('index.html', 'w', encoding='utf-8').write(h)
+          print('ok')
+          PY
+          sed -i 's/v=62/v=63/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v63.yml
+          git add sim.js specsui.js index.html
+          git commit -m "v63: shelter and maintenance tunnel portals at every mountain system"
+          git push
