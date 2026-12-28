@@ -864,21 +864,21 @@ const threatMats = {
 };
 function spawnThreat(wave, sector) {
   const kind = ['drone', 'drone', 'jet', 'missile'][Math.floor(Math.random() * 4)];
-  const a = sector != null ? sector + (Math.random() - 0.5) * 0.95 : Math.random() * Math.PI * 2;
-  const r = borderR(a) + 36 + Math.random() * 6;
-  const start = new THREE.Vector3(Math.cos(a) * r, 21 + Math.random() * 5, Math.sin(a) * r);
-  const roll = Math.random();
-  const runner = Math.random() < 0.4;
-  let target;
-  if (runner) {
-    const tw = a + (Math.random() - 0.5) * 0.25;
-    const rw = borderR(tw) - 3.4;
-    const wx = Math.cos(tw) * rw, wz = Math.sin(tw) * rw;
-    target = new THREE.Vector3(wx, heightAt(wx, wz) + 3.0, wz);
-  }
-  else if (roll < 0.6) target = new THREE.Vector3((Math.random() - 0.5) * 5, 1.5, (Math.random() - 0.5) * 5);
-  else if (roll < 0.85) { const s = stations[Math.floor(Math.random() * STATIONS)]; target = new THREE.Vector3(s.x, s.y + 3, s.z); }
-  else { const t2 = Math.random() * Math.PI * 2, rr = Math.random() * 30; target = new THREE.Vector3(Math.cos(t2) * rr, 1.5, Math.sin(t2) * rr); }
+  let a = sector != null ? sector + (Math.random() - 0.5) * 0.95 : Math.random() * Math.PI * 2;
+  a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  const side = Math.min(3, Math.floor(a / (Math.PI / 2)));
+  const face = mtnTargets.filter(t => mtnSide(t.pos.x, t.pos.z) === side);
+  const tgt = face[Math.floor(Math.random() * face.length)] || mtnTargets[0];
+  const target = tgt.pos.clone();
+  // فقط از پشت کوه، هم‌راستا با هدف روی دامنه یا تاج کوهستان
+  const lat = (side === 0 || side === 2) ? target.x : target.z;
+  const u = lat + (Math.random() - 0.5) * 16;
+  const D = MTN_E + 26 + Math.random() * 14;
+  let sx, sz;
+  if (side === 0) { sx = u; sz = -D; } else if (side === 1) { sx = D; sz = u; } else if (side === 2) { sx = u; sz = D; } else { sx = -D; sz = u; }
+  const rx = Math.max(-MTN_E, Math.min(MTN_E, sx)), rz = Math.max(-MTN_E, Math.min(MTN_E, sz));
+  const ridgeY = heightAt(rx, rz);
+  const start = new THREE.Vector3(sx, Math.max(ridgeY, 2) + 5 + Math.random() * 5, sz);
   const g = new THREE.Group();
   const M = threatMats;
   if (kind === 'drone') {
@@ -910,10 +910,10 @@ function spawnThreat(wave, sector) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5a4a, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false }));
   g.add(halo);
   scene.add(g);
-  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: !runner && roll >= 0.6 && roll < 0.85, runner, eo: false, stealth: !runner && Math.random() < 0.35, inside: false, missileOut: false, wob: Math.random() * 6.28 };
+  const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: false, runner: false, eo: false, stealth: false, inside: false, missileOut: false, wob: Math.random() * 6.28, side, tgtKind: tgt.kind };
   g.lookAt(target);
   threats.push(th);
-  logLine(runner ? ('رادار: ' + KIND_FA[kind] + ' از سوی مرز به سمت دیوار لیزری در حرکت است') : ('رادار: ' + KIND_FA[kind] + ' از آن سوی مرز شناسایی شد'), 'radar');
+  logLine('رادار کوهستان: ' + KIND_FA[kind] + ' از پشت کوهستان (ضلع ' + MTN_SIDES[side] + ') به سمت ' + (tgt.kind === 'station' ? 'ایستگاه لیزری کوهستان' : 'مرکز فرماندهی کوهستان') + ' در حرکت است', 'radar');
   return th;
 }
 
@@ -1133,7 +1133,7 @@ function simulate(dt) {
         S.leaked++; S.leakPenalty += 12;
         explode(th.target.clone(), true);
         spawnSmoke(th.target.clone(), 9, 3, false);
-        logLine('نفوذ: ' + KIND_FA[th.kind] + ' به هدف رسید · خسارت ثبت شد', 'bad');
+        logLine('نفوذ: ' + KIND_FA[th.kind] + ' به تأسیسات کوهستانی رسید · خسارت ثبت شد', 'bad');
       }
       th.alive = false; scene.remove(th.g); threats.splice(i, 1); continue;
     }
@@ -1147,15 +1147,11 @@ function simulate(dt) {
     th.pos.addScaledVector(tmpD, th.speed * dt);
     th.g.position.copy(th.pos);
     th.g.lookAt(th.target);
-    const t = Math.atan2(th.pos.z, th.pos.x), br = borderR(t);
-    if (Math.hypot(th.pos.x, th.pos.z) < br - 1.2 && !th.atStation && !th.inside) {
-      if (th.stealth) {
-        th.inside = true;
-        logLine('رادار: ' + KIND_FA[th.kind] + ' از دیوار لیزری عبور کرد · ارجاع به سایت موشکی', 'bad');
-      } else { wallKill(th); continue; }
+    const eM = Math.max(Math.abs(th.pos.x), Math.abs(th.pos.z));
+    if (!th.inside && eM < MTN_E - 4) {
+      th.inside = true;
+      logLine('رادار کوهستان: ' + KIND_FA[th.kind] + ' از تاج کوهستان گذشت · هدف: ' + (th.tgtKind === 'station' ? 'ایستگاه لیزری کوهستان' : 'مرکز فرماندهی کوهستان'), 'radar');
     }
-    if (th.atStation && th.pos.distanceTo(th.target) < 3.2) { wallKill(th); continue; }
-    if (th.inside && !th.missileOut && tryMissile(th)) th.missileOut = true;
   }
   updateMissiles(dt);
   for (const st of stations) {
