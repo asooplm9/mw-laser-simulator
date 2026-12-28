@@ -1,0 +1,38 @@
+name: Build city data from OpenStreetMap
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Apply pending code updates
+        run: |
+          set -e
+          S=.github/scripts
+          if ls $S/geo.part* >/dev/null 2>&1; then cat $S/geo.part* > geo.js; fi
+          if ls $S/sim.patch.* >/dev/null 2>&1; then cat $S/sim.patch.* > /tmp/sim.patch; git apply --whitespace=nowarn /tmp/sim.patch; fi
+          if [ -f $S/index.patch ]; then git apply --whitespace=nowarn $S/index.patch; fi
+      - name: Fetch OSM data for Qasr-e Shirin and build city.json.gz
+        run: python .github/scripts/build_city.py
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add city.json.gz geo.js sim.js index.html
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "Use real OSM city of Qasr-e Shirin, fix satellite alignment and build city.json.gz"
+            git push
+          fi
