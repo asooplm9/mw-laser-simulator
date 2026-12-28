@@ -1,0 +1,33 @@
+name: Apply v42 mountain command centres
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply v42 patch
+        run: |
+          python3 - <<'PY'
+          import base64
+          ops = [
+            ('sim','aW1wb3J0IHsgYWRkTW91bnRhaW5XYWxsIH0gZnJvbSAnLi9tb3VudGFpbndhbGwuanM/dj00MSc7','aW1wb3J0IHsgYWRkTW91bnRhaW5XYWxsIH0gZnJvbSAnLi9tb3VudGFpbndhbGwuanM/dj00Mic7'),
+            ('mw','ICBjb25zdCBzdEhvdXNlID0gbmV3IFRIUkVFLk1lc2hTdGFuZGFyZE1hdGVyaWFsKHsgY29sb3I6IDB4N2E3YTZjLCByb3VnaG5lc3M6IDAuOCwgbWV0YWxuZXNzOiAwLjEgfSk7','ICBjb25zdCBzdEhvdXNlID0gbmV3IFRIUkVFLk1lc2hTdGFuZGFyZE1hdGVyaWFsKHsgY29sb3I6IDB4N2E3YTZjLCByb3VnaG5lc3M6IDAuOCwgbWV0YWxuZXNzOiAwLjEgfSk7CiAgY29uc3Qgc3RIUSA9IG5ldyBUSFJFRS5NZXNoU3RhbmRhcmRNYXRlcmlhbCh7IGNvbG9yOiAweDhmOTE4NCwgcm91Z2huZXNzOiAwLjY1LCBtZXRhbG5lc3M6IDAuMiB9KTs='),
+            ('mw','ICAgIGNvbnN0IGhvdXNlID0gbmV3IFRIUkVFLk1lc2goc3RHZW8uaG91c2UsIHN0SG91c2UpOyBob3VzZS5wb3NpdGlvbi5zZXQoLTEuNSwgMC40NSwgMS4xKTsgaG91c2Uucm90YXRpb24ueSA9IDAuNDsgZ3JwLmFkZChob3VzZSk7CiAgICBzdGF0aW9uQ291bnQrKzs=','ICAgIGNvbnN0IGhvdXNlID0gbmV3IFRIUkVFLk1lc2goc3RHZW8uaG91c2UsIHN0SG91c2UpOyBob3VzZS5wb3NpdGlvbi5zZXQoLTEuNSwgMC40NSwgMS4xKTsgaG91c2Uucm90YXRpb24ueSA9IDAuNDsgZ3JwLmFkZChob3VzZSk7CiAgICAvLyDZhdix2qnYsiDZgdix2YXYp9mG2K/Zh9uMINin24zYs9iq2q/Yp9mHINix2YjbjCDaqdmI2YcKICAgIGNvbnN0IGhxID0gbmV3IFRIUkVFLk1lc2gobmV3IFRIUkVFLkJveEdlb21ldHJ5KDIuOCwgMS42LCAyLjEpLCBzdEhRKTsgaHEucG9zaXRpb24uc2V0KDAsIDAuOCwgLTIuOCk7IGdycC5hZGQoaHEpOwogICAgY29uc3Qgcm9vZiA9IG5ldyBUSFJFRS5NZXNoKG5ldyBUSFJFRS5Cb3hHZW9tZXRyeSgzLjE1LCAwLjE0LCAyLjQ1KSwgc3RNZXRhbCk7IHJvb2YucG9zaXRpb24uc2V0KDAsIDEuNjcsIC0yLjgpOyBncnAuYWRkKHJvb2YpOwogICAgY29uc3QgYW50ID0gbmV3IFRIUkVFLk1lc2gobmV3IFRIUkVFLkN5bGluZGVyR2VvbWV0cnkoMC4wNSwgMC4wNywgMi41LCA1KSwgc3RNZXRhbCk7IGFudC5wb3NpdGlvbi5zZXQoMC45NSwgMi45NSwgLTIuOCk7IGdycC5hZGQoYW50KTsKICAgIGNvbnN0IGFudExhbXAgPSBuZXcgVEhSRUUuTWVzaChzdEdlby5sYW1wLCBzdExhbXApOyBhbnRMYW1wLnBvc2l0aW9uLnNldCgwLjk1LCA0LjI1LCAtMi44KTsgZ3JwLmFkZChhbnRMYW1wKTsKICAgIGNvbnN0IHNhdCA9IG5ldyBUSFJFRS5NZXNoKG5ldyBUSFJFRS5TcGhlcmVHZW9tZXRyeSgwLjU1LCAxMiwgOCwgMCwgTWF0aC5QSSAqIDIsIDAsIE1hdGguUEkgLyAzKSwgc3REaXNoKTsgc2F0LnBvc2l0aW9uLnNldCgtMC44LCAyLjI1LCAtMi44KTsgc2F0LnJvdGF0aW9uLnggPSAtMC44OyBncnAuYWRkKHNhdCk7CiAgICBzdGF0aW9uQ291bnQrKzs='),
+          ]
+          for f, o, n in ops:
+              p = 'sim.js' if f == 'sim' else 'mountainwall.js'
+              o = base64.b64decode(o).decode(); n = base64.b64decode(n).decode()
+              s = open(p).read()
+              assert o in s, o
+              open(p, 'w').write(s.replace(o, n, 1))
+
+          PY
+          sed -i 's/v=41/v=42/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v42.yml
+          git add sim.js index.html mountainwall.js
+          git commit -m "v42: command centre building beside every mountain station"
+          git push
