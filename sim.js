@@ -211,6 +211,11 @@ function updateSky(raw) {
   if (sun.position.y < 6) sun.position.y = 6;
   sun.intensity = 1.95 * THREE.MathUtils.smoothstep(el, 0.0, 0.22);
   sun.color.copy(sunColorLow).lerp(sunColorHigh, THREE.MathUtils.clamp(el / 0.4, 0, 1));
+  const nightF = 1 - THREE.MathUtils.smoothstep(el, -0.12, 0.08);
+  if (nightF > 0.01) {
+    sun.intensity = Math.max(sun.intensity, 0.5 * nightF);
+    sun.color.lerp(tmpCol.setHex(0x9fb2c8), nightF);
+  }
   rim.intensity = 0.12 + 0.28 * dayAmt;
   rim.color.setHex(nightAmt > 0.5 ? 0x8a98ac : 0x9ab6c8);
   hemi.intensity = 0.36 + 0.5 * dayAmt;
