@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=29';
+import { addGeography, addRealCity } from './geo.js?v=30';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -45,21 +45,21 @@ function heightAt(x, z) {
   if (d > 4) out = Math.max(0, Math.sin(x * 0.09 + 1) * Math.cos(z * 0.08) + 0.5 * Math.sin(x * 0.2 + z * 0.1)) * 3.4 * Math.min(1, (d - 4) / 14);
   const drop = Math.max(0, r - 86) * 0.22;
   const base = d < 0 ? 0.4 + hills * 0.5 + rough * 0.22 : 0.2 + out + rough * 0.6 - Math.max(0, d - 9) * 0.55;
-  // رشته‌کوه سرتاسری روی چهار ضلع مربع زمین
+  // رشته‌کوه پیوسته و بلند دقیقاً روی چهار ضلع مربع زمین
   let mount = 0;
   {
     const e = Math.max(Math.abs(x), Math.abs(z));
     const s = 110 - e;
-    if (s > 0.5 && s < 33) {
+    if (s > 0 && s < 31) {
       const along = Math.abs(x) > Math.abs(z) ? z : x;
-      const prof = Math.pow(Math.sin(Math.PI * s / 33), 0.62);
-      const teeth = Math.pow(Math.abs(Math.sin(along * 0.34 + 0.6)), 1.3);
-      const teeth2 = Math.pow(Math.abs(Math.sin(along * 0.71 + 2.1)), 1.7);
-      const teeth3 = Math.pow(Math.abs(Math.sin(along * 1.35 + 0.2)), 2.0);
-      const jag = 0.36 + 0.38 * teeth + 0.2 * teeth2 + 0.06 * teeth3;
-      const along2 = 0.78 + 0.22 * Math.sin(along * 0.15 + 1.1);
-      const spur = 1 + 0.18 * Math.sin(along * 1.1 + s * 0.55) * Math.sin(along * 0.5 + 2.3);
-      mount = 31 * prof * jag * along2 * spur;
+      const prof = s < 5 ? Math.pow(s / 5, 0.78) : Math.pow(Math.max(0, Math.cos(((s - 5) / 26) * Math.PI * 0.5)), 1.15);
+      const t1 = Math.pow(Math.abs(Math.sin(along * 0.16 + 0.6)), 1.2);
+      const t2 = Math.pow(Math.abs(Math.sin(along * 0.37 + 2.1)), 1.5);
+      const t3 = Math.pow(Math.abs(Math.sin(along * 0.81 + 0.2)), 1.9);
+      const jag = 0.42 + 0.34 * t1 + 0.18 * t2 + 0.06 * t3;
+      const along2 = 0.9 + 0.1 * Math.sin(along * 0.11 + 1.1);
+      const spur = 1 + 0.12 * Math.sin(along * 0.9 + s * 0.5) * Math.sin(along * 0.43 + 2.3);
+      mount = prof * (15 + 11 * jag) * along2 * spur;
     }
   }
   return Math.max(-6, ridge + base + mount - drop);
