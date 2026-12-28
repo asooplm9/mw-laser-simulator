@@ -1,0 +1,35 @@
+name: Apply v27 sharper mountains
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply v27 patch to sim.js and bump version
+        run: |
+          python3 - <<'PY'
+          import base64
+          pairs = [
+            ('aW1wb3J0IHsgYWRkR2VvZ3JhcGh5LCBhZGRSZWFsQ2l0eSB9IGZyb20gJy4vZ2VvLmpzP3Y9MjYnOw==','aW1wb3J0IHsgYWRkR2VvZ3JhcGh5LCBhZGRSZWFsQ2l0eSB9IGZyb20gJy4vZ2VvLmpzP3Y9MjcnOw=='),
+            ('ICAgIGNvbnN0IHByb2YgPSBNYXRoLnBvdyhNYXRoLnNpbihNYXRoLlBJICogTWF0aC5taW4oMSwgTWF0aC5tYXgoMCwgdSkpKSwgMC43Mik7CiAgICBjb25zdCB0ZWV0aCA9IE1hdGgucG93KE1hdGguYWJzKE1hdGguc2luKHQgKiA3LjUgKyAwLjYpKSwgMC44NSk7CiAgICBjb25zdCB0ZWV0aDIgPSBNYXRoLnBvdyhNYXRoLmFicyhNYXRoLnNpbih0ICogMTUgKyAyLjEpKSwgMS4xNSk7CiAgICBjb25zdCB0ZWV0aDMgPSBNYXRoLnBvdyhNYXRoLmFicyhNYXRoLnNpbih0ICogMjkgKyAwLjIpKSwgMS40KTsKICAgIGNvbnN0IGphZyA9IDAuNDIgKyAwLjM0ICogdGVldGggKyAwLjIgKiB0ZWV0aDIgKyAwLjEgKiB0ZWV0aDM7','ICAgIGNvbnN0IHByb2YgPSBNYXRoLnBvdyhNYXRoLnNpbihNYXRoLlBJICogTWF0aC5taW4oMSwgTWF0aC5tYXgoMCwgdSkpKSwgMC42Mik7CiAgICBjb25zdCB0ZWV0aCA9IE1hdGgucG93KE1hdGguYWJzKE1hdGguc2luKHQgKiA3LjUgKyAwLjYpKSwgMS4zNSk7CiAgICBjb25zdCB0ZWV0aDIgPSBNYXRoLnBvdyhNYXRoLmFicyhNYXRoLnNpbih0ICogMTUgKyAyLjEpKSwgMS43KTsKICAgIGNvbnN0IHRlZXRoMyA9IE1hdGgucG93KE1hdGguYWJzKE1hdGguc2luKHQgKiAyOSArIDAuMikpLCAyLjApOwogICAgY29uc3QgamFnID0gMC4zNiArIDAuMzggKiB0ZWV0aCArIDAuMiAqIHRlZXRoMiArIDAuMDYgKiB0ZWV0aDM7'),
+            ('ICAgIG1vdW50ID0gMTUuNSAqIHByb2YgKiBqYWcgKiBhbG9uZyAqIHNwdXI7','ICAgIG1vdW50ID0gMjEgKiBwcm9mICogamFnICogYWxvbmcgKiBzcHVyOw=='),
+            ('Y29uc3QgY1JvY2sgPSBuZXcgVEhSRUUuQ29sb3IoMHg1ZTU4NTApLCBjU25vdyA9IG5ldyBUSFJFRS5Db2xvcigweGU0ZTZlMiksIGNHcmFzcyA9IG5ldyBUSFJFRS5Db2xvcigweDU2NjAzZSksIGNEcnkgPSBuZXcgVEhSRUUuQ29sb3IoMHg2YjYzNDkpLCBjT3V0ID0gbmV3IFRIUkVFLkNvbG9yKDB4NmQ1YzQ0KSwgY1NhbmQgPSBuZXcgVEhSRUUuQ29sb3IoMHhiZmE1NzUpLCBjRm9yZXN0ID0gbmV3IFRIUkVFLkNvbG9yKDB4M2Q0ZjM1KTs=','Y29uc3QgY1JvY2sgPSBuZXcgVEhSRUUuQ29sb3IoMHg0YTQ1M2UpLCBjU25vdyA9IG5ldyBUSFJFRS5Db2xvcigweGU0ZTZlMiksIGNHcmFzcyA9IG5ldyBUSFJFRS5Db2xvcigweDU2NjAzZSksIGNEcnkgPSBuZXcgVEhSRUUuQ29sb3IoMHg2YjYzNDkpLCBjT3V0ID0gbmV3IFRIUkVFLkNvbG9yKDB4NmQ1YzQ0KSwgY1NhbmQgPSBuZXcgVEhSRUUuQ29sb3IoMHhiZmE1NzUpLCBjRm9yZXN0ID0gbmV3IFRIUkVFLkNvbG9yKDB4M2Q0ZjM1KTs='),
+            ('ICBpZiAoaCA+IDExLjIpIGMuY29weShjU25vdykubGVycChjUm9jaywgTWF0aC5tYXgoMCwgKDE0LjIgLSBoKSAvIDMpKTsKICBlbHNlIGlmIChoID4gNS4yKSBjLmNvcHkoY1JvY2spLmxlcnAoY1Nub3csIE1hdGgubWF4KDAsIChoIC0gNS4yKSAvIDYpKTs=','ICBpZiAoaCA+IDE0LjUpIGMuY29weShjU25vdykubGVycChjUm9jaywgTWF0aC5tYXgoMCwgKDE4IC0gaCkgLyAzLjUpKTsKICBlbHNlIGlmIChoID4gNikgYy5jb3B5KGNSb2NrKS5sZXJwKGNTbm93LCBNYXRoLm1heCgwLCAoaCAtIDYpIC8gOC41KSk7'),
+          ]
+          s = open('sim.js').read()
+          for o, n in pairs:
+              o = base64.b64decode(o).decode(); n = base64.b64decode(n).decode()
+              assert o in s
+              s = s.replace(o, n, 1)
+          open('sim.js', 'w').write(s)
+
+          PY
+          sed -i 's/v=26/v=27/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v27.yml
+          git add sim.js index.html
+          git commit -m "v27: taller sharper mountain ring with rock and snow tops"
+          git push
