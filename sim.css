@@ -170,3 +170,4 @@ body::after{content:"";position:fixed;inset:0;z-index:6;pointer-events:none;back
   #report canvas{background:#fff!important;border:1px solid #555!important}
   #report button{display:none!important}
 }
+.dashboard.hidden,.dash-backdrop.hidden{display:none!important}
