@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=28';
+import { addGeography, addRealCity } from './geo.js?v=29';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -50,16 +50,16 @@ function heightAt(x, z) {
   {
     const e = Math.max(Math.abs(x), Math.abs(z));
     const s = 110 - e;
-    if (s > 0.5 && s < 26) {
+    if (s > 0.5 && s < 33) {
       const along = Math.abs(x) > Math.abs(z) ? z : x;
-      const prof = Math.pow(Math.sin(Math.PI * s / 26), 0.62);
+      const prof = Math.pow(Math.sin(Math.PI * s / 33), 0.62);
       const teeth = Math.pow(Math.abs(Math.sin(along * 0.34 + 0.6)), 1.3);
       const teeth2 = Math.pow(Math.abs(Math.sin(along * 0.71 + 2.1)), 1.7);
       const teeth3 = Math.pow(Math.abs(Math.sin(along * 1.35 + 0.2)), 2.0);
       const jag = 0.36 + 0.38 * teeth + 0.2 * teeth2 + 0.06 * teeth3;
       const along2 = 0.78 + 0.22 * Math.sin(along * 0.15 + 1.1);
       const spur = 1 + 0.18 * Math.sin(along * 1.1 + s * 0.55) * Math.sin(along * 0.5 + 2.3);
-      mount = 21 * prof * jag * along2 * spur;
+      mount = 31 * prof * jag * along2 * spur;
     }
   }
   return Math.max(-6, ridge + base + mount - drop);
