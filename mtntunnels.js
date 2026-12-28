@@ -51,20 +51,9 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
   for (const [tx, tz] of [[141, 0], [-141, 0], [0, 141], [0, -141]]) pushIn(tx, tz, 3.2, 0.74);
 
   // دهانهٔ بزرگ ریلی برای هر ایستگاه لیزری، در امتداد خط الرأس
-  const railGeo = new THREE.CylinderGeometry(0.075, 0.075, 1, 6);
-  const up = new THREE.Vector3(0, 1, 0);
-  const rail = (a, b) => {
-    const dir = new THREE.Vector3().subVectors(b, a);
-    const L = dir.length();
-    if (L < 0.01) return;
-    const m = new THREE.Mesh(railGeo, mRail);
-    m.position.copy(a).addScaledVector(dir, 0.5);
-    m.quaternion.setFromUnitVectors(up, dir.normalize());
-    m.scale.set(1, L, 1);
-    scene.add(m);
-  };
-  const skidGeo = new THREE.BoxGeometry(3.0, 0.22, 2.8);
+  const skidGeo = new THREE.BoxGeometry(3.0, 22 / 100, 2.8);
   const OFF = 0.78, P_OUT = 5.2, P_IN = 4.2;
+  const railSegs = [];
   let stCount = 0;
   for (const ms of mountainWall.stationObjs) {
     const len = Math.hypot(ms.x, ms.z) || 1;
@@ -81,12 +70,12 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
         const k = i / 4;
         const x = ms.x + tx * P_OUT * k + ox, z = ms.z + tz * P_OUT * k + oz;
         const p = new THREE.Vector3(x, heightAt(x, z) + 0.14, z);
-        if (prev) rail(prev, p);
+        if (prev) railSegs.push([prev, p]);
         prev = p;
       }
       const a = new THREE.Vector3(px + ox, py + 0.14, pz + oz);
       const b = new THREE.Vector3(px + tx * P_IN + ox, py + 0.14, pz + tz * P_IN + oz);
-      rail(a, b);
+      railSegs.push([a, b]);
     }
     // صفحهٔ ریلی زیر ایستگاه
     const skid = new THREE.Mesh(skidGeo, mSkid);
@@ -94,6 +83,22 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
     ms.group.add(skid);
     stCount++;
   }
+  // ریل‌ها به صورت نمونه‌سازی‌شده (یک بار ترسیم برای همه)
+  const railGeo = new THREE.CylinderGeometry(0.075, 0.075, 1, 6);
+  const railIm = new THREE.InstancedMesh(railGeo, mRail, railSegs.length);
+  const dummy = new THREE.Object3D();
+  const up = new THREE.Vector3(0, 1, 0);
+  railSegs.forEach(([a, b], i) => {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const L = dir.length() || 0.001;
+    dummy.position.copy(a).addScaledVector(dir, 0.5);
+    dummy.quaternion.setFromUnitVectors(up, dir.normalize());
+    dummy.scale.set(1, Math.max(L, 0.01), 1);
+    dummy.updateMatrix();
+    railIm.setMatrixAt(i, dummy.matrix);
+  });
+  railIm.instanceMatrix.needsUpdate = true;
+  scene.add(railIm);
 
   const N = portals.length;
   const frame = new THREE.Object3D();
