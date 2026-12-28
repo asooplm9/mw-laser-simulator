@@ -1,0 +1,31 @@
+name: Apply v72
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch
+        run: |
+          sed -i "s|document.querySelector('.top-actions')|document.getElementById('dashTools')|g" geo.js specsui.js
+          python3 - <<'PY'
+          s = open('sim.js', encoding='utf-8').read()
+          a = "  rctx.setTransform(k, 0, 0, k, 0, 0);"
+          b = "  rctx.setTransform(k, 0, 0, k, 0, 0);\n  rctx.direction = 'ltr';"
+          assert a in s
+          s = s.replace(a, b, 1)
+          c = "rctx.fillText(fa(km) + ' km', cx, cy - rr - 3);"
+          d = "rctx.fillText(km + ' km', cx, cy - rr - 3);"
+          assert c in s
+          s = s.replace(c, d, 1)
+          open('sim.js', 'w', encoding='utf-8').write(s)
+          PY
+          sed -i 's/v=71/v=72/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v72.yml
+          git add geo.js specsui.js sim.js index.html
+          git commit -m "v72: move sound and specs buttons into dashboard, radar label direction"
+          git push
