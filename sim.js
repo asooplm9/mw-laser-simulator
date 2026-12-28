@@ -4,10 +4,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=45';
-import { addNeighbors } from './neighbors.js?v=45';
-import { addMountainWall } from './mountainwall.js?v=45';
-import { addCommandCenters } from './commandcenters.js?v=45';
+import { addGeography, addRealCity } from './geo.js?v=46';
+import { addNeighbors } from './neighbors.js?v=46';
+import { addMountainWall } from './mountainwall.js?v=46';
+import { addCommandCenters } from './commandcenters.js?v=46';
+import { addPowerPlants } from './powerplants.js?v=46';
 
 const ATTACKS_PAUSED = true; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -608,6 +609,7 @@ const landmarks = [
 addGeography(THREE, scene, heightAt, borderR, landmarks);
 window.__neighborInfo = addNeighbors(THREE, scene, heightAt, landmarks);
 window.__commandCenters = addCommandCenters(THREE, scene, heightAt, landmarks);
+window.__powerPlants = addPowerPlants(THREE, scene, heightAt, landmarks);
 const mountainWall = addMountainWall(THREE, scene, heightAt);
 // شهر واقعی قصر شیرین از دادهٔ OpenStreetMap
 addRealCity(THREE, scene, heightAt, { kmPerUnit: KM_PER_UNIT }).then(res => { window.__cityInfo = res; });
