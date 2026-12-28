@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=31';
+import { addGeography, addRealCity } from './geo.js?v=32';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -36,6 +36,34 @@ function borderR(t) {
   return 40 + 5 * Math.sin(3 * t + 0.4) + 2.5 * Math.sin(5 * t + 1.2) + 1.5 * Math.cos(7 * t);
 }
 function heightAt(x, z) {
+  const E = 150; // نیم‌ضلع مربع مرزی ایران؛ بیرونش کشورهای همسایه
+  const e = Math.max(Math.abs(x), Math.abs(z));
+  const s = E - e;
+  const a = Math.abs(x) > Math.abs(z) ? z : x;
+  const north = Math.abs(z) >= Math.abs(x) && z < 0;
+  const west = Math.abs(x) > Math.abs(z) && x < 0;
+  const east = Math.abs(x) > Math.abs(z) && x > 0;
+
+  // زمین کشور همسایه پشت کوه‌ها
+  if (s < 0) {
+    const outD = -s;
+    let h = 0;
+    if (outD < 8) {
+      const slope = 0.75 * (1 - outD / 8);
+      const t1 = Math.pow(Math.abs(Math.sin(a * 0.16 + 0.6)), 1.2);
+      const jag = 0.42 + 0.34 * t1;
+      h = slope * (15 + 11 * jag) * 0.95 - 0.4;
+    }
+    let plain = 1.1 + 1.3 * Math.sin(x * 0.055 + 0.4) * Math.cos(z * 0.048 + 1.3) + 0.7 * Math.sin(x * 0.12 + z * 0.09 + 2.0) + 0.3 * Math.sin(x * 0.27 - z * 0.19 + 0.7);
+    if (north) plain += 1.8 + 0.06 * outD + 1.2 * Math.sin(x * 0.09 + 0.3) * Math.cos(z * 0.07);
+    else if (east) plain += 1.3 + 0.04 * outD + 1.0 * Math.sin(z * 0.08 + 1.0) * Math.cos(x * 0.06);
+    else if (west) plain += 0.5 + 0.6 * Math.sin(z * 0.07 + 2.0) - 1.6 * Math.exp(-Math.pow((z - 22 * Math.sin(x * 0.028 + 0.5)) / 6, 2));
+    else plain += 0.4 + 0.5 * Math.sin(x * 0.06 + 0.8);
+    const blend = Math.min(1, outD / 8);
+    plain *= blend * blend * (3 - 2 * blend);
+    return h + plain;
+  }
+
   const r = Math.hypot(x, z), t = Math.atan2(z, x);
   const br = borderR(t), d = r - br;
   const hills = 1.1 * Math.sin(x * 0.11) * Math.cos(z * 0.09) + 0.7 * Math.sin(x * 0.23 + z * 0.17) + 0.35 * Math.sin(x * 0.5) * Math.sin(z * 0.43);
@@ -43,24 +71,19 @@ function heightAt(x, z) {
   const ridge = 6.5 * Math.exp(-(d * d) / (2 * 3.4 * 3.4));
   let out = 0;
   if (d > 4) out = Math.max(0, Math.sin(x * 0.09 + 1) * Math.cos(z * 0.08) + 0.5 * Math.sin(x * 0.2 + z * 0.1)) * 3.4 * Math.min(1, (d - 4) / 14);
-  const drop = Math.max(0, r - 86) * 0.22;
-  const base = d < 0 ? 0.4 + hills * 0.5 + rough * 0.22 : 0.2 + out + rough * 0.6 - Math.max(0, d - 9) * 0.55;
-  // رشته‌کوه پیوسته و بلند دقیقاً روی چهار ضلع مربع زمین
+  const drop = Math.max(0, r - 86) * 0.04;
+  const base = d < 0 ? 0.4 + hills * 0.5 + rough * 0.22 : 0.2 + out + rough * 0.6 - Math.max(0, d - 14) * 0.035;
+  // رشته‌کوه پیوسته و بلند روی چهار ضلع مربع مرزی
   let mount = 0;
-  {
-    const e = Math.max(Math.abs(x), Math.abs(z));
-    const s = 110 - e;
-    if (s >= 0 && s < 31) {
-      const along = Math.abs(x) > Math.abs(z) ? z : x;
-      const prof = s < 2 ? 0.75 + 0.25 * (s / 2) : Math.pow(Math.max(0, Math.cos(((s - 2) / 29) * Math.PI * 0.5)), 1.15);
-      const t1 = Math.pow(Math.abs(Math.sin(along * 0.16 + 0.6)), 1.2);
-      const t2 = Math.pow(Math.abs(Math.sin(along * 0.37 + 2.1)), 1.5);
-      const t3 = Math.pow(Math.abs(Math.sin(along * 0.81 + 0.2)), 1.9);
-      const jag = 0.42 + 0.34 * t1 + 0.18 * t2 + 0.06 * t3;
-      const along2 = 0.9 + 0.1 * Math.sin(along * 0.11 + 1.1);
-      const spur = 1 + 0.12 * Math.sin(along * 0.9 + s * 0.5) * Math.sin(along * 0.43 + 2.3);
-      mount = prof * (15 + 11 * jag) * along2 * spur;
-    }
+  if (s < 31) {
+    const prof = s < 2 ? 0.75 + 0.25 * (s / 2) : Math.pow(Math.max(0, Math.cos(((s - 2) / 29) * Math.PI * 0.5)), 1.15);
+    const t1 = Math.pow(Math.abs(Math.sin(a * 0.16 + 0.6)), 1.2);
+    const t2 = Math.pow(Math.abs(Math.sin(a * 0.37 + 2.1)), 1.5);
+    const t3 = Math.pow(Math.abs(Math.sin(a * 0.81 + 0.2)), 1.9);
+    const jag = 0.42 + 0.34 * t1 + 0.18 * t2 + 0.06 * t3;
+    const along2 = 0.9 + 0.1 * Math.sin(a * 0.11 + 1.1);
+    const spur = 1 + 0.12 * Math.sin(a * 0.9 + s * 0.5) * Math.sin(a * 0.43 + 2.3);
+    mount = prof * (15 + 11 * jag) * along2 * spur;
   }
   const ground = Math.max(-6, ridge + base + mount - drop);
   return mount > 0 ? Math.max(ground, mount * 0.95 - 0.4) : ground;
@@ -90,7 +113,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.07;
 controls.maxPolarAngle = 1.46;
 controls.minDistance = 16;
-controls.maxDistance = 200;
+controls.maxDistance = 300;
 controls.autoRotateSpeed = 0.22;
 
 let composer = null, bloomPass = null;
@@ -266,12 +289,12 @@ function updateSky(raw) {
   stars.rotation.y += raw * 0.005;
 }
 
-const SIZE = 220, SEG = 180;
+const SIZE = 380, SEG = 240;
 const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
 geo.rotateX(-Math.PI / 2);
 const pos = geo.attributes.position;
 const colors = new Float32Array(pos.count * 3);
-const cRock = new THREE.Color(0x4a453e), cSnow = new THREE.Color(0xe4e6e2), cGrass = new THREE.Color(0x56603e), cDry = new THREE.Color(0x6b6349), cOut = new THREE.Color(0x6d5c44), cSand = new THREE.Color(0xbfa575), cForest = new THREE.Color(0x3d4f35);
+const cRock = new THREE.Color(0x4a453e), cSnow = new THREE.Color(0xe4e6e2), cGrass = new THREE.Color(0x56603e), cDry = new THREE.Color(0x6b6349), cOut = new THREE.Color(0x6d5c44), cSand = new THREE.Color(0xbfa575), cForest = new THREE.Color(0x3d4f35), cField = new THREE.Color(0x6e7b4a);
 for (let i = 0; i < pos.count; i++) {
   const x = pos.getX(i), z = pos.getZ(i);
   const h = heightAt(x, z);
@@ -279,7 +302,20 @@ for (let i = 0; i < pos.count; i++) {
   const r = Math.hypot(x, z), d = r - borderR(Math.atan2(z, x));
   const c = new THREE.Color();
   const ang = Math.atan2(z, x);
-  if (h > 14.5) c.copy(cSnow).lerp(cRock, Math.max(0, (18 - h) / 3.5));
+  const eSq = Math.max(Math.abs(x), Math.abs(z)), sSq = 150 - eSq;
+  const northSq = Math.abs(z) >= Math.abs(x) && z < 0;
+  const westSq = Math.abs(x) > Math.abs(z) && x < 0;
+  const eastSq = Math.abs(x) > Math.abs(z) && x > 0;
+  if (sSq < 0) {
+    const n1 = 0.5 + 0.5 * Math.sin(x * 0.06 + 0.9) * Math.cos(z * 0.07 + 0.3);
+    const n2 = 0.5 + 0.5 * Math.sin(x * 0.19 + z * 0.13 + 2.0);
+    if (northSq) c.copy(cGrass).lerp(cForest, Math.min(1, n1 * 0.85 + n2 * 0.25));
+    else if (eastSq) c.copy(cDry).lerp(cGrass, Math.min(1, n1 * 0.45 + 0.1));
+    else if (westSq) { c.copy(cSand).lerp(cDry, n1 * 0.5); if (n2 > 0.6) c.lerp(cField, 0.5); }
+    else { c.copy(cSand).lerp(cDry, n1 * 0.4); if (n2 > 0.68) c.lerp(cField, 0.35); }
+    if (sSq > -9) c.lerp(cRock, (1 + sSq / 9) * 0.5);
+  }
+  else if (h > 14.5) c.copy(cSnow).lerp(cRock, Math.max(0, (18 - h) / 3.5));
   else if (h > 6) c.copy(cRock).lerp(cSnow, Math.max(0, (h - 6) / 8.5));
   else if (h > 3.4) c.copy(cRock).lerp(cDry, 0.4);
   else if (d < -8) {
