@@ -83,14 +83,24 @@ export function addMountainWall(THREE, scene, heightAt) {
     const aux2 = new THREE.Mesh(stGeo.aux, stMetal); aux2.position.set(0.7, 0.95, -0.8); aux2.rotation.z = -0.45; aux2.rotation.x = -0.4; grp.add(aux2);
     const lamp = new THREE.Mesh(stGeo.lamp, stLamp); lamp.position.y = 4.35; grp.add(lamp);
     const house = new THREE.Mesh(stGeo.house, stHouse); house.position.set(-1.5, 0.45, 1.1); house.rotation.y = 0.4; grp.add(house);
-    // مرکز فرماندهی ایستگاه روی کوه
-    const hq = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.6, 2.1), stHQ); hq.position.set(0, 0.8, -2.8); grp.add(hq);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.14, 2.45), stMetal); roof.position.set(0, 1.67, -2.8); grp.add(roof);
-    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.5, 5), stMetal); ant.position.set(0.95, 2.95, -2.8); grp.add(ant);
-    const antLamp = new THREE.Mesh(stGeo.lamp, stLamp); antLamp.position.set(0.95, 4.25, -2.8); grp.add(antLamp);
-    const sat = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8, 0, Math.PI * 2, 0, Math.PI / 3), stDish); sat.position.set(-0.8, 2.25, -2.8); sat.rotation.x = -0.8; grp.add(sat);
     stationCount++;
   }
+
+  // مرکز فرماندهی هر ایستگاه: روی دامنهٔ کوه، پایین‌تر از تیغهٔ قله
+  function buildHQ(x, z, g, rotY) {
+    const grp = new THREE.Group();
+    grp.position.set(x, g, z);
+    grp.rotation.y = rotY;
+    scene.add(grp);
+    const hq = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.2, 2.9), stHQ); hq.position.y = 1.1; grp.add(hq);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.18, 3.3), stMetal); roof.position.y = 2.29; grp.add(roof);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 3.2, 5), stMetal); ant.position.set(1.3, 3.95, -0.4); grp.add(ant);
+    const antLamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), stLamp); antLamp.position.set(1.3, 5.55, -0.4); grp.add(antLamp);
+    const sat = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 8, 0, Math.PI * 2, 0, Math.PI / 3), stDish); sat.position.set(-1.1, 3.0, -1.1); sat.rotation.x = -0.8; sat.rotation.y = 0.4; grp.add(sat);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.3, 0.1), stMetal); door.position.set(-0.4, 0.65, 1.46); grp.add(door);
+    hqCount++;
+  }
+  let hqCount = 0;
 
   for (let c = 0; c < 4; c++) {
     const a = corners[c], b = corners[(c + 1) % 4];
@@ -110,8 +120,14 @@ export function addMountainWall(THREE, scene, heightAt) {
       scene.add(link);
       emitters.push({ tipMat, linkMat, phase: Math.random() * 6.28 });
       if (k % 2 === 0) buildStation(x, z, g, Math.atan2(x, z));
+      if (k % 2 === 0) {
+        const len = Math.hypot(x, z) || 1;
+        const inD = 12 + ((k + c) % 3) * 2;
+        const hx = x - (x / len) * inD, hz = z - (z / len) * inD;
+        buildHQ(hx, hz, heightAt(hx, hz), Math.atan2(x, z));
+      }
     }
   }
 
-  return { lines, mesh, emitters, stations: stationCount };
+  return { lines, mesh, emitters, stations: stationCount, hq: hqCount };
 }
