@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography } from './geo.js?v=16';
+import { addGeography } from './geo.js?v=17';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -22,7 +22,7 @@ const fa = n => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).for
 const fa1 = n => new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(n);
 const fa2 = n => new Intl.NumberFormat('fa-IR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 const KM_PER_UNIT = 1.04;
-const CENTER_LAT = 32.4, CENTER_LON = 53.0;
+const CENTER_LAT = 34.30, CENTER_LON = 46.40;
 const logs = [];
 function logLine(text, kind) {
   logs.unshift({ text, kind: kind || '' });
@@ -299,7 +299,7 @@ function makeGroundTex() {
 }
 const groundTex = makeGroundTex();
 function loadSatellite(tex) {
-  const z = 6, lat = 32.4, lon = 53.0, n = 3, tile = 384;
+  const z = 9, lat = CENTER_LAT, lon = CENTER_LON, n = 4, tile = 384;
   const xn = Math.pow(2, z);
   const tx = Math.floor((lon + 180) / 360 * xn);
   const ty = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * xn);
@@ -309,7 +309,7 @@ function loadSatellite(tex) {
   for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) {
     const img = new Image(); img.crossOrigin = 'anonymous';
     img.onload = () => {
-      g.filter = 'brightness(1.42) saturate(0.72) contrast(0.92)';
+      g.filter = 'brightness(1.36) saturate(0.85) contrast(0.95)';
       g.drawImage(img, dx * tile, dy * tile, tile, tile);
       g.filter = 'none';
       if (--left === 0 && ok) { tex.image = c; tex.repeat.set(1, 1); tex.needsUpdate = true; }
