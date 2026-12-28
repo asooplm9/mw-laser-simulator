@@ -1,4 +1,4 @@
-// نیروگاه‌های پیشرفته در هر چهار طرف، داخل دیوار وسط
+// نیروگاه‌های پیشرفته روی زمین در چهار طرف کوه‌ها
 export function addPowerPlants(THREE, scene, heightAt, landmarks) {
   const conc = new THREE.MeshStandardMaterial({ color: 0x9a9e94, roughness: 0.6, metalness: 0.2 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x5c6158, roughness: 0.7, metalness: 0.3 });
@@ -8,14 +8,17 @@ export function addPowerPlants(THREE, scene, heightAt, landmarks) {
   const glow2 = new THREE.MeshBasicMaterial({ color: 0x8fe8ff });
   const lamp = new THREE.MeshBasicMaterial({ color: 0xffd27a });
 
-  const sideName = { 0: 'شرق', 90: 'جنوب', 180: 'غرب', 270: 'شمال' };
+  const spots = [
+    { x: 96, z: -52, side: 'شرق', label: false }, { x: 96, z: 0, side: 'شرق', label: true }, { x: 96, z: 52, side: 'شرق', label: false },
+    { x: -96, z: -52, side: 'غرب', label: false }, { x: -96, z: 0, side: 'غرب', label: true }, { x: -96, z: 52, side: 'غرب', label: false },
+    { x: -52, z: 96, side: 'جنوب', label: false }, { x: 0, z: 96, side: 'جنوب', label: true }, { x: 52, z: 96, side: 'جنوب', label: false },
+    { x: -52, z: -96, side: 'شمال', label: false }, { x: 0, z: -96, side: 'شمال', label: true }, { x: 52, z: -96, side: 'شمال', label: false },
+  ];
   let count = 0;
 
-  for (let i = 0; i < 12; i++) {
-    const deg = i * 30;
-    const a = deg * Math.PI / 180;
-    const r = 16;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  for (const sp of spots) {
+    const x = sp.x, z = sp.z;
+    const a = Math.atan2(z, x);
     const y = heightAt(x, z);
     const g = new THREE.Group();
     g.position.set(x, y, z);
@@ -50,7 +53,7 @@ export function addPowerPlants(THREE, scene, heightAt, landmarks) {
     const wire = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.04, 0.04), dark); wire.position.set(0.05, 2.55, -0.2); g.add(wire);
 
     count++;
-    if (sideName[deg]) landmarks.push({ pos: new THREE.Vector3(x, y + 8.5, z), text: 'نیروگاه پیشرفته · ' + sideName[deg], color: '#8fe8ff' });
+    if (sp.label) landmarks.push({ pos: new THREE.Vector3(x, y + 8.5, z), text: 'نیروگاه پیشرفته · ' + sp.side, color: '#8fe8ff' });
   }
 
   return { count };
