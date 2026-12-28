@@ -1,6 +1,6 @@
-// دیوار دفاعی نوری دوم: پیوسته و دقیقاً روی خط کوه‌های مرزی (مربع ۳۰۰ واحدی) بدون تغییر در کوه‌ها
+// دیوار دفاعی نوری دوم: پیوسته و دقیقاً روی تیغهٔ کوه‌های مرزی بدون تغییر در کوه‌ها
 export function addMountainWall(THREE, scene, heightAt) {
-  const E = 150, H = 5.6;
+  const E = 148, H = 6.4;
   const N = 96, ROWS = 4;
   const corners = [[-E, -E], [E, -E], [E, E], [-E, E]];
   const pts = [];
@@ -45,7 +45,7 @@ export function addMountainWall(THREE, scene, heightAt) {
   const mesh = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0x9fd2ec, transparent: true, opacity: 0.07, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
   scene.add(mesh);
 
-  // پایه‌ها و فرستنده‌های لیزری روی خط کوه
+  // پایه‌ها و فرستنده‌های لیزری روی تیغهٔ کوه
   const emitters = [];
   const pylonGeo = new THREE.CylinderGeometry(0.09, 0.14, 1.1, 6);
   const tipGeo = new THREE.SphereGeometry(0.17, 8, 6);
