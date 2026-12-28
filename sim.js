@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=58';
-import { addNeighbors } from './neighbors.js?v=58';
-import { addMountainWall } from './mountainwall.js?v=58';
-import { addCables } from './cables.js?v=58';
-import { addTunnels } from './tunnels.js?v=58';
-import { addTransmission } from './transmission.js?v=58';
-import { addDefenseExtra } from './defense_extra.js?v=58';
-import { addDrone } from './drone.js?v=58';
-import { addAnalysis } from './analysis.js?v=58';
-import { attachSpecsUI } from './specsui.js?v=58';
-import { addCommandCenters } from './commandcenters.js?v=58';
-import { addPowerPlants } from './powerplants.js?v=58';
+import { addGeography, addRealCity } from './geo.js?v=59';
+import { addNeighbors } from './neighbors.js?v=59';
+import { addMountainWall } from './mountainwall.js?v=59';
+import { addCables } from './cables.js?v=59';
+import { addTunnels } from './tunnels.js?v=59';
+import { addTransmission } from './transmission.js?v=59';
+import { addDefenseExtra } from './defense_extra.js?v=59';
+import { addDrone } from './drone.js?v=59';
+import { addAnalysis } from './analysis.js?v=59';
+import { attachSpecsUI } from './specsui.js?v=59';
+import { addCommandCenters } from './commandcenters.js?v=59';
+import { addPowerPlants } from './powerplants.js?v=59';
 
-const ATTACKS_PAUSED = true; // فعلاً هیچ حمله‌ای انجام نمی‌شود
+const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
 const WEATHER = {
