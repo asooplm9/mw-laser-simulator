@@ -4,18 +4,19 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=62';
-import { addNeighbors } from './neighbors.js?v=62';
-import { addMountainWall } from './mountainwall.js?v=62';
-import { addCables } from './cables.js?v=62';
-import { addTunnels } from './tunnels.js?v=62';
-import { addTransmission } from './transmission.js?v=62';
-import { addDefenseExtra } from './defense_extra.js?v=62';
-import { addDrone } from './drone.js?v=62';
-import { addAnalysis } from './analysis.js?v=62';
-import { attachSpecsUI } from './specsui.js?v=62';
-import { addCommandCenters } from './commandcenters.js?v=62';
-import { addPowerPlants } from './powerplants.js?v=62';
+import { addGeography, addRealCity } from './geo.js?v=63';
+import { addNeighbors } from './neighbors.js?v=63';
+import { addMountainWall } from './mountainwall.js?v=63';
+import { addCables } from './cables.js?v=63';
+import { addTunnels } from './tunnels.js?v=63';
+import { addMountainTunnels } from './mtntunnels.js?v=63';
+import { addTransmission } from './transmission.js?v=63';
+import { addDefenseExtra } from './defense_extra.js?v=63';
+import { addDrone } from './drone.js?v=63';
+import { addAnalysis } from './analysis.js?v=63';
+import { attachSpecsUI } from './specsui.js?v=63';
+import { addCommandCenters } from './commandcenters.js?v=63';
+import { addPowerPlants } from './powerplants.js?v=63';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -632,6 +633,7 @@ function mtnSide(x, z) { return Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : (z
     stations.push(ms);
   }
 }
+window.__mountainTunnels = addMountainTunnels(THREE, scene, heightAt, mountainWall);
 window.__cables = addCables(THREE, scene, new THREE.Vector3(2.4, c2pos.y + 10.7, -1.4), mountainWall.stationPts);
 window.__tunnels = addTunnels(THREE, scene, heightAt, landmarks);
 window.__transmission = addTransmission(THREE, scene, heightAt, landmarks);
