@@ -1,0 +1,28 @@
+name: apply-iranfix
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-iranfix.yml'
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'trigger iran fix')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fix
+        run: |
+          python3 - <<'EOF'
+          p='iran.html'
+          s=open(p,encoding='utf-8').read()
+          old="const map=L.map('map',{center:[32.6,53.8],zoom:5,minZoom:4,maxZoom:18,zoomControl:false}).addTo(map);"
+          new="const map=L.map('map',{center:[32.6,53.8],zoom:5,minZoom:4,maxZoom:18,zoomControl:false});"
+          assert old in s
+          s=s.replace(old,new,1)
+          open(p,'w',encoding='utf-8').write(s)
+          EOF
+          git add iran.html
+          git rm -q .github/workflows/apply-iranfix.yml
+          git -c user.email=buffy@freebuff.com -c user.name=Buffy commit -m "Fix map initialization on national map page"
+          git push
