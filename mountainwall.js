@@ -69,6 +69,7 @@ export function addMountainWall(THREE, scene, heightAt) {
   const stHouse = new THREE.MeshStandardMaterial({ color: 0x7a7a6c, roughness: 0.8, metalness: 0.1 });
   const stHQ = new THREE.MeshStandardMaterial({ color: 0x8f9184, roughness: 0.65, metalness: 0.2 });
   const stLamp = new THREE.MeshBasicMaterial({ color: 0x57e39b });
+  const stationPts = [];
   let stationCount = 0;
   function buildStation(x, z, g, rotY) {
     const grp = new THREE.Group();
@@ -83,6 +84,7 @@ export function addMountainWall(THREE, scene, heightAt) {
     const aux2 = new THREE.Mesh(stGeo.aux, stMetal); aux2.position.set(0.7, 0.95, -0.8); aux2.rotation.z = -0.45; aux2.rotation.x = -0.4; grp.add(aux2);
     const lamp = new THREE.Mesh(stGeo.lamp, stLamp); lamp.position.y = 4.35; grp.add(lamp);
     const house = new THREE.Mesh(stGeo.house, stHouse); house.position.set(-1.5, 0.45, 1.1); house.rotation.y = 0.4; grp.add(house);
+    stationPts.push(new THREE.Vector3(x, g + 4.4, z));
     stationCount++;
   }
 
@@ -129,5 +131,5 @@ export function addMountainWall(THREE, scene, heightAt) {
     }
   }
 
-  return { lines, mesh, emitters, stations: stationCount, hq: hqCount };
+  return { lines, mesh, emitters, stations: stationCount, hq: hqCount, stationPts };
 }
