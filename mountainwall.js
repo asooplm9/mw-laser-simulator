@@ -1,6 +1,6 @@
 // دیوار دفاعی نوری دوم: پیوسته و دقیقاً روی تیغهٔ کوه‌های مرزی بدون تغییر در کوه‌ها
 export function addMountainWall(THREE, scene, heightAt) {
-  const E = 148, H = 6.4;
+  const E = 148, H = 15;
   const N = 96, ROWS = 4;
   const corners = [[-E, -E], [E, -E], [E, E], [-E, E]];
   const pts = [];
