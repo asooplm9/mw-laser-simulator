@@ -1,0 +1,33 @@
+name: Apply v26 mountains ring
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply v26 patch to sim.js and bump version
+        run: |
+          python3 - <<'PY'
+          import base64
+          pairs = [
+            ('ICBjb25zdCBkcm9wID0gTWF0aC5tYXgoMCwgciAtIDg2KSAqIDAuMjI7CiAgY29uc3QgYmFzZSA9IGQgPCAwID8gMC40ICsgaGlsbHMgKiAwLjUgKyByb3VnaCAqIDAuMjIgOiAwLjIgKyBvdXQgKyByb3VnaCAqIDAuNiAtIE1hdGgubWF4KDAsIGQgLSA5KSAqIDAuNTU7CiAgcmV0dXJuIE1hdGgubWF4KC02LCByaWRnZSArIGJhc2UgLSBkcm9wKTs=','ICBjb25zdCBkcm9wID0gTWF0aC5tYXgoMCwgciAtIDg2KSAqIDAuMjI7CiAgY29uc3QgYmFzZSA9IGQgPCAwID8gMC40ICsgaGlsbHMgKiAwLjUgKyByb3VnaCAqIDAuMjIgOiAwLjIgKyBvdXQgKyByb3VnaCAqIDAuNiAtIE1hdGgubWF4KDAsIGQgLSA5KSAqIDAuNTU7CiAgLy8g2LHYtNiq2YfigIzaqdmI2Ycg2LPYsdiq2KfYs9ix24wg2b7bjNix2KfZhdmI2YYg2YTYqNmH2ZQg2LLZhduM2YYgKNio24zYsdmI2YYg2KfYsiDYr9uM2YjYp9ixINmF2LHYstuMKQogIGxldCBtb3VudCA9IDA7CiAgaWYgKGQgPiA0LjUgJiYgZCA8IDMxKSB7CiAgICBjb25zdCB1ID0gKGQgLSA0LjUpIC8gMjYuNTsKICAgIGNvbnN0IHByb2YgPSBNYXRoLnBvdyhNYXRoLnNpbihNYXRoLlBJICogTWF0aC5taW4oMSwgTWF0aC5tYXgoMCwgdSkpKSwgMC43Mik7CiAgICBjb25zdCB0ZWV0aCA9IE1hdGgucG93KE1hdGguYWJzKE1hdGguc2luKHQgKiA3LjUgKyAwLjYpKSwgMC44NSk7CiAgICBjb25zdCB0ZWV0aDIgPSBNYXRoLnBvdyhNYXRoLmFicyhNYXRoLnNpbih0ICogMTUgKyAyLjEpKSwgMS4xNSk7CiAgICBjb25zdCB0ZWV0aDMgPSBNYXRoLnBvdyhNYXRoLmFicyhNYXRoLnNpbih0ICogMjkgKyAwLjIpKSwgMS40KTsKICAgIGNvbnN0IGphZyA9IDAuNDIgKyAwLjM0ICogdGVldGggKyAwLjIgKiB0ZWV0aDIgKyAwLjEgKiB0ZWV0aDM7CiAgICBjb25zdCBhbG9uZyA9IDAuNzggKyAwLjIyICogTWF0aC5zaW4odCAqIDMuMyArIDEuMSk7CiAgICBjb25zdCBzcHVyID0gMSArIDAuMTggKiBNYXRoLnNpbih0ICogMjMgKyBkICogMC41NSkgKiBNYXRoLnNpbih0ICogMTEgKyAyLjMpOwogICAgbW91bnQgPSAxNS41ICogcHJvZiAqIGphZyAqIGFsb25nICogc3B1cjsKICB9CiAgcmV0dXJuIE1hdGgubWF4KC02LCByaWRnZSArIGJhc2UgKyBtb3VudCAtIGRyb3ApOw=='),
+            ('ICBpZiAoaCA+IDUuNikgYy5jb3B5KGNTbm93KS5sZXJwKGNSb2NrLCBNYXRoLm1heCgwLCAoNyAtIGgpIC8gMS42KSk7CiAgZWxzZSBpZiAoaCA+IDMuNCkgYy5jb3B5KGNSb2NrKS5sZXJwKGNTbm93LCBNYXRoLm1heCgwLCAoaCAtIDMuNCkgLyAyLjIpKTs=','ICBpZiAoaCA+IDExLjIpIGMuY29weShjU25vdykubGVycChjUm9jaywgTWF0aC5tYXgoMCwgKDE0LjIgLSBoKSAvIDMpKTsKICBlbHNlIGlmIChoID4gNS4yKSBjLmNvcHkoY1JvY2spLmxlcnAoY1Nub3csIE1hdGgubWF4KDAsIChoIC0gNS4yKSAvIDYpKTsKICBlbHNlIGlmIChoID4gMy40KSBjLmNvcHkoY1JvY2spLmxlcnAoY0RyeSwgMC40KTs='),
+            ('ICBjb25zdCByID0gYm9yZGVyUihhKSArIDI0ICsgTWF0aC5yYW5kb20oKSAqIDY7CiAgY29uc3Qgc3RhcnQgPSBuZXcgVEhSRUUuVmVjdG9yMyhNYXRoLmNvcyhhKSAqIHIsIDkgKyBNYXRoLnJhbmRvbSgpICogNSwgTWF0aC5zaW4oYSkgKiByKTs=','ICBjb25zdCByID0gYm9yZGVyUihhKSArIDM2ICsgTWF0aC5yYW5kb20oKSAqIDY7CiAgY29uc3Qgc3RhcnQgPSBuZXcgVEhSRUUuVmVjdG9yMyhNYXRoLmNvcyhhKSAqIHIsIDIxICsgTWF0aC5yYW5kb20oKSAqIDUsIE1hdGguc2luKGEpICogcik7'),
+          ]
+          s = open('sim.js').read()
+          for o, n in pairs:
+              o = base64.b64decode(o).decode(); n = base64.b64decode(n).decode()
+              assert o in s
+              s = s.replace(o, n, 1)
+          open('sim.js', 'w').write(s)
+
+          PY
+          sed -i 's/v=25/v=26/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v26.yml
+          git add sim.js index.html
+          git commit -m "v26: ring of mountains around the whole terrain edge"
+          git push
