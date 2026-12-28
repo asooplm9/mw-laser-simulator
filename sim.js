@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography } from './geo.js?v=14';
+import { addGeography } from './geo.js?v=15';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -105,7 +105,7 @@ const cloudsGroup = new THREE.Group();
     sp.scale.set(sc, sc * 0.5, 1);
     cloudsGroup.add(sp);
   }
-  scene.add(cloudsGroup);
+  cloudsGroup.visible = false;
 }
 
 const hemi = new THREE.HemisphereLight(0xc2d4e0, 0x1c1e1c, 0.8);
@@ -572,9 +572,8 @@ scene.add(techGroup);
     const g = new THREE.BufferGeometry().setFromPoints(pts);
     techGroup.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op })));
   };
-  for (const st of stations) mkRing(st.x, st.z, ENGAGE_RANGE, 0xc7a45e, 0.55);
-  for (const st of stations) mkRing(st.x, st.z, 26, 0x8fb6c4, 0.28);
-  for (const ms of missileSites) mkRing(ms.x, ms.z, 30, 0xa8906a, 0.4);
+  for (const st of stations) mkRing(st.x, st.z, ENGAGE_RANGE, 0xc7a45e, 0.4);
+  for (const ms of missileSites) mkRing(ms.x, ms.z, 30, 0xa8906a, 0.26);
 }
 const techTagsEl = document.getElementById('techTags');
 const techTagPool = [];
