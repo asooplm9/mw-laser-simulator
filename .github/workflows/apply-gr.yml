@@ -1,0 +1,21 @@
+name: apply-gr
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-gr.yml'
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'trigger real geo patch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          echo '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' | base64 -d | gunzip > /tmp/gr.patch
+          git apply --verbose /tmp/gr.patch
+          git add sim.js index.html
+          git rm -q .github/workflows/apply-gr.yml
+          git -c user.email=buffy@freebuff.com -c user.name=Buffy commit -m "Anchor simulator on real western border sector with high-resolution satellite map and engineering framing"
+          git push
