@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography } from './geo.js?v=19';
+import { addGeography } from './geo.js?v=20';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -305,7 +305,7 @@ function makeGroundTex() {
 }
 const groundTex = makeGroundTex();
 function loadSatellite(tex) {
-  const z = 9, lat = CENTER_LAT, lon = CENTER_LON, n = 4, tile = 384;
+  const z = 10, lat = CENTER_LAT, lon = CENTER_LON, n = 8, tile = 256, off = n / 2 - 1;
   const xn = Math.pow(2, z);
   const tx = Math.floor((lon + 180) / 360 * xn);
   const ty = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * xn);
@@ -315,13 +315,13 @@ function loadSatellite(tex) {
   for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) {
     const img = new Image(); img.crossOrigin = 'anonymous';
     img.onload = () => {
-      g.filter = 'brightness(1.36) saturate(0.85) contrast(0.95)';
+      g.filter = 'brightness(1.3) saturate(0.9) contrast(1.02)';
       g.drawImage(img, dx * tile, dy * tile, tile, tile);
       g.filter = 'none';
       if (--left === 0 && ok) { tex.image = c; tex.repeat.set(1, 1); tex.needsUpdate = true; }
     };
     img.onerror = () => { ok = false; };
-    img.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + (ty - 1 + dy) + '/' + (tx - 1 + dx);
+    img.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + (ty - off + dy) + '/' + (tx - off + dx);
   }
 }
 loadSatellite(groundTex);
@@ -515,7 +515,25 @@ const wallEmitters = [];
   scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0xb9d4e0, transparent: true, opacity: 0.38, blending: THREE.AdditiveBlending })));
 }
 
+const geoToWorld = (lat, lon) => ({ x: (lon - CENTER_LON) * 111.32 * Math.cos(CENTER_LAT * Math.PI / 180) / KM_PER_UNIT, z: -(lat - CENTER_LAT) * 111.32 / KM_PER_UNIT });
+const cityLabels = [
+  [34.5128, 45.5783, 'قصر شیرین', '#ffd9a0'],
+  [34.4614, 45.8622, 'سرپل ذهاب', '#ffd9a0'],
+  [34.1406, 45.9203, 'گیلانغرب', '#ffd9a0'],
+  [34.2833, 46.2333, 'کرند غرب', '#ffd9a0'],
+  [34.1078, 46.5306, 'اسلام‌آباد غرب', '#ffd9a0'],
+  [34.3500, 45.3900, 'خانقین', '#b9c7d0'],
+  [33.7500, 45.5500, 'مندلی', '#b9c7d0'],
+  [34.45, 46.15, 'استان کرمانشاه', '#9fd6e8'],
+  [33.70, 45.90, 'استان دیالی · عراق', '#9fb0bb'],
+];
+const cityLandmarks = cityLabels.map(([lat, lon, text, color]) => {
+  const w = geoToWorld(lat, lon);
+  const y = Math.max(heightAt(w.x, w.z), -1) + 2.5;
+  return { pos: new THREE.Vector3(w.x, y, w.z), text, color };
+});
 const landmarks = [
+  ...cityLandmarks,
   { pos: new THREE.Vector3(0, 9, 0), text: 'شهر مرکزی · مرکز فرماندهی' },
   { pos: new THREE.Vector3(Math.cos(2.5) * 24, heightAt(Math.cos(2.5) * 24, Math.sin(2.5) * 24) + 4, Math.sin(2.5) * 24), text: 'بیابان خشک' },
   { pos: new THREE.Vector3(Math.cos(0.3) * 25, heightAt(Math.cos(0.3) * 25, Math.sin(0.3) * 25) + 4, Math.sin(0.3) * 25), text: 'دشت و جنگل' },
