@@ -1,0 +1,36 @@
+name: Apply v36 bright mountain wall
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply v36 patch
+        run: |
+          python3 - <<'PY'
+          import base64
+          ops = [
+            ('R','ICAgIG1vdW50YWluV2FsbC5saW5lcy5tYXRlcmlhbC5vcGFjaXR5ID0gMC4xNiArIDAuMDYgKiBNYXRoLnNpbih0ICogMi4yICsgMC43KSArIFMud2FsbEZsYXNoICogMC4zODsKICAgIG1vdW50YWluV2FsbC5tZXNoLm1hdGVyaWFsLm9wYWNpdHkgPSAwLjAxOCArIDAuMDEgKiBNYXRoLnNpbih0ICogMi4yICsgMS43KSArIFMud2FsbEZsYXNoICogMC4xNjs=','ICAgIG1vdW50YWluV2FsbC5saW5lcy5tYXRlcmlhbC5vcGFjaXR5ID0gMC40NiArIDAuMSAqIE1hdGguc2luKHQgKiAyLjIgKyAwLjcpICsgUy53YWxsRmxhc2ggKiAwLjM0OwogICAgbW91bnRhaW5XYWxsLm1lc2gubWF0ZXJpYWwub3BhY2l0eSA9IDAuMDYgKyAwLjAyNSAqIE1hdGguc2luKHQgKiAyLjIgKyAxLjcpICsgUy53YWxsRmxhc2ggKiAwLjE2Ow=='),
+            ('R','d2UubGlua01hdC5vcGFjaXR5ID0gMC4zICsgMC4zNSAqIGs7','d2UubGlua01hdC5vcGFjaXR5ID0gMC40NSArIDAuNCAqIGs7'),
+          ]
+          s = open('sim.js').read()
+          for t, o, n in ops:
+              o = base64.b64decode(o).decode(); n = base64.b64decode(n).decode()
+              assert o in s, o
+              if t == 'R' and o == 'we.linkMat.opacity = 0.3 + 0.35 * k;':
+                  idx = s.index('if (mountainWall)'); tail = s[idx:]
+                  tail = tail.replace(o, n, 1); s = s[:idx] + tail
+              else:
+                  s = s.replace(o, n, 1)
+          open('sim.js', 'w').write(s)
+
+          PY
+          sed -i 's/v=35/v=36/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v36.yml
+          git add sim.js index.html
+          git commit -m "v36: brighten the mountain laser wall"
+          git push
