@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=26';
+import { addGeography, addRealCity } from './geo.js?v=27';
 
 const STATIONS = 13;
 const ENGAGE_RANGE = 17;
@@ -49,14 +49,14 @@ function heightAt(x, z) {
   let mount = 0;
   if (d > 4.5 && d < 31) {
     const u = (d - 4.5) / 26.5;
-    const prof = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), 0.72);
-    const teeth = Math.pow(Math.abs(Math.sin(t * 7.5 + 0.6)), 0.85);
-    const teeth2 = Math.pow(Math.abs(Math.sin(t * 15 + 2.1)), 1.15);
-    const teeth3 = Math.pow(Math.abs(Math.sin(t * 29 + 0.2)), 1.4);
-    const jag = 0.42 + 0.34 * teeth + 0.2 * teeth2 + 0.1 * teeth3;
+    const prof = Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, u))), 0.62);
+    const teeth = Math.pow(Math.abs(Math.sin(t * 7.5 + 0.6)), 1.35);
+    const teeth2 = Math.pow(Math.abs(Math.sin(t * 15 + 2.1)), 1.7);
+    const teeth3 = Math.pow(Math.abs(Math.sin(t * 29 + 0.2)), 2.0);
+    const jag = 0.36 + 0.38 * teeth + 0.2 * teeth2 + 0.06 * teeth3;
     const along = 0.78 + 0.22 * Math.sin(t * 3.3 + 1.1);
     const spur = 1 + 0.18 * Math.sin(t * 23 + d * 0.55) * Math.sin(t * 11 + 2.3);
-    mount = 15.5 * prof * jag * along * spur;
+    mount = 21 * prof * jag * along * spur;
   }
   return Math.max(-6, ridge + base + mount - drop);
 }
@@ -266,7 +266,7 @@ const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG);
 geo.rotateX(-Math.PI / 2);
 const pos = geo.attributes.position;
 const colors = new Float32Array(pos.count * 3);
-const cRock = new THREE.Color(0x5e5850), cSnow = new THREE.Color(0xe4e6e2), cGrass = new THREE.Color(0x56603e), cDry = new THREE.Color(0x6b6349), cOut = new THREE.Color(0x6d5c44), cSand = new THREE.Color(0xbfa575), cForest = new THREE.Color(0x3d4f35);
+const cRock = new THREE.Color(0x4a453e), cSnow = new THREE.Color(0xe4e6e2), cGrass = new THREE.Color(0x56603e), cDry = new THREE.Color(0x6b6349), cOut = new THREE.Color(0x6d5c44), cSand = new THREE.Color(0xbfa575), cForest = new THREE.Color(0x3d4f35);
 for (let i = 0; i < pos.count; i++) {
   const x = pos.getX(i), z = pos.getZ(i);
   const h = heightAt(x, z);
@@ -274,8 +274,8 @@ for (let i = 0; i < pos.count; i++) {
   const r = Math.hypot(x, z), d = r - borderR(Math.atan2(z, x));
   const c = new THREE.Color();
   const ang = Math.atan2(z, x);
-  if (h > 11.2) c.copy(cSnow).lerp(cRock, Math.max(0, (14.2 - h) / 3));
-  else if (h > 5.2) c.copy(cRock).lerp(cSnow, Math.max(0, (h - 5.2) / 6));
+  if (h > 14.5) c.copy(cSnow).lerp(cRock, Math.max(0, (18 - h) / 3.5));
+  else if (h > 6) c.copy(cRock).lerp(cSnow, Math.max(0, (h - 6) / 8.5));
   else if (h > 3.4) c.copy(cRock).lerp(cDry, 0.4);
   else if (d < -8) {
     const desert = Math.max(0, Math.cos(ang - 2.5));
