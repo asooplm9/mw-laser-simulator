@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=68';
-import { addNeighbors } from './neighbors.js?v=68';
-import { addMountainWall } from './mountainwall.js?v=68';
-import { addCables } from './cables.js?v=68';
-import { addTunnels } from './tunnels.js?v=68';
-import { addMountainTunnels } from './mtntunnels.js?v=68';
-import { addAllLabels } from './alllabels.js?v=68';
-import { addTransmission } from './transmission.js?v=68';
-import { addDefenseExtra } from './defense_extra.js?v=68';
-import { addDrone } from './drone.js?v=68';
-import { addAnalysis } from './analysis.js?v=68';
-import { attachSpecsUI } from './specsui.js?v=68';
-import { addCommandCenters } from './commandcenters.js?v=68';
-import { addPowerPlants } from './powerplants.js?v=68';
+import { addGeography, addRealCity } from './geo.js?v=69';
+import { addNeighbors } from './neighbors.js?v=69';
+import { addMountainWall } from './mountainwall.js?v=69';
+import { addCables } from './cables.js?v=69';
+import { addTunnels } from './tunnels.js?v=69';
+import { addMountainTunnels } from './mtntunnels.js?v=69';
+import { addAllLabels } from './alllabels.js?v=69';
+import { addTransmission } from './transmission.js?v=69';
+import { addDefenseExtra } from './defense_extra.js?v=69';
+import { addDrone } from './drone.js?v=69';
+import { addAnalysis } from './analysis.js?v=69';
+import { attachSpecsUI } from './specsui.js?v=69';
+import { addCommandCenters } from './commandcenters.js?v=69';
+import { addPowerPlants } from './powerplants.js?v=69';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1489,6 +1489,15 @@ btnTech.onclick = () => {
   techGroup.visible = !techGroup.visible;
   btnTech.classList.toggle('primary', techGroup.visible);
 };
+let showLabels = true;
+const btnLabels = document.createElement('button');
+btnLabels.className = 'btn primary'; btnLabels.textContent = 'اسم‌ها: روشن';
+document.querySelector('.top-actions').appendChild(btnLabels);
+btnLabels.onclick = () => {
+  showLabels = !showLabels;
+  btnLabels.textContent = showLabels ? 'اسم‌ها: روشن' : 'اسم‌ها: خاموش';
+  btnLabels.classList.toggle('primary', showLabels);
+};
 const btnPresent = document.createElement('button');
 btnPresent.className = 'btn'; btnPresent.textContent = 'حالت ارائه';
 document.querySelector('.top-actions').appendChild(btnPresent);
@@ -1666,7 +1675,7 @@ function animate() {
   if (S.running) drawRadar();
   for (const lm of landmarks) {
     projV.copy(lm.pos).project(camera);
-    const vis = S.running && projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;
+    const vis = S.running && showLabels && projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;
     lm.el.style.display = vis ? 'block' : 'none';
     if (vis) {
       lm.el.style.left = ((projV.x * 0.5 + 0.5) * innerWidth) + 'px';
