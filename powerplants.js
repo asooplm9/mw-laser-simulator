@@ -9,10 +9,10 @@ export function addPowerPlants(THREE, scene, heightAt, landmarks) {
   const lamp = new THREE.MeshBasicMaterial({ color: 0xffd27a });
 
   const spots = [
-    { x: 96, z: -52, side: 'شرق', label: false }, { x: 96, z: 0, side: 'شرق', label: true }, { x: 96, z: 52, side: 'شرق', label: false },
-    { x: -96, z: -52, side: 'غرب', label: false }, { x: -96, z: 0, side: 'غرب', label: true }, { x: -96, z: 52, side: 'غرب', label: false },
-    { x: -52, z: 96, side: 'جنوب', label: false }, { x: 0, z: 96, side: 'جنوب', label: true }, { x: 52, z: 96, side: 'جنوب', label: false },
-    { x: -52, z: -96, side: 'شمال', label: false }, { x: 0, z: -96, side: 'شمال', label: true }, { x: 52, z: -96, side: 'شمال', label: false },
+    { x: 107, z: -58, side: 'شرق', label: false }, { x: 107, z: 0, side: 'شرق', label: true }, { x: 107, z: 58, side: 'شرق', label: false },
+    { x: -107, z: -58, side: 'غرب', label: false }, { x: -107, z: 0, side: 'غرب', label: true }, { x: -107, z: 58, side: 'غرب', label: false },
+    { x: -58, z: 107, side: 'جنوب', label: false }, { x: 0, z: 107, side: 'جنوب', label: true }, { x: 58, z: 107, side: 'جنوب', label: false },
+    { x: -58, z: -107, side: 'شمال', label: false }, { x: 0, z: -107, side: 'شمال', label: true }, { x: 58, z: -107, side: 'شمال', label: false },
   ];
   let count = 0;
 
@@ -23,6 +23,7 @@ export function addPowerPlants(THREE, scene, heightAt, landmarks) {
     const g = new THREE.Group();
     g.position.set(x, y, z);
     g.rotation.y = -a + Math.PI / 2;
+    g.scale.setScalar(1.8);
     scene.add(g);
 
     const pad = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.4, 5.8), dark); pad.position.y = 0.2; g.add(pad);
@@ -53,7 +54,7 @@ export function addPowerPlants(THREE, scene, heightAt, landmarks) {
     const wire = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.04, 0.04), dark); wire.position.set(0.05, 2.55, -0.2); g.add(wire);
 
     count++;
-    if (sp.label) landmarks.push({ pos: new THREE.Vector3(x, y + 8.5, z), text: 'نیروگاه پیشرفته · ' + sp.side, color: '#8fe8ff' });
+    if (sp.label) landmarks.push({ pos: new THREE.Vector3(x, y + 15, z), text: 'نیروگاه پیشرفته · ' + sp.side, color: '#8fe8ff' });
   }
 
   return { count };
