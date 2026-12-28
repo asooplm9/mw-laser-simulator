@@ -16,6 +16,7 @@ export function addPowerPlants(THREE, scene, heightAt, landmarks) {
   ];
   let count = 0;
   let storageCount = 0;
+  let pi = 0;
 
   for (const sp of spots) {
     const x = sp.x, z = sp.z;
@@ -70,7 +71,8 @@ export function addPowerPlants(THREE, scene, heightAt, landmarks) {
     const subLamp = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), lamp); subLamp.position.set(sx - 1.0, 2.0, 2.6); g.add(subLamp);
     storageCount++;
     count++;
-    if (sp.label) landmarks.push({ pos: new THREE.Vector3(x, y + 15, z), text: 'نیروگاه پیشرفته · ' + sp.side, color: '#8fe8ff' });
+    pi++;
+    landmarks.push({ pos: new THREE.Vector3(x, y + 15, z), text: 'نیروگاه پیشرفته ' + pi + ' · ' + sp.side, color: '#8fe8ff', near: 115, small: true });
   }
 
   return { count, storage: storageCount };

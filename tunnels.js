@@ -55,7 +55,7 @@ export function addTunnels(THREE, scene, heightAt, landmarks) {
       const ventCap = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.9), conc); ventCap.position.set(-2.2, 6.2, -0.4); g.add(ventCap);
 
       count++;
-      if (i === 1) landmarks.push({ pos: new THREE.Vector3(x, y + 7.5, z), text: 'تونل تأسیسات زیرزمینی · ' + side.name, color: '#cfd8c8' });
+      landmarks.push({ pos: new THREE.Vector3(x, y + 7.5, z), text: 'تونل تأسیسات زیرزمینی · ' + side.name + ' ' + ['۱', '۲', '۳', '۴'][i], color: '#cfd8c8', near: 95, small: true });
     }
   }
 

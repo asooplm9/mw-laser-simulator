@@ -31,6 +31,7 @@ export function addDefenseExtra(THREE, scene, heightAt, landmarks) {
     const d = new THREE.Mesh(smallDishGeo, dishM); d.position.set(-0.62, 2.1, 0.1); d.rotation.z = 0.9; g.add(d);
     const l = new THREE.Mesh(lampGeo, lampG); l.position.set(0.3, 2.05, -0.4); g.add(l);
     turrets++;
+    landmarks.push({ pos: new THREE.Vector3(x, y + 3.4, z), text: 'پدافند نقطه‌ای ' + turrets, color: '#ffb454', near: 34, small: true });
   }
 
   const plants = [
@@ -111,6 +112,7 @@ export function addDefenseExtra(THREE, scene, heightAt, landmarks) {
     const l1 = new THREE.Mesh(lampGeo, lampG); l1.position.set(-5.9, 5.2, 1.4); g.add(l1);
     const l2 = new THREE.Mesh(lampGeo, lampG); l2.position.set(5.9, 5.2, 1.4); g.add(l2);
     bunkers++;
+    landmarks.push({ pos: new THREE.Vector3(bx, y + 8.5, bz), text: 'پناهگاه زیرزمینی ' + bunkers, color: '#cfd8c8', near: 70, small: true });
   }
 
   function update(dt, t) {

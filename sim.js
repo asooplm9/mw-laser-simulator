@@ -4,19 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=65';
-import { addNeighbors } from './neighbors.js?v=65';
-import { addMountainWall } from './mountainwall.js?v=65';
-import { addCables } from './cables.js?v=65';
-import { addTunnels } from './tunnels.js?v=65';
-import { addMountainTunnels } from './mtntunnels.js?v=65';
-import { addTransmission } from './transmission.js?v=65';
-import { addDefenseExtra } from './defense_extra.js?v=65';
-import { addDrone } from './drone.js?v=65';
-import { addAnalysis } from './analysis.js?v=65';
-import { attachSpecsUI } from './specsui.js?v=65';
-import { addCommandCenters } from './commandcenters.js?v=65';
-import { addPowerPlants } from './powerplants.js?v=65';
+import { addGeography, addRealCity } from './geo.js?v=66';
+import { addNeighbors } from './neighbors.js?v=66';
+import { addMountainWall } from './mountainwall.js?v=66';
+import { addCables } from './cables.js?v=66';
+import { addTunnels } from './tunnels.js?v=66';
+import { addMountainTunnels } from './mtntunnels.js?v=66';
+import { addAllLabels } from './alllabels.js?v=66';
+import { addTransmission } from './transmission.js?v=66';
+import { addDefenseExtra } from './defense_extra.js?v=66';
+import { addDrone } from './drone.js?v=66';
+import { addAnalysis } from './analysis.js?v=66';
+import { attachSpecsUI } from './specsui.js?v=66';
+import { addCommandCenters } from './commandcenters.js?v=66';
+import { addPowerPlants } from './powerplants.js?v=66';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -644,6 +645,7 @@ function mtnSide(x, z) { return Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : (z
   }
 }
 window.__mountainTunnels = addMountainTunnels(THREE, scene, heightAt, mountainWall);
+addAllLabels(THREE, heightAt, landmarks, { stations, mountainWall });
 window.__cables = addCables(THREE, scene, new THREE.Vector3(2.4, c2pos.y + 10.7, -1.4), mountainWall.stationPts);
 window.__tunnels = addTunnels(THREE, scene, heightAt, landmarks);
 window.__transmission = addTransmission(THREE, scene, heightAt, landmarks);
@@ -1311,6 +1313,7 @@ for (const lm of landmarks) {
   d.className = 'maplabel';
   d.textContent = lm.text;
   if (lm.color) { d.style.color = lm.color; d.style.borderColor = lm.color; }
+  if (lm.small) { d.style.fontSize = '10px'; d.style.padding = '1px 6px'; }
   labelsEl.appendChild(d);
   lm.el = d;
 }
@@ -1663,7 +1666,7 @@ function animate() {
   if (S.running) drawRadar();
   for (const lm of landmarks) {
     projV.copy(lm.pos).project(camera);
-    const vis = S.running && projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;
+    const vis = S.running && projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05 && (!lm.near || camera.position.distanceTo(lm.pos) < lm.near);
     lm.el.style.display = vis ? 'block' : 'none';
     if (vis) {
       lm.el.style.left = ((projV.x * 0.5 + 0.5) * innerWidth) + 'px';
