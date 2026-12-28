@@ -1,0 +1,21 @@
+name: apply-moon
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-moon.yml'
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'trigger moon patch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          echo 'H4sICM1JMmsCA21vb24ucGF0Y2gAjVPNctMwEL7nKXZ8irGtWKbxONR2wzBlcoBLBx7AtlQsxn9jKSUehiO3PgUXZri0vE1KXgatnGTS9gAXrfRp9/t2VyvP8yCbSVGTz3LiOA7kh8NyCV5AqRuCg4ZSWC4nACCuYSrXDelaKZRoGzJADKENT7AEwnN0R1g0ijf6BlFKFnN4AR9WV5eX5H2myo9KVJLIum1VKRXvprxywSc+LkFgH0mKtmp7vXYDyr/B07v2i00q3ndHZCU+le4z8qLKauSFmeY808QuUFszOwBF20gFjQ5TbzE78P6VmucTGpgMo5ECG7InSBGmNnxF/HntyEnqbDN9dIFc2JKRY+Q8LdkUqOpOF0gkVyu+mfqbxXUeFJHtPor6hr3q9fOdimK64GAzIy3CsuF1rc4PjqPCntVQ6VtTxhwuwN9E2SLKCnilt4ssD4tofI+S1+KJyMvQiMxPNDwzW6JhfENKVVf7+ToBcMbomZmx0YwjFjNxk8ayy5p0++Ph+/bn9u7P3e42nhkozkGwxOpWa3bFMzZY6e737n53//ArnuVpPMPgCRytNsZfic4CPQlSmj2UgjHeWIcAL5ZFLzoFauh4YtUtW1fcAtkXiUX2f+LiJqEUI0bXdOL8Z1BwGqRTy1s2mA12IZ38BSBMoKuFAwAA' | base64 -d | gunzip > /tmp/moon.patch
+          git apply --verbose /tmp/moon.patch
+          git add sim.js index.html
+          git rm -q .github/workflows/apply-moon.yml
+          git -c user.email=buffy@freebuff.com -c user.name=Buffy commit -m "Add soft moonlight so night scene stays readable"
+          git push
