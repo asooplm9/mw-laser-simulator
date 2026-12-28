@@ -4,11 +4,11 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=46';
-import { addNeighbors } from './neighbors.js?v=46';
-import { addMountainWall } from './mountainwall.js?v=46';
-import { addCommandCenters } from './commandcenters.js?v=46';
-import { addPowerPlants } from './powerplants.js?v=46';
+import { addGeography, addRealCity } from './geo.js?v=47';
+import { addNeighbors } from './neighbors.js?v=47';
+import { addMountainWall } from './mountainwall.js?v=47';
+import { addCommandCenters } from './commandcenters.js?v=47';
+import { addPowerPlants } from './powerplants.js?v=47';
 
 const ATTACKS_PAUSED = true; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
