@@ -1,0 +1,32 @@
+name: Apply v39 taller wall
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply v39 patch
+        run: |
+          python3 - <<'PY'
+          import base64
+          ops = [
+            ('R','aW1wb3J0IHsgYWRkTW91bnRhaW5XYWxsIH0gZnJvbSAnLi9tb3VudGFpbndhbGwuanM/dj0zOCc7','aW1wb3J0IHsgYWRkTW91bnRhaW5XYWxsIH0gZnJvbSAnLi9tb3VudGFpbndhbGwuanM/dj0zOSc7'),
+          ]
+          s = open('sim.js').read()
+          for t, o, n in ops:
+              o = base64.b64decode(o).decode(); n = base64.b64decode(n).decode()
+              assert o in s, o
+              s = s.replace(o, n, 1)
+          open('sim.js', 'w').write(s)
+
+          PY
+          sed -i 's/const E = 148, H = 6.4;/const E = 148, H = 15;/' mountainwall.js
+          sed -i 's/v=38/v=39/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v39.yml
+          git add sim.js index.html mountainwall.js
+          git commit -m "v39: taller mountain laser wall"
+          git push
