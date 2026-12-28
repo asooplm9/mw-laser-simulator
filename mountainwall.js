@@ -38,11 +38,11 @@ export function addMountainWall(THREE, scene, heightAt) {
   }
   const lg = new THREE.BufferGeometry();
   lg.setAttribute('position', new THREE.Float32BufferAttribute(linePts, 3));
-  const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x8fc4dd, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xe2f4ff, transparent: true, opacity: 0.5, depthWrite: false }));
   scene.add(lines);
   const mg = new THREE.BufferGeometry();
   mg.setAttribute('position', new THREE.Float32BufferAttribute(meshPos, 3));
-  const mesh = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0x6fa8c4, transparent: true, opacity: 0.02, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const mesh = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: 0x9fd2ec, transparent: true, opacity: 0.07, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
   scene.add(mesh);
 
   // پایه‌ها و فرستنده‌های لیزری روی خط کوه
@@ -63,7 +63,7 @@ export function addMountainWall(THREE, scene, heightAt) {
       const tipMat = new THREE.MeshBasicMaterial({ color: 0xbfe0ee });
       const tip = new THREE.Mesh(tipGeo, tipMat);
       tip.position.set(x, g + 1.2, z); scene.add(tip);
-      const linkMat = new THREE.MeshBasicMaterial({ color: 0x8fc4dd, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false });
+      const linkMat = new THREE.MeshBasicMaterial({ color: 0xaee0f6, transparent: true, opacity: 0.55, depthWrite: false });
       const link = new THREE.Mesh(linkGeo, linkMat);
       link.position.set(x, g + 1.2, z);
       link.scale.set(1, Math.max(0.6, H - 1.4), 1);
