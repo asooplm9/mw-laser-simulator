@@ -1,4 +1,4 @@
-// تونل‌های پناه و نگهداری برای تمام سامانه‌های روی کوهستان
+// تونل‌های پناه و نگهداری ریلی برای سامانه‌های روی کوهستان
 export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
   const mCon = new THREE.MeshStandardMaterial({ color: 0x9a9d92, roughness: 0.78, metalness: 0.08 });
   const mDark = new THREE.MeshStandardMaterial({ color: 0x4c5148, roughness: 0.8, metalness: 0.15 });
@@ -7,6 +7,8 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
   const mStrip = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
   const mLamp = new THREE.MeshBasicMaterial({ color: 0xffc66a });
   const mWarn = new THREE.MeshBasicMaterial({ color: 0xffb43c });
+  const mRail = new THREE.MeshStandardMaterial({ color: 0xb8c2c8, roughness: 0.35, metalness: 0.75 });
+  const mSkid = new THREE.MeshStandardMaterial({ color: 0x3a3f42, roughness: 0.7, metalness: 0.3 });
 
   const geos = {
     pillar: new THREE.BoxGeometry(0.5, 2.4, 0.9),
@@ -42,11 +44,56 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
   const portals = [];
   const pushIn = (x, z, inward, s) => {
     const len = Math.hypot(x, z) || 1;
-    portals.push([x - (x / len) * inward, z - (z / len) * inward, s]);
+    const px = x - (x / len) * inward, pz = z - (z / len) * inward;
+    portals.push([px, pz, s, -Math.PI / 2 - Math.atan2(pz, px)]);
   };
-  for (const ms of mountainWall.stationObjs) pushIn(ms.x, ms.z, 3.0, 1.0);
   for (const h of mountainWall.hqPts) pushIn(h.x, h.z, 3.4, 0.74);
   for (const [tx, tz] of [[141, 0], [-141, 0], [0, 141], [0, -141]]) pushIn(tx, tz, 3.2, 0.74);
+
+  // دهانهٔ بزرگ ریلی برای هر ایستگاه لیزری، در امتداد خط الرأس
+  const railGeo = new THREE.CylinderGeometry(0.075, 0.075, 1, 6);
+  const up = new THREE.Vector3(0, 1, 0);
+  const rail = (a, b) => {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const L = dir.length();
+    if (L < 0.01) return;
+    const m = new THREE.Mesh(railGeo, mRail);
+    m.position.copy(a).addScaledVector(dir, 0.5);
+    m.quaternion.setFromUnitVectors(up, dir.normalize());
+    m.scale.set(1, L, 1);
+    scene.add(m);
+  };
+  const skidGeo = new THREE.BoxGeometry(3.0, 0.22, 2.8);
+  const OFF = 0.78, P_OUT = 5.2, P_IN = 4.2;
+  let stCount = 0;
+  for (const ms of mountainWall.stationObjs) {
+    const len = Math.hypot(ms.x, ms.z) || 1;
+    const dx = ms.x / len, dz = ms.z / len;
+    const tx = -dz, tz = dx;
+    const px = ms.x + tx * P_OUT, pz = ms.z + tz * P_OUT;
+    const py = heightAt(px, pz);
+    portals.push([px, pz, 2.0, Math.atan2(-tx, -tz)]);
+    // ریل‌ها: از زیر ایستگاه تا دهانه و سپس داخل تونل
+    for (const sgn of [-1, 1]) {
+      const ox = dx * OFF * sgn, oz = dz * OFF * sgn;
+      let prev = null;
+      for (let i = 0; i <= 4; i++) {
+        const k = i / 4;
+        const x = ms.x + tx * P_OUT * k + ox, z = ms.z + tz * P_OUT * k + oz;
+        const p = new THREE.Vector3(x, heightAt(x, z) + 0.14, z);
+        if (prev) rail(prev, p);
+        prev = p;
+      }
+      const a = new THREE.Vector3(px + ox, py + 0.14, pz + oz);
+      const b = new THREE.Vector3(px + tx * P_IN + ox, py + 0.14, pz + tz * P_IN + oz);
+      rail(a, b);
+    }
+    // صفحهٔ ریلی زیر ایستگاه
+    const skid = new THREE.Mesh(skidGeo, mSkid);
+    skid.position.y = 0.02; skid.rotation.y = Math.atan2(tx, tz);
+    ms.group.add(skid);
+    stCount++;
+  }
 
   const N = portals.length;
   const frame = new THREE.Object3D();
@@ -56,9 +103,9 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
     const d = defs[key];
     const im = new THREE.InstancedMesh(geos[key], mats[key], N * d.length);
     let idx = 0;
-    for (const [px, pz, s] of portals) {
+    for (const [px, pz, s, rot] of portals) {
       frame.position.set(px, heightAt(px, pz), pz);
-      frame.rotation.set(0, -Math.PI / 2 - Math.atan2(pz, px), 0);
+      frame.rotation.set(0, rot, 0);
       frame.scale.setScalar(s);
       frame.updateMatrix();
       for (const l of d) {
@@ -73,5 +120,5 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
     im.instanceMatrix.needsUpdate = true;
     scene.add(im);
   }
-  return { count: N };
+  return { count: N, stationTunnels: stCount };
 }
