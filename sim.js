@@ -4,13 +4,18 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=53';
-import { addNeighbors } from './neighbors.js?v=53';
-import { addMountainWall } from './mountainwall.js?v=53';
-import { addCables } from './cables.js?v=53';
-import { addTunnels } from './tunnels.js?v=53';
-import { addCommandCenters } from './commandcenters.js?v=53';
-import { addPowerPlants } from './powerplants.js?v=53';
+import { addGeography, addRealCity } from './geo.js?v=54';
+import { addNeighbors } from './neighbors.js?v=54';
+import { addMountainWall } from './mountainwall.js?v=54';
+import { addCables } from './cables.js?v=54';
+import { addTunnels } from './tunnels.js?v=54';
+import { addTransmission } from './transmission.js?v=54';
+import { addDefenseExtra } from './defense_extra.js?v=54';
+import { addDrone } from './drone.js?v=54';
+import { addAnalysis } from './analysis.js?v=54';
+import { attachSpecsUI } from './specsui.js?v=54';
+import { addCommandCenters } from './commandcenters.js?v=54';
+import { addPowerPlants } from './powerplants.js?v=54';
 
 const ATTACKS_PAUSED = true; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -615,6 +620,10 @@ window.__powerPlants = addPowerPlants(THREE, scene, heightAt, landmarks);
 const mountainWall = addMountainWall(THREE, scene, heightAt);
 window.__cables = addCables(THREE, scene, new THREE.Vector3(2.4, c2pos.y + 10.7, -1.4), mountainWall.stationPts);
 window.__tunnels = addTunnels(THREE, scene, heightAt, landmarks);
+window.__transmission = addTransmission(THREE, scene, heightAt, landmarks);
+const extraDef = addDefenseExtra(THREE, scene, heightAt, landmarks);
+const drone = addDrone(THREE, scene, heightAt);
+const analysisLayer = addAnalysis(THREE, scene, stations, mountainWall.stationPts);
 // شهر واقعی قصر شیرین از دادهٔ OpenStreetMap
 addRealCity(THREE, scene, heightAt, { kmPerUnit: KM_PER_UNIT }).then(res => { window.__cityInfo = res; });
 
@@ -1393,6 +1402,24 @@ btnTour.onclick = () => {
   btnTour.classList.toggle('primary', S.tour);
 };
 $('btnReset').onclick = () => { S.tour = false; S.zoom = null; btnTour.classList.remove('primary'); resetSim(); };
+attachSpecsUI(document);
+const btnDrone = document.createElement('button');
+btnDrone.className = 'btn'; btnDrone.textContent = 'پهپاد گشتی';
+document.querySelector('.top-actions').appendChild(btnDrone);
+btnDrone.onclick = () => { drone.setOn(!drone.on); btnDrone.classList.toggle('primary', drone.on); };
+const btnAnalysis = document.createElement('button');
+btnAnalysis.className = 'btn'; btnAnalysis.textContent = 'لایه تحلیل';
+document.querySelector('.top-actions').appendChild(btnAnalysis);
+const analysisInfo = document.createElement('div');
+analysisInfo.className = 'panel';
+analysisInfo.style.cssText = 'position:fixed;top:84px;left:14px;z-index:6;padding:10px 12px;font-size:12px;line-height:1.9;color:#cfe6fa;display:none;max-width:270px';
+analysisInfo.innerHTML = '<b style="color:#8fe8ff">لایه تحلیل پوشش</b><br>پوشش مرکزی: ۱۳ ایستگاه × ۱۸ کیلومتر<br>پوشش کوهستانی: ۴۰ ایستگاه<br>نقطه کور: حلقهٔ نارنجی بیرون از پوشش مرکزی<br>ظرفیت ذخیره انرژی: ۱۲ مجتمع × ۴۰ مگاوات‌ساعت = ۴۸۰ مگاوات‌ساعت';
+document.body.appendChild(analysisInfo);
+btnAnalysis.onclick = () => {
+  analysisLayer.group.visible = !analysisLayer.group.visible;
+  btnAnalysis.classList.toggle('primary', analysisLayer.group.visible);
+  analysisInfo.style.display = analysisLayer.group.visible ? 'block' : 'none';
+};
 const btnTech = document.createElement('button');
 btnTech.className = 'btn'; btnTech.textContent = 'نمایش فنی';
 document.querySelector('.top-actions').appendChild(btnTech);
@@ -1571,6 +1598,8 @@ function animate() {
   }
   for (const st of stations) st.dish.rotation.y += raw * 0.6;
   updateFx(raw);
+  extraDef.update(raw, S.time);
+  drone.update(raw, S.time);
   updateCamera(raw);
   if (S.running) drawRadar();
   for (const lm of landmarks) {
