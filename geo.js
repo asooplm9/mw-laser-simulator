@@ -166,24 +166,31 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
 // چون صحنه با مقیاس ۱ واحد = ۱٫۰۴ کیلومتر ساخته شده، نقشهٔ شهر برای دیده شدن افقی و ارتفاعی بزرگ‌نمایی می‌شود؛
 // نسبت‌ها و جای‌گذاری نسبت به مرکز شهر واقعی است.
 async function fetchCityData() {
-  const res = await fetch(new URL('./city.json.gz', import.meta.url));
-  if (!res.ok) throw new Error('city.json.gz: HTTP ' + res.status);
-  const buf = await res.arrayBuffer();
-  const head = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
-  if (head[0] === 0x1f && head[1] === 0x8b) {
-    if (typeof DecompressionStream === 'undefined') throw new Error('DecompressionStream پشتیبانی نمی‌شود');
-    const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
-    return JSON.parse(await new Response(stream).text());
-  }
-  return JSON.parse(new TextDecoder().decode(buf));
+  try {
+    const res = await fetch(new URL('./city.json.gz', import.meta.url));
+    if (!res.ok) throw new Error('city.json.gz: HTTP ' + res.status);
+    const buf = await res.arrayBuffer();
+    const head = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+    if (head[0] === 0x1f && head[1] === 0x8b) {
+      if (typeof DecompressionStream !== 'undefined') {
+        const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+        return JSON.parse(await new Response(stream).text());
+      }
+    } else {
+      return JSON.parse(new TextDecoder().decode(buf));
+    }
+  } catch (err) { console.warn('city.json.gz خوانده نشد؛ تلاش با city.json:', err); }
+  const res2 = await fetch(new URL('./city.json', import.meta.url));
+  if (!res2.ok) throw new Error('city.json: HTTP ' + res2.status);
+  return res2.json();
 }
 
 export async function addRealCity(THREE, scene, heightAt, opts) {
   const kmPerUnit = (opts && opts.kmPerUnit) || 1.04;
-  const HX = 4;    // بزرگ‌نمایی افقی نقشهٔ شهر
-  const VY = 50;   // بزرگ‌نمایی ارتفاع ساختمان‌ها
+  const HX = 6;    // بزرگ‌نمایی افقی نقشهٔ شهر
+  const VY = 60;   // بزرگ‌نمایی ارتفاع ساختمان‌ها
   const BF = 5;    // بزرگ‌نمایی ابعاد هر خانه دور مرکز خودش (تا از دور دیده شود)
-  const RF = 4.5;  // پهنای خیابان‌ها
+  const RF = 6;    // پهنای خیابان‌ها
   const W = m => m / (1000 * kmPerUnit);      // متر واقعی → واحد صحنه
   const px = m => m * HX * W(1), pz = m => m * HX * W(1);
   const hy = h => h * VY * W(1);
@@ -214,7 +221,7 @@ export async function addRealCity(THREE, scene, heightAt, opts) {
       }
       const cx = px(cmx), cz = pz(cmz);
       const base = heightAt(cx, cz) - 0.1;
-      const hw = Math.max(0.14, hy(h));
+      const hw = Math.max(0.18, hy(h));
       const top = base + hw + 0.1;
       const tint = 0.82 + 0.26 * rnd(bi * 3.7 + 1);
       for (let i = 0; i < n; i++) {
@@ -364,7 +371,7 @@ export async function addRealCity(THREE, scene, heightAt, opts) {
       for (let i = 0; i < N; i++) {
         const x = px(trees[i][0]), z = pz(trees[i][1]);
         const y = heightAt(x, z);
-        const s = (0.075 + rnd(i * 9.3 + 4) * 0.055) * 2.6;
+        const s = (0.075 + rnd(i * 9.3 + 4) * 0.055) * 3.2;
         const th = 0.1 + s * 0.95;
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(i * 2.7) * 6.28);
         pv.set(x, y - 0.01, z); sv.set(1, th, 1); m4.compose(pv, q, sv); trunks.setMatrixAt(i, m4);
