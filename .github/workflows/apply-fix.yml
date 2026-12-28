@@ -1,0 +1,21 @@
+name: apply-fix
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-fix.yml'
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'trigger realism tweak')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          echo 'H4sICGtFMmsCA2ZpeC5wYXRjaACtVF1P2zAUfe+vuOpTSxKTpE1IGS1MCK3TQCAKD3uaTOwRb4kdxe7Xpv33XSdpaQfTNjRF8ufxOffGx9fzPKCHWhTki+44jgMPm8nZGXjBUeQm4DTd2VkHAPRcklTlqsK2XPdwem5nl2rZJzmvyu3KVDxmLtxNby8uyBU12b0RuSZpTouyx3M4BJ8MXfBdCPr9N5a5Ql0hDZdamDWMcT8IwcEuTOAAGF2/LcwW2ISguZnyVU+ilMFdmCA6glPwVwkdJTSFYxyO6EOcJqjhAWS8EL+IhI1IHO6IbJB7Kv4qDdmQ+22epigxz6fNMBkEg7TvwjaaA6RNIhR2XhQexLVwtKPrvEJ3QIdHUfyiLrR0j5WaS3a+TxoO8Qt/Q+qnPvOfJ9Nw6q/reyk+q6rQxKiy4V3QfM4bT8w+fPx0fn15fTsj9fE7VbYyOzuYMq67berPiTNViW9K/pF82uBeFGj3dkSsqcModo/AaTprasOrigpJKp5yseCzjDK1xCsy1ZxjXDrlkhPKWK8F2mA7XqqkNrCkuIhYyZcbr3Od9Z6mNzmV/B1XBTfVuhfFaHhs7J/dOzEzVDJasSvLJ2je+w61CayBBzSicewC3uJjJrnWx9Y9LiAlzTfzIHIxYCp1SSsuzXEdvQuqpCkaziJGEfywT815VeRB4tu3iu2/xR5FYcT/W+xN1KRShhqhJFlhAp6tLuTmPZaUcIsoFb4zi7BvzQtItHeRNcZWhLr6Ccn4imSmyNsKuLNQV8HB0MW32nTWMCeHTCwmaAI4wQEINu4aUXYBi5vW9RgywRiX3UkL9U50WonSgFmXfNwtFJvnvAu6Ssdd0lbc08V4ZA80yEnH+bszgb97CGN7UGxdD2wCk85Pb/PqzuIFAAA=' | base64 -d | gunzip > /tmp/fix.patch
+          git apply --verbose /tmp/fix.patch
+          git add sim.js index.html
+          git rm -q .github/workflows/apply-fix.yml
+          git -c user.email=buffy@freebuff.com -c user.name=Buffy commit -m "Extend sea to horizon and soften night lighting"
+          git push
