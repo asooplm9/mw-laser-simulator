@@ -1,0 +1,27 @@
+name: Apply v106
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Process radio audio and patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = 'eNqFUsFOwzAMvecrrB2WRIPAQCC0qULiwgcgcYEJZYlbAl1SJemGhPbvuB2bGJugl9Txe8/xs92iCTGDCyxBQYcKDXrBk1uot8RPAL0J1vmq4G0uT2+4VBG1FZKlrIlXQFLOW/wQHOhzJQhtYDiEeQzaGp3yY3AG79pSwieXDL39zQGImNvop8++C9ZUtNeWMIK6e8tRkGQeV/M6mHfSGwwG/1dnGx0TfMqQoiGeNspQO7lDlBgfQhsNCjnt0mre3xHqQGy6J1X9FLrXzncClaroTy113SLlx+piS+qkiejRZFH1yG1EIhZTdl5nF/z3K3orSJHtudBHa2q7n1p6mvSwGTm2c2VE1+T2ZLaB0NiaWlN3XJ3tGnoptVo0l7fLYnx+Rb7v5aK2tA7b9DU5rlNCmvmfKHAeEjvcI746ukyr6DKKJFkTnc+CNzqbV7Sw3FT8AoASzlo='
+          open('patch_v106.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          ffmpeg -y -hide_banner -loglevel error -i broadcast_fa.mp3 -filter_complex "[0:a]highpass=f=380,lowpass=f=3200,equalizer=f=1700:t=q:w=1.1:g=7,acompressor=threshold=-18dB:ratio=4:attack=4:release=150,volume=1.6[v];anoisesrc=color=white:amplitude=0.025:d=8[n];[v][n]amix=inputs=2:duration=first,volume=2[m]" -map "[m]" -b:a 64k broadcast_radio.mp3
+          python3 patch_v106.py
+          sed -i 's/v=105/v=106/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v106.yml
+          git add index.html sim.js broadcast_radio.mp3
+          git commit -m "v106: radio-processed voice file used on every playback path"
+          git push
