@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=99';
-import { addNeighbors } from './neighbors.js?v=99';
-import { addMountainWall } from './mountainwall.js?v=99';
-import { addCables } from './cables.js?v=99';
-import { addTunnels } from './tunnels.js?v=99';
-import { addMountainTunnels } from './mtntunnels.js?v=99';
-import { addAllLabels } from './alllabels.js?v=99';
-import { addTransmission } from './transmission.js?v=99';
-import { addDefenseExtra } from './defense_extra.js?v=99';
-import { addDrone } from './drone.js?v=99';
-import { addAnalysis } from './analysis.js?v=99';
-import { attachSpecsUI } from './specsui.js?v=99';
-import { addCommandCenters } from './commandcenters.js?v=99';
-import { addPowerPlants } from './powerplants.js?v=99';
+import { addGeography, addRealCity } from './geo.js?v=100';
+import { addNeighbors } from './neighbors.js?v=100';
+import { addMountainWall } from './mountainwall.js?v=100';
+import { addCables } from './cables.js?v=100';
+import { addTunnels } from './tunnels.js?v=100';
+import { addMountainTunnels } from './mtntunnels.js?v=100';
+import { addAllLabels } from './alllabels.js?v=100';
+import { addTransmission } from './transmission.js?v=100';
+import { addDefenseExtra } from './defense_extra.js?v=100';
+import { addDrone } from './drone.js?v=100';
+import { addAnalysis } from './analysis.js?v=100';
+import { attachSpecsUI } from './specsui.js?v=100';
+import { addCommandCenters } from './commandcenters.js?v=100';
+import { addPowerPlants } from './powerplants.js?v=100';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -492,7 +492,7 @@ farGround.position.y = -60;
 farGround.frustumCulled = false;
 scene.add(farGround);
 
-// ---------- v96: seamless outer terrain frame (no overlap with terrain) ----------
+// ---------- v100: outer terrain in two quality bands (crisp near, wide far) ----------
 {
   const cl = v => Math.max(-190, Math.min(190, v));
   const cc = new THREE.Color();
@@ -512,17 +512,20 @@ scene.add(farGround);
     cc.b = (cc.b * 0.3 + lum * 0.7) * 0.42 + 0.52;
     return cc;
   };
-  const AZ = 5, A = 2600, E = 190;
-  const tpow = Math.pow(2, AZ);
+  const A = 2600, E = 190, M = 620;
   const latOf = zz => CENTER_LAT - (zz * KM_PER_UNIT) / 111.32;
   const lonOf = xx => CENTER_LON + (xx * KM_PER_UNIT) / (111.32 * Math.cos(CENTER_LAT * Math.PI / 180));
-  const txOf = lo => (lo + 180) / 360 * tpow;
-  const tyOf = la => (1 - Math.log(Math.tan(la * Math.PI / 180) + 1 / Math.cos(la * Math.PI / 180)) / Math.PI) / 2 * tpow;
-  const ax0 = Math.floor(txOf(lonOf(-A))), ax1 = Math.floor(txOf(lonOf(A)));
-  const ay0 = Math.floor(tyOf(latOf(-A))), ay1 = Math.floor(tyOf(latOf(A)));
-  const acols = ax1 - ax0 + 1, arows = ay1 - ay0 + 1;
-  const apronMats = [];
-  const makeStrip = (x0, x1, z0, z1, nx, nz) => {
+  const txAt = (z, lo) => (lo + 180) / 360 * Math.pow(2, z);
+  const tyAt = (z, la) => (1 - Math.log(Math.tan(la * Math.PI / 180) + 1 / Math.cos(la * Math.PI / 180)) / Math.PI) / 2 * Math.pow(2, z);
+  const mkZone = (z, minX, maxX, minZ, maxZ) => {
+    const x0 = Math.floor(txAt(z, lonOf(minX))), x1 = Math.floor(txAt(z, lonOf(maxX)));
+    const y0 = Math.floor(tyAt(z, latOf(minZ))), y1 = Math.floor(tyAt(z, latOf(maxZ)));
+    return { z, x0, y0, cols: x1 - x0 + 1, rows: y1 - y0 + 1 };
+  };
+  const znNear = mkZone(8, -M, M, -M, M);
+  const znFar = mkZone(5, -A, A, -A, A);
+  const nearMats = [], farMats = [];
+  const makeStrip = (x0, x1, z0, z1, nx, nz, zn, mats) => {
     const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz);
     g.rotateX(-Math.PI / 2);
     g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
@@ -531,7 +534,7 @@ scene.add(farGround);
     const col = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i);
-      uv.setXY(i, (txOf(lonOf(x)) - ax0) / acols, 1 - (tyOf(latOf(z)) - ay0) / arows);
+      uv.setXY(i, (txAt(zn.z, lonOf(x)) - zn.x0) / zn.cols, 1 - (tyAt(zn.z, latOf(z)) - zn.y0) / zn.rows);
       const sx = cl(x), sz = cl(z);
       const ext = Math.max(Math.abs(x), Math.abs(z)) - 190;
       let h = heightAt(sx, sz) - 0.06;
@@ -543,27 +546,23 @@ scene.add(farGround);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.computeVertexNormals();
-    const amat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98, metalness: 0 }); apronMats.push(amat);
+    const amat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98, metalness: 0 });
+    mats.push(amat);
     const m = new THREE.Mesh(g, amat);
     m.frustumCulled = false;
     scene.add(m);
   };
-  makeStrip(-A, A, -A, -E, 140, 22);
-  makeStrip(-A, A, E, A, 140, 22);
-  makeStrip(-A, -E, -E, E, 22, 14);
-  makeStrip(E, A, -E, E, 22, 14);
-  // v99: real satellite imagery continues on the outer ground, drawn tile by tile
-  {
+  const buildTex = (zn, mats) => {
     const tile = 256;
-    const c = document.createElement('canvas'); c.width = acols * tile; c.height = arows * tile;
+    const c = document.createElement('canvas'); c.width = zn.cols * tile; c.height = zn.rows * tile;
     const g = c.getContext('2d');
     g.fillStyle = '#b9a98a'; g.fillRect(0, 0, c.width, c.height);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     t.anisotropy = 4;
-    for (const am of apronMats) { am.map = t; am.needsUpdate = true; }
+    for (const am of mats) { am.map = t; am.needsUpdate = true; }
     let loaded = 0;
-    for (let dy = 0; dy < arows; dy++) for (let dx = 0; dx < acols; dx++) {
+    for (let dy = 0; dy < zn.rows; dy++) for (let dx = 0; dx < zn.cols; dx++) {
       const img = new Image(); img.crossOrigin = 'anonymous';
       img.onload = () => {
         g.filter = 'brightness(1.12) saturate(0.96) contrast(1.03)';
@@ -571,12 +570,23 @@ scene.add(farGround);
         g.filter = 'none';
         t.needsUpdate = true;
         loaded++;
-        window.__apronLoaded = loaded;
       };
-      img.onerror = () => { window.__apronLoaded = loaded; };
-      img.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + AZ + '/' + (ay0 + dy) + '/' + (ax0 + dx);
+      img.onerror = () => {};
+      img.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + zn.z + '/' + (zn.y0 + dy) + '/' + (zn.x0 + dx);
     }
-  }
+  };
+  // near band: crisp real imagery around the terrain edge
+  makeStrip(-M, M, -M, -E, 64, 12, znNear, nearMats);
+  makeStrip(-M, M, E, M, 64, 12, znNear, nearMats);
+  makeStrip(-M, -E, -E, E, 12, 12, znNear, nearMats);
+  makeStrip(E, M, -E, E, 12, 12, znNear, nearMats);
+  // far band: wider real imagery to the horizon
+  makeStrip(-A, A, -A, -M, 80, 16, znFar, farMats);
+  makeStrip(-A, A, M, A, 80, 16, znFar, farMats);
+  makeStrip(-A, -M, -M, M, 16, 14, znFar, farMats);
+  makeStrip(M, A, -M, M, 16, 14, znFar, farMats);
+  buildTex(znNear, nearMats);
+  buildTex(znFar, farMats);
 }
 
 const c2pos = new THREE.Vector3(0, heightAt(0, 0), 0);
