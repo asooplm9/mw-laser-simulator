@@ -1,0 +1,29 @@
+name: Apply v104
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Voice and patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = 'eNrFVs1uI0UQvs9TFDnsTGu9nYQfCWIZxMKCkPZEgEs2RO2ZHqfZcc+ou8dOxPoA2hAOeQouCUgoyooLbzLevAxVPeN4bE8iOHGIMt1VX1XX31dW4yI3DlQeWBjgP54XUkehVWP+gw17IHWcJ0qPBmHp0icfhowbKZKIBdYJxA3AcqUTeRKFaaljp3INRSZOn5pcJLGw7rtcxTJi8GPIAqmTNuCFnr3Q6MJbYvAY3g3yLDmyhdCkduDv9xB0GAhrJXoLbSFlfLx/qt2xtMqGoDQsMIGW06OUoFtbW5l0MFx5w9MyRZEus6y3JnmOB4wQpanIrEQxiT4tE5U/yxpMP7gLL0P1zfACAJVCtOnz1atudwyMdKXRfUTe9x5nSklyZ069B4BUuvg4Cvn2HeQoFXxcvPfJZLC78z6WBzOjIwODj8FwYQyWokxTaSLWiMSQZLU1gDjX1oGI0ZmggD9zJxHrN0IK6B0RY3QPZ6y/CAVmDVLEPJHYONJn8XPhBPrFxHrXnYUZIrgHmMkOjQ13s+aJM8ZjQQn5T7gZeBBE8l9ENgtmy9LX7feFyLKhiF+2a7+skE9a1NmpU2z8fMralV9UoKQ+k1PYX4V965w0QqObsLqan8P8fH5G/86qm+ry7e/VG5j/VN3g8XL+S3U9P7+9qGVvbi84VJfV3/PXKDqD6jfSIQ2orvDjL95hqrqubqD6EwGvqz82ITD/FVXQH5qF+c8EI/2rt9e3F9UN/l3zsKlLyTPhkxim4slXX4d9vDHCSbzZ4R99QMdCUQkGsNvOwoQ4qM4SX0sgH8m6QhYzjjN1cLgCRNzE8hSh0Qm1wvb3qdhW3EnrohP/GuZha0rCrCv174o4YfjMCbkk4/X9PW+LqUTZYnDuUcKzeBmVmy240mLd5ImQLtpZ5YYHZpniQcGjR5uzx9a4wBpvIOYxEr2TNXvs56XxDknMh/6OhnbdWH/F1Kht6EuhNBkY8RF+8YnISkrsLt9ZgMg0ArWMXTTymouTpxPrlBaUo+YVfj0syao9U7PlJLa5nG0wO06cPz3EqLXJNpLHpTFSu2/U2Ld0uxMLn5e2MlW0XQfUwDoUpqYudvfVkFgnxzTwZYxrDQTdsD52Fi5Dv9rtwZ7P2CEu2mZTPsZLXK97uF9payZ5XI4xLC6S5NkEP54r66TG3REWudLIRNjWtLAXbNvdcK1mE75KNPcD5AJb4iNx9SchI4mRFt0RAImfNh3rby0WvSC6tPW7URFTiOGI3v/4Rj9m3UO4VoxWOD3YZcHmb6pw2vnDamqUk5FlQWEwEgyIjMoEJr4Ng38AOuJPzA=='
+          open('patch_v104.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          pip install -q edge-tts
+          edge-tts --voice fa-IR-FaridNeural --rate=+10% --text "به همه مراکز فرماندهی مرزی. اعلام آماده باش. همه مراکز در حالت آماده باش و دفاع قرار بگیرید." --write-media broadcast_fa.mp3
+          python3 patch_v104.py
+          sed -i 's/v=103/v=104/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q b64test.txt || true
+          git rm -q .github/workflows/apply-v104.yml
+          git add index.html sim.js broadcast_fa.mp3
+          git commit -m "v104: real spoken Persian broadcast audio file"
+          git push
