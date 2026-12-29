@@ -1,0 +1,26 @@
+name: Apply v105
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = 'eNrFVkuP2zYQvvtXEHuIpKxXFeUV1oG7BdIE6ako8kB6KHqgJcpiLZMMSa3XKPzfM6REWbK9zm4vNWDLHM58nMc3I7KNFMogJiYa3cMjFpLyMNBsE/+jgymiPBcF46v7oDHlzTyIYkVJEUYTAupXV1cIPqxEIcnRq1doqQQpcqLNV8Fy+mtTRujfCXKfXHBtkFY52JE8zgHGWI2Sqs+iUTkNo4XdjpdOBlonYIsR1GoI9Bth3AKs4hX8ix9I3VDYx3HijSw0GHKam3DlNP0KQAqqDePEMME7L7QhygBiZ62oaRRvV3sIe0K0ppA3ghhHesL/92xUcoTEvjWk+MBqQ5VFqmRsdtJmJKjYqpLgfeCkpaLfGqjxrk/ZbJ6MkeuLyPUBuRbbDrg+C5wmR8hyfQlZrntkSckaOBg44SkyvgNku/VxUHjsJCM23I2P19Xw+D/JA/1cEekOH+nljXqw5pxu0YdaEDNL3ypFdiFO0ttetxQKhTWFVgJVcIehn5FVgH/X11D4DuzRdhn6CWUYxxm6QeCmw/+L/Q07vxNTxYbwKnxEryGIeQSPJJ6nC7T3PK5i75B7LqxEPFClyUbWLl3pY3AUgdiMivh+x8mG5fodyBXVWriEW63YVCCoRF30WbvB825vzSk9ZDjtpMq2TS++7aTEGJKve3ESJ4nfUrSmRNPBHs7+S2vPsnO9XcmW735dy5alfi3XLbf8WleRS6FfWxd9Mp43L0au85pyX8iyFpBZUG9L8wmCceXMjm2Wp1MgxFOHNUUje+eZsyksI5fxipp3FQHH6vfEkDC5yEcL2PGRFy3jQuepIrwQm9CyLbWkbGk3OyoL15emFdeHYcWXbg3xW94Z1dAjpPJS5/Oy7/wlONYNFZCetn6KbevD1scBnY76nJ+lEz/ik2Vogr0lOO/LzcvWpX69aq2fRwex7Q5vlKLcfGGbPhXeA03NV+vEW7cbto5MrenATfooBQcARupPwIYv4shkljkLdG0DmUeDONo3mUMbuSbwMC1/6JzVNTF2FEyRWOFzORO4L4yGkikaONmZiYyzftYD1jPi7LV+FOibQZz4JYb+sNb0TZ8NCMCXErA6xCfvBqA9SGi7FDL0uDgazqRes91LR5vW2YLaNoa+u/+lvxr4+pj0SeZc4o4lgklfwByXFzjs2nV8tDhyQ6SXaJKepUl6hibpGZrcHe4alifpRZ64oHqlH0V118eU4OwlhsN04PkgHRDBgSfel6d5knbVb91OW5p0uOkAFqK1R4vGhB0PYF7u4Ne1LtiA+R7lxOQVCilcJPZoP0W32WHS75+8pNp5reF9K2sCM5oA/eGLo8npNT/Ynr3rbxUzNNTRRCrGTRhI6wZw9gEnWRBNvgOeGrp1'
+          open('patch_v105.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          python3 patch_v105.py
+          sed -i 's/v=104/v=105/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v105.yml
+          git add index.html sim.js
+          git commit -m "v105: military radio effect on broadcast voice"
+          git push
