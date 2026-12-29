@@ -1,1 +1,26 @@
-PLACEHOLDER
+name: Apply v93
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = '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'
+          open('patch_v93.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          python3 patch_v93.py
+          sed -i 's/v=92/v=93/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v93.yml
+          git add index.html sim.js
+          git commit -m "v93: move sound, follow camera and guide buttons into management dashboard"
+          git push
