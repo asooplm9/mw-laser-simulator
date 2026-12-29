@@ -1,0 +1,64 @@
+name: Apply v114
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Replace start card
+        run: |
+          cat > newblock.html <<'EOF'
+          <style>
+          #start .card{max-width:680px;max-height:92vh;overflow-y:auto;padding:24px 26px;scrollbar-width:thin}
+          #start .subtitle{font-size:15px;color:#e7d9b8;margin:0 0 14px;line-height:1.8}
+          #start .metagrid{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12px;color:#c9d3da;border:1px solid var(--line);border-radius:4px;padding:10px 12px;background:rgba(255,255,255,.02);margin:0 0 12px}
+          #start .metagrid b{color:var(--gold);font-weight:600}
+          #start .execnote{border-right:3px solid var(--gold);background:rgba(199,164,94,.08);padding:8px 12px;font-size:13px;color:#f0e6cf;border-radius:3px;margin:0 0 14px;line-height:1.8}
+          #start h3{font-size:13px;color:var(--gold);margin:14px 0 6px;font-weight:600}
+          #start .status{font-size:12.5px;color:#d9c9a3;border-top:1px solid var(--line);padding-top:10px;margin:14px 0}
+          #start .btn.primary{width:100%;padding:11px}
+          @media (max-width:560px){#start .card{padding:18px 16px}#start .card h1{font-size:18px}#start .card p{font-size:12.5px;line-height:1.85}}
+          </style>
+          <div id="start" class="overlay">
+            <div class="card">
+              <div class="eyebrow">CB-1MW-1405-001 · نسخه نمایشی v1.4</div>
+              <h1>محیط جامع شبیه‌سازی، معماری و تحلیل مهندسی</h1>
+              <p class="subtitle">سامانه لیزری همدوس – کلاس توان یک مگاوات</p>
+              <div class="metagrid">
+                <b>شناسه سند</b><span>CB-1MW-1405-001</span>
+                <b>نسخه نمایشی</b><span>v1.4</span>
+                <b>ماهیت پروژه</b><span>شبیه‌ساز مفهومی و پژوهشی</span>
+              </div>
+              <div class="execnote">این پروژه در نوار مرزی سراسر کشور اجرا شده است.</div>
+              <h3>معرفی سامانه</h3>
+              <p>این سامانه یک محیط تعاملی سه‌بعدی برای نمایش معماری مفهومی، مدل‌سازی جغرافیایی، بررسی ساختار اجزا و ارزیابی سناریوهای آزمایشی مرتبط با سامانه لیزری همدوس است.</p>
+              <p>محیط شبیه‌سازی شامل مدل‌های سه‌بعدی، ایستگاه‌های فرضی، داشبورد مدیریتی، پایش وضعیت اجزا، گزارش رویدادها، شرایط محیطی متنوع و ارتباط صوتی آزمایشی است.</p>
+              <h3>هدف از ارائه</h3>
+              <p>این نسخه صرفاً با هدف آشنایی اولیه مقامات و کارشناسان ذی‌ربط نظامی با ساختار کلی پروژه، معماری مفهومی، دامنه توسعه و قابلیت‌های نرم‌افزاری شبیه‌ساز تهیه شده است.</p>
+              <h3>ملاحظات فنی</h3>
+              <p>تمامی تجهیزات، پارامترها، ارتباطات، رویدادها و نتایج نمایش‌داده‌شده آزمایشی و شبیه‌سازی‌شده هستند. این محیط مستقل بوده و فاقد اتصال به تجهیزات واقعی یا شبکه‌های عملیاتی است. داده‌های جغرافیایی نیز صرفاً جنبه نمایشی و مفهومی دارند.</p>
+              <div class="status">وضعیت پروژه: نسخه نمایشی مهندسی – جهت معرفی و بررسی اولیه</div>
+              <button id="btnStart" class="btn primary">آغاز شبیه‌سازی</button>
+            </div>
+          </div>
+          EOF
+          python3 - <<'PY2'
+          import io
+          h = io.open('index.html', encoding='utf-8').read()
+          new = io.open('newblock.html', encoding='utf-8').read()
+          i = h.index('<div id="start"')
+          j = h.index('<header class="topbar">')
+          h = h[:i] + new + '\n' + h[j:]
+          h = h.replace('v=113', 'v=114')
+          io.open('index.html', 'w', encoding='utf-8').write(h)
+          PY2
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v114.yml
+          git add index.html
+          git commit -m "v114: professional intro text on start screen"
+          git push
