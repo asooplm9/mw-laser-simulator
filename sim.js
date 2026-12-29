@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=100';
-import { addNeighbors } from './neighbors.js?v=100';
-import { addMountainWall } from './mountainwall.js?v=100';
-import { addCables } from './cables.js?v=100';
-import { addTunnels } from './tunnels.js?v=100';
-import { addMountainTunnels } from './mtntunnels.js?v=100';
-import { addAllLabels } from './alllabels.js?v=100';
-import { addTransmission } from './transmission.js?v=100';
-import { addDefenseExtra } from './defense_extra.js?v=100';
-import { addDrone } from './drone.js?v=100';
-import { addAnalysis } from './analysis.js?v=100';
-import { attachSpecsUI } from './specsui.js?v=100';
-import { addCommandCenters } from './commandcenters.js?v=100';
-import { addPowerPlants } from './powerplants.js?v=100';
+import { addGeography, addRealCity } from './geo.js?v=101';
+import { addNeighbors } from './neighbors.js?v=101';
+import { addMountainWall } from './mountainwall.js?v=101';
+import { addCables } from './cables.js?v=101';
+import { addTunnels } from './tunnels.js?v=101';
+import { addMountainTunnels } from './mtntunnels.js?v=101';
+import { addAllLabels } from './alllabels.js?v=101';
+import { addTransmission } from './transmission.js?v=101';
+import { addDefenseExtra } from './defense_extra.js?v=101';
+import { addDrone } from './drone.js?v=101';
+import { addAnalysis } from './analysis.js?v=101';
+import { attachSpecsUI } from './specsui.js?v=101';
+import { addCommandCenters } from './commandcenters.js?v=101';
+import { addPowerPlants } from './powerplants.js?v=101';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -2128,7 +2128,8 @@ let uiTick = 0;
   const bFollow = document.createElement('button'); bFollow.textContent = 'دوربین تعقیب هدف'; bFollow.className = 'btn';
   const bGuide = document.createElement('button'); bGuide.textContent = 'راهنمای سامانه'; bGuide.className = 'btn';
   if (tools) tools.append(bSound, bFollow, bGuide); else document.body.append(bSound, bFollow, bGuide);
-  bSound.onclick = () => { SFX_MUTED = !SFX_MUTED; bSound.textContent = SFX_MUTED ? 'صدا: خاموش' : 'صدا: روشن'; bSound.classList.toggle('primary', !SFX_MUTED); if (!SFX_MUTED) { audioCtx(); sfx('click'); } };
+  if (window.__geoAudioCtl) window.__geoAudioCtl.setOn(true);
+  bSound.onclick = () => { SFX_MUTED = !SFX_MUTED; bSound.textContent = SFX_MUTED ? 'صدا: خاموش' : 'صدا: روشن'; bSound.classList.toggle('primary', !SFX_MUTED); if (window.__geoAudioCtl) window.__geoAudioCtl.setOn(!SFX_MUTED); if (!SFX_MUTED) { audioCtx(); sfx('click'); } };
   bFollow.onclick = () => {
     if (S.followThreat) { S.followThreat = null; bFollow.classList.remove('primary'); bFollow.textContent = 'دوربین تعقیب هدف'; return; }
     const alive = threats.filter(t => t.alive); if (!alive.length) { bFollow.textContent = 'هدفی نیست'; setTimeout(() => { if (!S.followThreat) bFollow.textContent = 'دوربین تعقیب هدف'; }, 1500); return; }

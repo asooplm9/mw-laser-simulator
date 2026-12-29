@@ -145,20 +145,14 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
       else if (top.includes('عبور کرد') || top.includes('نفوذ')) alarm();
     }).observe(logEl, { childList: true, subtree: true });
   }
-  const actions = document.getElementById('dashTools');
-  if (actions) {
-    const b = document.createElement('button');
-    b.className = 'btn'; b.id = 'btnSound'; b.textContent = 'صدا: خاموش';
-    b.onclick = () => {
-      audio.on = !audio.on;
+  window.__geoAudioCtl = {
+    setOn(v) {
+      audio.on = !!v;
       if (audio.on) { initAudio(); if (audio.ctx && audio.ctx.state === 'suspended') audio.ctx.resume(); }
-      b.textContent = audio.on ? 'صدا: روشن' : 'صدا: خاموش';
       if (audio.master) audio.master.gain.value = audio.on ? 0.6 : 0;
-    };
-    const pauseBtn = document.getElementById('btnPause');
-    if (pauseBtn && pauseBtn.parentNode === actions) actions.insertBefore(b, pauseBtn.nextSibling);
-    else actions.insertBefore(b, actions.children[1] || null);
-  }
+      return audio.on;
+    }
+  };
 }
 
 // ---------- شهر واقعی قصر شیرین از دادهٔ OpenStreetMap (city.json.gz) ----------
