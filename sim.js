@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=116';
-import { addNeighbors } from './neighbors.js?v=116';
-import { addMountainWall } from './mountainwall.js?v=116';
-import { addCables } from './cables.js?v=116';
-import { addTunnels } from './tunnels.js?v=116';
-import { addMountainTunnels } from './mtntunnels.js?v=116';
-import { addAllLabels } from './alllabels.js?v=116';
-import { addTransmission } from './transmission.js?v=116';
-import { addDefenseExtra } from './defense_extra.js?v=116';
-import { addDrone } from './drone.js?v=116';
-import { addAnalysis } from './analysis.js?v=116';
-import { attachSpecsUI } from './specsui.js?v=116';
-import { addCommandCenters } from './commandcenters.js?v=116';
-import { addPowerPlants } from './powerplants.js?v=116';
+import { addGeography, addRealCity } from './geo.js?v=117';
+import { addNeighbors } from './neighbors.js?v=117';
+import { addMountainWall } from './mountainwall.js?v=117';
+import { addCables } from './cables.js?v=117';
+import { addTunnels } from './tunnels.js?v=117';
+import { addMountainTunnels } from './mtntunnels.js?v=117';
+import { addAllLabels } from './alllabels.js?v=117';
+import { addTransmission } from './transmission.js?v=117';
+import { addDefenseExtra } from './defense_extra.js?v=117';
+import { addDrone } from './drone.js?v=117';
+import { addAnalysis } from './analysis.js?v=117';
+import { attachSpecsUI } from './specsui.js?v=117';
+import { addCommandCenters } from './commandcenters.js?v=117';
+import { addPowerPlants } from './powerplants.js?v=117';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -828,13 +828,14 @@ function mtnSide(x, z) { return Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : (z
     const len = Math.hypot(ms.x, ms.z) || 1;
     const dx = ms.x / len, dz = ms.z / len;
     const tx = -dz, tz = dx;
-    const pcl = (x, z) => { const e = Math.max(Math.abs(x), Math.abs(z)); if (e > 144) { const k = 144 / e; return [x * k, z * k]; } return [x, z]; };
-    let [px, pz] = pcl(ms.x + tx * 5.2, ms.z + tz * 5.2);
+    let ddx = tx, ddz = tz;
+    const endE = (sg) => Math.max(Math.abs(ms.x + ddx * sg * 13.7), Math.abs(ms.z + ddz * sg * 13.7));
+    const sgn = endE(-1) < endE(1) ? -1 : 1;
+    const px = ms.x + ddx * sgn * 5.2, pz = ms.z + ddz * sgn * 5.2;
     const py = heightAt(px, pz);
     ms.homePos = new THREE.Vector3(ms.x, ms.y, ms.z);
     ms.portalPos = new THREE.Vector3(px, py, pz);
-    const [ix, iz] = pcl(px + tx * 4.2, pz + tz * 4.2);
-    ms.insidePos = new THREE.Vector3(ix, py, iz);
+    ms.insidePos = new THREE.Vector3(px + ddx * sgn * 4.2, py, pz + ddz * sgn * 4.2);
     ms.hideInTunnel = true;
     ms.retract = 0; ms.retractTarget = 0; ms.maintenance = false; ms.maintLeft = 0;
     ms.maintT = 50 + Math.random() * 90;
@@ -1264,7 +1265,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=116').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=117').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1293,7 +1294,7 @@ function playBroadcastVoice() {
       src.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} } src.start();
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=116');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=117');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());

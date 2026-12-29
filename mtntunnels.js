@@ -2,7 +2,9 @@
 export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
   const mCon = new THREE.MeshStandardMaterial({ color: 0x9a9d92, roughness: 0.78, metalness: 0.08 });
   const mDark = new THREE.MeshStandardMaterial({ color: 0x4c5148, roughness: 0.8, metalness: 0.15 });
+  const mLining = new THREE.MeshStandardMaterial({ color: 0x6a6f66, roughness: 0.85, metalness: 0.1, side: THREE.DoubleSide });
   const mBlack = new THREE.MeshBasicMaterial({ color: 0x04060a, side: THREE.DoubleSide });
+  const mStrip = new THREE.MeshBasicMaterial({ color: 0xfff0c8 });
   const mLamp = new THREE.MeshBasicMaterial({ color: 0xffc66a });
   const mWarn = new THREE.MeshBasicMaterial({ color: 0xffb43c });
   const mRail = new THREE.MeshStandardMaterial({ color: 0xb8c2c8, roughness: 0.35, metalness: 0.75 });
@@ -14,11 +16,16 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
     cap: new THREE.BoxGeometry(3.3, 0.18, 1.25),
     ring: new THREE.TorusGeometry(0.93, 0.17, 8, 20),
     mouth: new THREE.CircleGeometry(0.9, 22),
+    tube: (() => { const g = new THREE.CylinderGeometry(0.9, 0.9, 4.4, 14, 1, true); g.rotateX(Math.PI / 2); return g; })(),
+    floor: new THREE.BoxGeometry(1.8, 0.1, 4.8),
+    end: new THREE.CircleGeometry(0.92, 16),
+    strip: new THREE.BoxGeometry(0.44, 0.07, 0.24),
     lamp: new THREE.SphereGeometry(0.14, 8, 6),
     warn: new THREE.BoxGeometry(2.4, 0.12, 0.06),
   };
   const mats = {
-    pillar: mCon, lintel: mCon, cap: mDark, ring: mDark, mouth: mBlack, lamp: mLamp, warn: mWarn,
+    pillar: mCon, lintel: mCon, cap: mDark, ring: mDark, mouth: mBlack, tube: mLining,
+    floor: mDark, end: mBlack, strip: mStrip, lamp: mLamp, warn: mWarn,
   };
   const defs = {
     pillar: [{ p: [-0.98, 1.2, 0.15] }, { p: [0.98, 1.2, 0.15] }],
@@ -26,18 +33,15 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
     cap: [{ p: [0, 2.93, 0.15] }],
     ring: [{ p: [0, 1.24, 0.62] }],
     mouth: [{ p: [0, 1.24, 0.6] }],
+    tube: [{ p: [0, 1.24, -2.1] }],
+    floor: [{ p: [0, 0.06, -2.2] }],
+    end: [{ p: [0, 1.24, -4.25], r: [0, Math.PI, 0] }],
+    strip: [{ p: [0, 2.02, -0.8] }, { p: [0, 2.02, -2.4] }],
     lamp: [{ p: [0, 3.08, 0.2] }],
     warn: [{ p: [0, 2.34, 0.69] }],
   };
 
   const portals = [];
-  // v116: فقط دهانهٔ تونل دیده می‌شود و هیچ بخشی از دیوار دفاعی (e=148) عبور نمی‌کند
-  const INNER = 144;
-  const clampIn = (x, z) => {
-    const e = Math.max(Math.abs(x), Math.abs(z));
-    if (e > INNER) { const k = INNER / e; return [x * k, z * k]; }
-    return [x, z];
-  };
   const pushIn = (x, z, inward, s) => {
     const len = Math.hypot(x, z) || 1;
     const px = x - (x / len) * inward, pz = z - (z / len) * inward;
@@ -47,20 +51,25 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
   for (const [tx, tz] of [[141, 0], [-141, 0], [0, 141], [0, -141]]) pushIn(tx, tz, 3.2, 0.74);
 
   // دهانهٔ بزرگ ریلی برای هر ایستگاه لیزری، در امتداد خط الرأس
+  // v117: جهت تونل طوری انتخاب می‌شود که انتهای تونل از خط دفاعی (e=148) بیرون نزند
   const skidGeo = new THREE.BoxGeometry(3.0, 22 / 100, 2.8);
   const OFF = 0.78, P_OUT = 5.2, P_IN = 4.2;
+  const BORE = 13.7;
   const railSegs = [];
   let stCount = 0;
   for (const ms of mountainWall.stationObjs) {
     const len = Math.hypot(ms.x, ms.z) || 1;
     const dx = ms.x / len, dz = ms.z / len;
-    const tx = -dz, tz = dx;
-    const [px, pz] = clampIn(ms.x + tx * P_OUT, ms.z + tz * P_OUT);
+    let tx = -dz, tz = dx;
+    const endE = (sg) => Math.max(Math.abs(ms.x + tx * sg * BORE), Math.abs(ms.z + tz * sg * BORE));
+    const sgn = endE(-1) < endE(1) ? -1 : 1;
+    tx *= sgn; tz *= sgn;
+    const px = ms.x + tx * P_OUT, pz = ms.z + tz * P_OUT;
     const py = heightAt(px, pz);
     portals.push([px, pz, 2.0, Math.atan2(-tx, -tz)]);
     // ریل‌ها: از زیر ایستگاه تا دهانه و سپس داخل تونل
-    for (const sgn of [-1, 1]) {
-      const ox = dx * OFF * sgn, oz = dz * OFF * sgn;
+    for (const side of [-1, 1]) {
+      const ox = dx * OFF * side, oz = dz * OFF * side;
       let prev = null;
       for (let i = 0; i <= 4; i++) {
         const k = i / 4;
@@ -70,8 +79,7 @@ export function addMountainTunnels(THREE, scene, heightAt, mountainWall) {
         prev = p;
       }
       const a = new THREE.Vector3(px + ox, py + 0.14, pz + oz);
-      const [bx, bz] = clampIn(px + tx * P_IN + ox, pz + tz * P_IN + oz);
-      const b = new THREE.Vector3(bx, py + 0.14, bz);
+      const b = new THREE.Vector3(px + tx * P_IN + ox, py + 0.14, pz + tz * P_IN + oz);
       railSegs.push([a, b]);
     }
     // صفحهٔ ریلی زیر ایستگاه
