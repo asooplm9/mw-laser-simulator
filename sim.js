@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=96';
-import { addNeighbors } from './neighbors.js?v=96';
-import { addMountainWall } from './mountainwall.js?v=96';
-import { addCables } from './cables.js?v=96';
-import { addTunnels } from './tunnels.js?v=96';
-import { addMountainTunnels } from './mtntunnels.js?v=96';
-import { addAllLabels } from './alllabels.js?v=96';
-import { addTransmission } from './transmission.js?v=96';
-import { addDefenseExtra } from './defense_extra.js?v=96';
-import { addDrone } from './drone.js?v=96';
-import { addAnalysis } from './analysis.js?v=96';
-import { attachSpecsUI } from './specsui.js?v=96';
-import { addCommandCenters } from './commandcenters.js?v=96';
-import { addPowerPlants } from './powerplants.js?v=96';
+import { addGeography, addRealCity } from './geo.js?v=97';
+import { addNeighbors } from './neighbors.js?v=97';
+import { addMountainWall } from './mountainwall.js?v=97';
+import { addCables } from './cables.js?v=97';
+import { addTunnels } from './tunnels.js?v=97';
+import { addMountainTunnels } from './mtntunnels.js?v=97';
+import { addAllLabels } from './alllabels.js?v=97';
+import { addTransmission } from './transmission.js?v=97';
+import { addDefenseExtra } from './defense_extra.js?v=97';
+import { addDrone } from './drone.js?v=97';
+import { addAnalysis } from './analysis.js?v=97';
+import { attachSpecsUI } from './specsui.js?v=97';
+import { addCommandCenters } from './commandcenters.js?v=97';
+import { addPowerPlants } from './powerplants.js?v=97';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -463,6 +463,7 @@ function loadSatellite(tex, onDone) {
     tex.repeat.set((lonX(lonE) - lonX(lonW)) / cols, (latY(latS) - latY(latN)) / rows);
     tex.offset.set((lonX(lonW) - x0) / cols, 1 - (latY(latS) - y0) / rows);
     tex.image = c; tex.needsUpdate = true;
+    if (window.__apronTex) { const at = window.__apronTex; at.image = c; at.wrapS = at.wrapT = THREE.MirroredRepeatWrapping; at.repeat.set(1, 1); at.offset.set(0, 0); at.needsUpdate = true; }
     if (onDone) onDone(cols * rows - failed, cols * rows);
   };
   for (let dy = 0; dy < rows; dy++) for (let dx = 0; dx < cols; dx++) {
@@ -511,14 +512,20 @@ scene.add(farGround);
     cc.b = (cc.b * 0.3 + lum * 0.7) * 0.42 + 0.52;
     return cc;
   };
+  const apronTex = groundTex.clone();
+  apronTex.wrapS = apronTex.wrapT = THREE.MirroredRepeatWrapping;
+  apronTex.repeat.set(1, 1); apronTex.offset.set(0, 0);
+  window.__apronTex = apronTex;
   const makeStrip = (x0, x1, z0, z1, nx, nz) => {
     const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz);
     g.rotateX(-Math.PI / 2);
     g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
     const p = g.attributes.position;
+    const uv = g.attributes.uv;
     const col = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), z = p.getZ(i);
+      uv.setXY(i, (x + 190) / 380, (190 - z) / 380);
       const sx = cl(x), sz = cl(z);
       const ext = Math.max(Math.abs(x), Math.abs(z)) - 190;
       let h = heightAt(sx, sz) - 0.06;
@@ -530,7 +537,7 @@ scene.add(farGround);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98, metalness: 0 }));
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, map: apronTex, roughness: 0.98, metalness: 0 }));
     m.frustumCulled = false;
     scene.add(m);
   };
