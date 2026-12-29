@@ -595,16 +595,7 @@ const wallEmitters = [];
 }
 
 const geoToWorld = (lat, lon) => ({ x: (lon - CENTER_LON) * 111.32 * Math.cos(CENTER_LAT * Math.PI / 180) / KM_PER_UNIT, z: -(lat - CENTER_LAT) * 111.32 / KM_PER_UNIT });
-const cityLabels = [
-  [34.4614, 45.8622, 'سرپل ذهاب', '#ffd9a0'],
-  [34.1406, 45.9203, 'گیلانغرب', '#ffd9a0'],
-  [34.2833, 46.2333, 'کرند غرب', '#ffd9a0'],
-  [34.1078, 46.5306, 'اسلام‌آباد غرب', '#ffd9a0'],
-  [34.3500, 45.3900, 'خانقین', '#b9c7d0'],
-  [33.7500, 45.5500, 'مندلی', '#b9c7d0'],
-  [34.45, 46.15, 'استان کرمانشاه', '#9fd6e8'],
-  [33.70, 45.90, 'استان دیالی · عراق', '#9fb0bb'],
-];
+const cityLabels = [];
 const cityLandmarks = cityLabels.map(([lat, lon, text, color]) => {
   const w = geoToWorld(lat, lon);
   const y = Math.max(heightAt(w.x, w.z), -1) + 2.5;
@@ -612,7 +603,7 @@ const cityLandmarks = cityLabels.map(([lat, lon, text, color]) => {
 });
 const landmarks = [
   ...cityLandmarks,
-  { pos: new THREE.Vector3(0, 16, 0), text: 'قصر شیرین · مرکز فرماندهی اصلی', color: '#ffd9a0' },
+  { pos: new THREE.Vector3(0, 16, 0), text: 'مرکز فرماندهی اصلی', color: '#ffd9a0' },
   { pos: new THREE.Vector3(stations[0].x, stations[0].y + 10, stations[0].z), text: 'کوه‌های مرزی · حلقهٔ ایستگاه‌ها' },
 ];
 addGeography(THREE, scene, heightAt, borderR, landmarks);

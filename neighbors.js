@@ -6,10 +6,10 @@ export function addNeighbors(THREE, scene, heightAt, landmarks) {
   const col = new THREE.Color();
 
   const sides = [
-    { ux: 0, uz: -1, label: 'عراق · اقلیم کردستان', color: '#e6d7b0', forest: 0x2f4a2c, houses: [0xc9b08a, 0xb89d78, 0xd2bd9a] },
-    { ux: 0, uz: 1, label: 'عراق · واسط', color: '#e6d7b0', forest: 0x3d5533, houses: [0xc4ad88, 0xb59a74, 0xcdb692] },
-    { ux: -1, uz: 0, label: 'عراق · دیالی', color: '#e6d7b0', forest: 0x3f5a34, houses: [0xc6b08c, 0xb79c77, 0xd0bb98] },
-    { ux: 1, uz: 0, label: 'ایران · کرمانشاه', color: '#cfe8c0', forest: 0x445c38, houses: [0xc2b294, 0xb3a182, 0xcbbda0] },
+    { ux: 0, uz: -1, label: 'عراق', color: '#e6d7b0', forest: 0x2f4a2c, houses: [0xc9b08a, 0xb89d78, 0xd2bd9a] },
+    { ux: 0, uz: 1, label: 'عراق', color: '#e6d7b0', forest: 0x3d5533, houses: [0xc4ad88, 0xb59a74, 0xcdb692] },
+    { ux: -1, uz: 0, label: 'عراق', color: '#e6d7b0', forest: 0x3f5a34, houses: [0xc6b08c, 0xb79c77, 0xd0bb98] },
+    { ux: 1, uz: 0, label: 'ایران', color: '#cfe8c0', forest: 0x445c38, houses: [0xc2b294, 0xb3a182, 0xcbbda0] },
   ];
   for (const s of sides) { s.tx = -s.uz; s.tz = s.ux; }
 
