@@ -1,0 +1,32 @@
+name: Apply v107
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Process radio audio and patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = 'eNp9jksKAjEQBfc5RXadgMYfqJvBowxt0mqLk4R0nLm+QcGNg6u3eVUUDzmVqjkp0V0blzJFA8KDuwssNEWfAsdrB896WR7BukIYjFUoQg0EtzqXhMGj1L5gaIYh705jt1nvQXPU8hZLw/IDPZm/wGLG14/b7+MAVv02wjQbOhWuZMSqXDhWAxmrv1HQ48fzAsjAT90='
+          open('patch_v107.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          cat > filt.txt <<'EOF'
+          [0:a]highpass=f=500,lowpass=f=2800,equalizer=f=1600:t=q:w=1.2:g=8,acompressor=threshold=-20dB:ratio=6:attack=2:release=100,volume=1.8,volume=eval=frame:volume='if(lt(mod(t\,1.7)\,0.16)+lt(mod(t\,0.61)\,0.035)\,0\,1)'[v];anoisesrc=color=white:amplitude=0.07:d=9,volume=eval=frame:volume='if(lt(mod(t\,1.7)\,0.16)\,1.8\,0.45)'[n];[v][n]amix=inputs=2:duration=first,volume=2[m]
+          EOF
+          npm i --no-save --silent @ffmpeg-installer/linux-x64
+          FF=node_modules/@ffmpeg-installer/linux-x64/ffmpeg
+          $FF -y -hide_banner -loglevel error -i broadcast_fa.mp3 -filter_complex_script filt.txt -map "[m]" -b:a 64k broadcast_radio_v2.mp3
+          python3 patch_v107.py
+          sed -i 's/v=106/v=107/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v107.yml
+          git add index.html sim.js broadcast_radio_v2.mp3
+          git commit -m "v107: radio voice with dropouts and crackle"
+          git push
