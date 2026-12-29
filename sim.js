@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=104';
-import { addNeighbors } from './neighbors.js?v=104';
-import { addMountainWall } from './mountainwall.js?v=104';
-import { addCables } from './cables.js?v=104';
-import { addTunnels } from './tunnels.js?v=104';
-import { addMountainTunnels } from './mtntunnels.js?v=104';
-import { addAllLabels } from './alllabels.js?v=104';
-import { addTransmission } from './transmission.js?v=104';
-import { addDefenseExtra } from './defense_extra.js?v=104';
-import { addDrone } from './drone.js?v=104';
-import { addAnalysis } from './analysis.js?v=104';
-import { attachSpecsUI } from './specsui.js?v=104';
-import { addCommandCenters } from './commandcenters.js?v=104';
-import { addPowerPlants } from './powerplants.js?v=104';
+import { addGeography, addRealCity } from './geo.js?v=105';
+import { addNeighbors } from './neighbors.js?v=105';
+import { addMountainWall } from './mountainwall.js?v=105';
+import { addCables } from './cables.js?v=105';
+import { addTunnels } from './tunnels.js?v=105';
+import { addMountainTunnels } from './mtntunnels.js?v=105';
+import { addAllLabels } from './alllabels.js?v=105';
+import { addTransmission } from './transmission.js?v=105';
+import { addDefenseExtra } from './defense_extra.js?v=105';
+import { addDrone } from './drone.js?v=105';
+import { addAnalysis } from './analysis.js?v=105';
+import { attachSpecsUI } from './specsui.js?v=105';
+import { addCommandCenters } from './commandcenters.js?v=105';
+import { addPowerPlants } from './powerplants.js?v=105';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1251,7 +1251,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_fa.mp3?v=104').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_fa.mp3?v=105').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1276,11 +1276,41 @@ function playBroadcastVoice() {
     const ac = audioCtx();
     if (ac && broadcastVoiceBuf) {
       const src = ac.createBufferSource(); src.buffer = broadcastVoiceBuf;
-      const g = ac.createGain(); g.gain.value = 1.0;
-      src.connect(g); g.connect(ac.destination); src.start();
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380;
+      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
+      const pk = ac.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1700; pk.Q.value = 1.1; pk.gain.value = 7;
+      const sh = ac.createWaveShaper();
+      const curve = new Float32Array(1024);
+      for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * 1.8) * 0.82; }
+      sh.curve = curve; sh.oversample = '2x';
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.15;
+      const g = ac.createGain(); g.gain.value = 1.35;
+      src.connect(hp); hp.connect(lp); lp.connect(pk); pk.connect(sh); sh.connect(comp); comp.connect(g); g.connect(ac.destination);
+      const nlen = Math.floor(ac.sampleRate * 0.5);
+      const nb = ac.createBuffer(1, nlen, ac.sampleRate); const nd = nb.getChannelData(0);
+      for (let i = 0; i < nlen; i++) nd[i] = (Math.random() * 2 - 1) * 0.35;
+      const ns = ac.createBufferSource(); ns.buffer = nb; ns.loop = true;
+      const nf = ac.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 2100; nf.Q.value = 0.7;
+      const ng = ac.createGain(); ng.gain.value = 0.0001;
+      ns.connect(nf); nf.connect(ng); ng.connect(ac.destination);
+      const now = ac.currentTime;
+      ng.gain.setValueAtTime(0.0001, now); ng.gain.exponentialRampToValueAtTime(0.035, now + 0.08);
+      ns.start(now);
+      const o1 = ac.createOscillator(), og1 = ac.createGain(); o1.type = 'square'; o1.frequency.value = 1150;
+      og1.gain.setValueAtTime(0.0001, now); og1.gain.exponentialRampToValueAtTime(0.09, now + 0.01); og1.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      o1.connect(og1); og1.connect(ac.destination); o1.start(now); o1.stop(now + 0.1);
+      src.start(now + 0.12);
+      src.onended = () => {
+        const t2 = ac.currentTime;
+        ng.gain.setValueAtTime(0.035, t2); ng.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.35);
+        const o2 = ac.createOscillator(), og2 = ac.createGain(); o2.type = 'square'; o2.frequency.value = 780;
+        og2.gain.setValueAtTime(0.0001, t2); og2.gain.exponentialRampToValueAtTime(0.07, t2 + 0.015); og2.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.18);
+        o2.connect(og2); og2.connect(ac.destination); o2.start(t2); o2.stop(t2 + 0.2);
+        setTimeout(() => { try { ns.stop(); } catch (e) {} }, 450);
+      };
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_fa.mp3?v=104');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_fa.mp3?v=105');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
