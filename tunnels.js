@@ -11,24 +11,25 @@ export function addTunnels(THREE, scene, heightAt, landmarks) {
   tubeGeo.rotateX(Math.PI / 2);
   const ribGeo = new THREE.TorusGeometry(2.06, 0.2, 6, 20);
 
+  // دهانه داخل کوه و تیوب کاملاً زیر کوه؛ انتهای تیوب ۱۴۴ است و به دیوار دفاعی روی تیغه (۱۴۸) نمی‌رسد
   const along = [-88, -30, 30, 88];
+  const DEPTH = 122;
   let count = 0;
 
   const sides = [
-    { name: 'شرق', make: t => [112, t] },
-    { name: 'غرب', make: t => [-112, t] },
-    { name: 'جنوب', make: t => [t, 112] },
-    { name: 'شمال', make: t => [t, -112] },
+    { name: 'شرق', make: t => [DEPTH, t], rot: -Math.PI / 2 },
+    { name: 'غرب', make: t => [-DEPTH, t], rot: Math.PI / 2 },
+    { name: 'جنوب', make: t => [t, DEPTH], rot: Math.PI },
+    { name: 'شمال', make: t => [t, -DEPTH], rot: 0 },
   ];
 
   for (const side of sides) {
     for (let i = 0; i < along.length; i++) {
       const [x, z] = side.make(along[i]);
       const y = heightAt(x, z);
-      const a = Math.atan2(z, x);
       const g = new THREE.Group();
       g.position.set(x, y, z);
-      g.rotation.y = -Math.PI / 2 - a;
+      g.rotation.y = side.rot;
       scene.add(g);
 
       const p1 = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.8, 2.2), conc); p1.position.set(-3.1, 1.9, 0); g.add(p1);
@@ -41,6 +42,9 @@ export function addTunnels(THREE, scene, heightAt, landmarks) {
       const tube = new THREE.Mesh(tubeGeo, lining); tube.position.set(0, 1.9, -11.2); g.add(tube);
       const end = new THREE.Mesh(new THREE.CircleGeometry(1.98, 20), black); end.position.set(0, 1.9, -22.1); end.rotation.y = Math.PI; g.add(end);
       const floor = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 22), dark); floor.position.set(0, 0.08, -11); g.add(floor);
+
+      // پی و زیرسازی که در دامنه فرو می‌رود تا دهانه روی شیب شناور نباشد
+      const base = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.6, 3.2), dark); base.position.set(0, -2.2, 0.2); g.add(base);
 
       for (let r = 1; r <= 5; r++) {
         const rib = new THREE.Mesh(ribGeo, dark); rib.position.set(0, 1.9, -r * 3.8); g.add(rib);
