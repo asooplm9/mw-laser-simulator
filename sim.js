@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=115';
-import { addNeighbors } from './neighbors.js?v=115';
-import { addMountainWall } from './mountainwall.js?v=115';
-import { addCables } from './cables.js?v=115';
-import { addTunnels } from './tunnels.js?v=115';
-import { addMountainTunnels } from './mtntunnels.js?v=115';
-import { addAllLabels } from './alllabels.js?v=115';
-import { addTransmission } from './transmission.js?v=115';
-import { addDefenseExtra } from './defense_extra.js?v=115';
-import { addDrone } from './drone.js?v=115';
-import { addAnalysis } from './analysis.js?v=115';
-import { attachSpecsUI } from './specsui.js?v=115';
-import { addCommandCenters } from './commandcenters.js?v=115';
-import { addPowerPlants } from './powerplants.js?v=115';
+import { addGeography, addRealCity } from './geo.js?v=116';
+import { addNeighbors } from './neighbors.js?v=116';
+import { addMountainWall } from './mountainwall.js?v=116';
+import { addCables } from './cables.js?v=116';
+import { addTunnels } from './tunnels.js?v=116';
+import { addMountainTunnels } from './mtntunnels.js?v=116';
+import { addAllLabels } from './alllabels.js?v=116';
+import { addTransmission } from './transmission.js?v=116';
+import { addDefenseExtra } from './defense_extra.js?v=116';
+import { addDrone } from './drone.js?v=116';
+import { addAnalysis } from './analysis.js?v=116';
+import { attachSpecsUI } from './specsui.js?v=116';
+import { addCommandCenters } from './commandcenters.js?v=116';
+import { addPowerPlants } from './powerplants.js?v=116';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -828,11 +828,14 @@ function mtnSide(x, z) { return Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : (z
     const len = Math.hypot(ms.x, ms.z) || 1;
     const dx = ms.x / len, dz = ms.z / len;
     const tx = -dz, tz = dx;
-    const px = ms.x + tx * 5.2, pz = ms.z + tz * 5.2;
+    const pcl = (x, z) => { const e = Math.max(Math.abs(x), Math.abs(z)); if (e > 144) { const k = 144 / e; return [x * k, z * k]; } return [x, z]; };
+    let [px, pz] = pcl(ms.x + tx * 5.2, ms.z + tz * 5.2);
     const py = heightAt(px, pz);
     ms.homePos = new THREE.Vector3(ms.x, ms.y, ms.z);
     ms.portalPos = new THREE.Vector3(px, py, pz);
-    ms.insidePos = new THREE.Vector3(px + tx * 4.2, py, pz + tz * 4.2);
+    const [ix, iz] = pcl(px + tx * 4.2, pz + tz * 4.2);
+    ms.insidePos = new THREE.Vector3(ix, py, iz);
+    ms.hideInTunnel = true;
     ms.retract = 0; ms.retractTarget = 0; ms.maintenance = false; ms.maintLeft = 0;
     ms.maintT = 50 + Math.random() * 90;
     stations.push(ms);
@@ -1261,7 +1264,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=115').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=116').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1290,7 +1293,7 @@ function playBroadcastVoice() {
       src.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} } src.start();
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=115');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=116');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -1352,7 +1355,7 @@ function resetSim() {
     st.state = 'idle'; st.target = null; st.killLeft = 0; st.coop = 0;
     st.heat = 0; st.effQ = st.quality; st.link = true; st.linkT = 0; st.offline = false; st.offT = 0;
     st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b); st.damageLeft = 0; st.damageTotal = 0;
-    if (st.homePos) { st.retract = 0; st.retractTarget = 0; st.maintenance = false; st.maintLeft = 0; st.maintT = 50 + Math.random() * 90; st.group.position.copy(st.homePos); }
+    if (st.homePos) { st.retract = 0; st.retractTarget = 0; st.maintenance = false; st.maintLeft = 0; st.maintT = 50 + Math.random() * 90; st.group.position.copy(st.homePos); st.group.visible = true; }
   }
   S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3; S.wallFlash = 0;
   S.waveStationKills = 0; S.waveWallKills = 0; S.waveMissileKills = 0; S.waveReported = false; S.dayT = 0; S.missilesFired = 0;
@@ -1406,6 +1409,7 @@ function slideStation(st, dt) {
     const k = (t - 0.42) / 0.58;
     st.group.position.set(p.x + (q.x - p.x) * k, p.y + (q.y - p.y) * k, p.z + (q.z - p.z) * k);
   }
+  st.group.visible = !st.hideInTunnel || t < 0.55;
 }
 function nearestStation(th) {
   let best = null, bd = 1e9;
