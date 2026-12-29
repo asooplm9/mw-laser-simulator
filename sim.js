@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=93';
-import { addNeighbors } from './neighbors.js?v=93';
-import { addMountainWall } from './mountainwall.js?v=93';
-import { addCables } from './cables.js?v=93';
-import { addTunnels } from './tunnels.js?v=93';
-import { addMountainTunnels } from './mtntunnels.js?v=93';
-import { addAllLabels } from './alllabels.js?v=93';
-import { addTransmission } from './transmission.js?v=93';
-import { addDefenseExtra } from './defense_extra.js?v=93';
-import { addDrone } from './drone.js?v=93';
-import { addAnalysis } from './analysis.js?v=93';
-import { attachSpecsUI } from './specsui.js?v=93';
-import { addCommandCenters } from './commandcenters.js?v=93';
-import { addPowerPlants } from './powerplants.js?v=93';
+import { addGeography, addRealCity } from './geo.js?v=94';
+import { addNeighbors } from './neighbors.js?v=94';
+import { addMountainWall } from './mountainwall.js?v=94';
+import { addCables } from './cables.js?v=94';
+import { addTunnels } from './tunnels.js?v=94';
+import { addMountainTunnels } from './mtntunnels.js?v=94';
+import { addAllLabels } from './alllabels.js?v=94';
+import { addTransmission } from './transmission.js?v=94';
+import { addDefenseExtra } from './defense_extra.js?v=94';
+import { addDrone } from './drone.js?v=94';
+import { addAnalysis } from './analysis.js?v=94';
+import { attachSpecsUI } from './specsui.js?v=94';
+import { addCommandCenters } from './commandcenters.js?v=94';
+import { addPowerPlants } from './powerplants.js?v=94';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1339,6 +1339,8 @@ function simulate(dt) {
     if (!th.inside && eM < MTN_E - 4) {
       th.inside = true;
       logLine('رادار کوهستان: ' + KIND_FA[th.kind] + ' از تاج کوهستان گذشت · هدف: ' + (th.tgtKind === 'station' ? 'ایستگاه لیزری کوهستان' : 'مرکز فرماندهی کوهستان'), 'radar');
+      wallKill(th);
+      continue;
     }
   }
   updateMissiles(dt);
@@ -1412,7 +1414,7 @@ function simulate(dt) {
         const isHelper = !!best.assigned;
         if (isHelper) best.helpers.push(st); else best.assigned = st;
         st.target = best; st.state = 'firing';
-        st.killLeft = (4.2 / Math.max(0.35, st.effQ) + 0.5) * (isHelper ? 1.5 : 1);
+        st.killLeft = (0.16 / Math.max(0.5, st.effQ)) * (isHelper ? 1.5 : 1);
         if (!st.link) logLine(st.name + ': رهگیری در حالت خودکار (بدون مرکز)', 'ai');
         st.lampMat.color.setHex(0x5fd8ff);
         logLine('هوش مصنوعی: ' + st.name + (isHelper ? ' به عنوان پشتیبان به کمک آمد' : ' پیشنهاد شد') + (isHelper ? '' : ' (اطمینان ' + fa(Math.round(70 + st.quality * 25 + Math.random() * 5)) + '٪) · مرکز تایید کرد'), 'ai');
