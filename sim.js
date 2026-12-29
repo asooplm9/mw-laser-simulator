@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=80';
-import { addNeighbors } from './neighbors.js?v=80';
-import { addMountainWall } from './mountainwall.js?v=80';
-import { addCables } from './cables.js?v=80';
-import { addTunnels } from './tunnels.js?v=80';
-import { addMountainTunnels } from './mtntunnels.js?v=80';
-import { addAllLabels } from './alllabels.js?v=80';
-import { addTransmission } from './transmission.js?v=80';
-import { addDefenseExtra } from './defense_extra.js?v=80';
-import { addDrone } from './drone.js?v=80';
-import { addAnalysis } from './analysis.js?v=80';
-import { attachSpecsUI } from './specsui.js?v=80';
-import { addCommandCenters } from './commandcenters.js?v=80';
-import { addPowerPlants } from './powerplants.js?v=80';
+import { addGeography, addRealCity } from './geo.js?v=81';
+import { addNeighbors } from './neighbors.js?v=81';
+import { addMountainWall } from './mountainwall.js?v=81';
+import { addCables } from './cables.js?v=81';
+import { addTunnels } from './tunnels.js?v=81';
+import { addMountainTunnels } from './mtntunnels.js?v=81';
+import { addAllLabels } from './alllabels.js?v=81';
+import { addTransmission } from './transmission.js?v=81';
+import { addDefenseExtra } from './defense_extra.js?v=81';
+import { addDrone } from './drone.js?v=81';
+import { addAnalysis } from './analysis.js?v=81';
+import { attachSpecsUI } from './specsui.js?v=81';
+import { addCommandCenters } from './commandcenters.js?v=81';
+import { addPowerPlants } from './powerplants.js?v=81';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1664,6 +1664,20 @@ btnTech.onclick = () => {
   techGroup.visible = !techGroup.visible;
   btnTech.classList.toggle('primary', techGroup.visible);
 };
+let toastT = null;
+function showToast(text) {
+  const el = $('toast'); if (!el) return;
+  el.textContent = text; el.classList.remove('hidden');
+  if (toastT) clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.add('hidden'), 3400);
+}
+function manualInfo() {
+  const el = $('mSelInfo'); if (!el) return;
+  const cnt = $('mCount') ? (parseInt($('mCount').value) || 6) : 6;
+  const kc = document.querySelector('.chip.kind.on');
+  const k = kc ? kc.dataset.k : 'mix';
+  el.textContent = 'انتخاب: ' + fa(cnt) + ' هدف · نوع ' + (k === 'mix' ? 'ترکیبی' : KIND_FA[k]);
+}
 let showLabels = true;
 const btnLabels = document.createElement('button');
 btnLabels.className = 'btn primary'; btnLabels.textContent = 'اسم‌ها: روشن';
@@ -1780,21 +1794,27 @@ buildStationTable();
 renderTimeline();
 renderWaveSummary();
 let mCountPrev = 6;
-if ($('mCount')) $('mCount').oninput = e => { mCountPrev = parseInt(e.target.value) || 6; if ($('mCountVal')) $('mCountVal').textContent = fa(mCountPrev); };
+if ($('mCount')) $('mCount').oninput = e => { mCountPrev = parseInt(e.target.value) || 6; if ($('mCountVal')) $('mCountVal').textContent = fa(mCountPrev); manualInfo(); };
 document.querySelectorAll('.chip.kind').forEach(c => c.onclick = () => {
   document.querySelectorAll('.chip.kind').forEach(x => x.classList.toggle('on', x === c));
+  manualInfo();
 });
+manualInfo();
 function runCustomWave() {
   const cnt = $('mCount') ? (parseInt($('mCount').value) || 6) : 6;
   const kc = document.querySelector('.chip.kind.on');
   S.tour = false; S.zoom = null; S.cine = false;
   if ($('btnCine')) $('btnCine').classList.remove('primary');
   S.running = true; S.paused = false;
+  startEl.classList.add('hidden');
   resetSim();
   S.waveKind = kc ? kc.dataset.k : 'mix';
   S.count = cnt; if ($('count')) $('count').value = cnt; if ($('countVal')) $('countVal').textContent = fa(cnt);
   startWave();
-  logLine('سناریوی دستی: ' + fa(cnt) + ' هدف · نوع ' + (S.waveKind === 'mix' ? 'ترکیبی' : KIND_FA[S.waveKind]), 'ai');
+  const label = S.waveKind === 'mix' ? 'ترکیبی' : KIND_FA[S.waveKind];
+  logLine('سناریوی دستی: ' + fa(cnt) + ' هدف · نوع ' + label, 'ai');
+  showToast('سناریوی دستی اجرا شد: ' + fa(cnt) + ' هدف · ' + label);
+  if (typeof setDash === 'function') setDash(false);
 }
 if ($('btnCustom')) $('btnCustom').onclick = runCustomWave;
 if ($('btnDamage')) $('btnDamage').onclick = () => {

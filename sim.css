@@ -200,3 +200,7 @@ body::after{content:"";position:fixed;inset:0;z-index:6;pointer-events:none;back
   .sttbl td.stnm{max-width:76px}
   .timeline{max-height:130px}
 }
+
+.toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:70;background:rgba(14,24,28,.96);border:1px solid rgba(199,164,94,.55);border-top:2px solid var(--gold);border-radius:5px;padding:9px 16px;font-size:12px;color:#f4e9cf;box-shadow:0 10px 30px rgba(0,0,0,.5);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.hidden{display:none}
+@media (max-width:880px){.toast{top:54px;font-size:11px;padding:8px 12px}}

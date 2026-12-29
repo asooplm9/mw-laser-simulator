@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>سامانهٔ شبیه‌سازی مهندسی سامانهٔ همدوس ۱ مگاواتی</title>
-<link rel="stylesheet" href="./sim.css?v=80">
+<link rel="stylesheet" href="./sim.css?v=81">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
@@ -213,6 +213,7 @@
           <button class="chip kind" data-k="jet">جت</button>
           <button class="chip kind" data-k="missile">موشک</button>
         </div>
+        <div id="mSelInfo" class="dash-note" style="margin-top:8px">انتخاب: ۶ هدف · نوع ترکیبی</div>
         <div class="dash-tools" style="margin-top:8px">
           <button id="btnCustom" class="btn primary">اجرای سناریوی دستی</button>
         </div>
@@ -269,6 +270,7 @@
   </div>
 </div>
 <div id="tip" class="tip hidden"></div>
-<script type="module" src="./sim.js?v=80"></script>
+<div id="toast" class="toast hidden"></div>
+<script type="module" src="./sim.js?v=81"></script>
 </body>
 </html>
