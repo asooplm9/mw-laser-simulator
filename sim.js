@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=95';
-import { addNeighbors } from './neighbors.js?v=95';
-import { addMountainWall } from './mountainwall.js?v=95';
-import { addCables } from './cables.js?v=95';
-import { addTunnels } from './tunnels.js?v=95';
-import { addMountainTunnels } from './mtntunnels.js?v=95';
-import { addAllLabels } from './alllabels.js?v=95';
-import { addTransmission } from './transmission.js?v=95';
-import { addDefenseExtra } from './defense_extra.js?v=95';
-import { addDrone } from './drone.js?v=95';
-import { addAnalysis } from './analysis.js?v=95';
-import { attachSpecsUI } from './specsui.js?v=95';
-import { addCommandCenters } from './commandcenters.js?v=95';
-import { addPowerPlants } from './powerplants.js?v=95';
+import { addGeography, addRealCity } from './geo.js?v=96';
+import { addNeighbors } from './neighbors.js?v=96';
+import { addMountainWall } from './mountainwall.js?v=96';
+import { addCables } from './cables.js?v=96';
+import { addTunnels } from './tunnels.js?v=96';
+import { addMountainTunnels } from './mtntunnels.js?v=96';
+import { addAllLabels } from './alllabels.js?v=96';
+import { addTransmission } from './transmission.js?v=96';
+import { addDefenseExtra } from './defense_extra.js?v=96';
+import { addDrone } from './drone.js?v=96';
+import { addAnalysis } from './analysis.js?v=96';
+import { attachSpecsUI } from './specsui.js?v=96';
+import { addCommandCenters } from './commandcenters.js?v=96';
+import { addPowerPlants } from './powerplants.js?v=96';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -491,22 +491,11 @@ farGround.position.y = -60;
 farGround.frustumCulled = false;
 scene.add(farGround);
 
-// ---------- v95: seamless outer terrain apron so top views blend into surroundings ----------
+// ---------- v96: seamless outer terrain frame (no overlap with terrain) ----------
 {
-  const AS = 10400, AN = 240;
-  const ag = new THREE.PlaneGeometry(AS, AS, AN, AN);
-  ag.rotateX(-Math.PI / 2);
-  const ap = ag.attributes.position;
-  const acol = new Float32Array(ap.count * 3);
-  const cl = v => Math.max(-188, Math.min(188, v));
+  const cl = v => Math.max(-190, Math.min(190, v));
   const cc = new THREE.Color();
-  for (let i = 0; i < ap.count; i++) {
-    const x = ap.getX(i), z = ap.getZ(i);
-    const sx = cl(x), sz = cl(z);
-    let h = heightAt(sx, sz) - 0.22;
-    const ext = Math.max(Math.abs(x), Math.abs(z)) - 188;
-    if (ext > 0) h += 0.55 * Math.sin(x * 0.012 + z * 0.009) + 0.35 * Math.sin(z * 0.021 - x * 0.013);
-    ap.setY(i, h);
+  const apronColor = (sx, sz) => {
     const northSq = Math.abs(sz) >= Math.abs(sx) && sz < 0;
     const westSq = Math.abs(sx) > Math.abs(sz) && sx < 0;
     const eastSq = Math.abs(sx) > Math.abs(sz) && sx > 0;
@@ -517,16 +506,39 @@ scene.add(farGround);
     else if (westSq) { cc.copy(cSand).lerp(cDry, n1 * 0.5); if (n2 > 0.6) cc.lerp(cField, 0.5); }
     else { cc.copy(cSand).lerp(cDry, n1 * 0.4); if (n2 > 0.68) cc.lerp(cField, 0.35); }
     const lum = cc.r * 0.35 + cc.g * 0.45 + cc.b * 0.2;
-    let r = cc.r * 0.3 + lum * 0.7, g = cc.g * 0.3 + lum * 0.7, b = cc.b * 0.3 + lum * 0.7;
-    r = r * 0.42 + 0.56; g = g * 0.42 + 0.55; b = b * 0.42 + 0.52;
-    const var2 = 0.94 + 0.06 * Math.sin(x * 0.05 + z * 0.04);
-    acol[i * 3] = r * var2; acol[i * 3 + 1] = g * var2; acol[i * 3 + 2] = b * var2;
-  }
-  ag.setAttribute('color', new THREE.BufferAttribute(acol, 3));
-  ag.computeVertexNormals();
-  const apron = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98, metalness: 0 }));
-  apron.frustumCulled = false;
-  scene.add(apron);
+    cc.r = (cc.r * 0.3 + lum * 0.7) * 0.42 + 0.56;
+    cc.g = (cc.g * 0.3 + lum * 0.7) * 0.42 + 0.55;
+    cc.b = (cc.b * 0.3 + lum * 0.7) * 0.42 + 0.52;
+    return cc;
+  };
+  const makeStrip = (x0, x1, z0, z1, nx, nz) => {
+    const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz);
+    g.rotateX(-Math.PI / 2);
+    g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    const p = g.attributes.position;
+    const col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i);
+      const sx = cl(x), sz = cl(z);
+      const ext = Math.max(Math.abs(x), Math.abs(z)) - 190;
+      let h = heightAt(sx, sz) - 0.06;
+      if (ext > 4) h += (0.55 * Math.sin(x * 0.012 + z * 0.009) + 0.35 * Math.sin(z * 0.021 - x * 0.013)) * Math.min(1, (ext - 4) / 40);
+      p.setY(i, h);
+      const c = apronColor(sx, sz);
+      const v = 0.95 + 0.05 * Math.sin(x * 0.05 + z * 0.04);
+      col[i * 3] = c.r * v; col[i * 3 + 1] = c.g * v; col[i * 3 + 2] = c.b * v;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98, metalness: 0 }));
+    m.frustumCulled = false;
+    scene.add(m);
+  };
+  const A = 5200, E = 190;
+  makeStrip(-A, A, -A, -E, 140, 22);
+  makeStrip(-A, A, E, A, 140, 22);
+  makeStrip(-A, -E, -E, E, 22, 14);
+  makeStrip(E, A, -E, E, 22, 14);
 }
 
 const c2pos = new THREE.Vector3(0, heightAt(0, 0), 0);
