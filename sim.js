@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=79';
-import { addNeighbors } from './neighbors.js?v=79';
-import { addMountainWall } from './mountainwall.js?v=79';
-import { addCables } from './cables.js?v=79';
-import { addTunnels } from './tunnels.js?v=79';
-import { addMountainTunnels } from './mtntunnels.js?v=79';
-import { addAllLabels } from './alllabels.js?v=79';
-import { addTransmission } from './transmission.js?v=79';
-import { addDefenseExtra } from './defense_extra.js?v=79';
-import { addDrone } from './drone.js?v=79';
-import { addAnalysis } from './analysis.js?v=79';
-import { attachSpecsUI } from './specsui.js?v=79';
-import { addCommandCenters } from './commandcenters.js?v=79';
-import { addPowerPlants } from './powerplants.js?v=79';
+import { addGeography, addRealCity } from './geo.js?v=80';
+import { addNeighbors } from './neighbors.js?v=80';
+import { addMountainWall } from './mountainwall.js?v=80';
+import { addCables } from './cables.js?v=80';
+import { addTunnels } from './tunnels.js?v=80';
+import { addMountainTunnels } from './mtntunnels.js?v=80';
+import { addAllLabels } from './alllabels.js?v=80';
+import { addTransmission } from './transmission.js?v=80';
+import { addDefenseExtra } from './defense_extra.js?v=80';
+import { addDrone } from './drone.js?v=80';
+import { addAnalysis } from './analysis.js?v=80';
+import { attachSpecsUI } from './specsui.js?v=80';
+import { addCommandCenters } from './commandcenters.js?v=80';
+import { addPowerPlants } from './powerplants.js?v=80';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1053,10 +1053,10 @@ function startWave() {
   const secs = [];
   for (let k = 0; k < nsec; k++) secs.push(base + k * (Math.PI * 2 / nsec) + (Math.random() - 0.5) * 0.5);
   if (nsec > 1) logLine('رادار: حملهٔ همزمان از ' + fa(nsec) + ' جهت شناسایی شد', 'radar');
-  const wv = S.wave;
+  const wv = S.wave; const wq = (S.waveSeq = (S.waveSeq || 0) + 1);
   for (let i = 0; i < n; i++) {
     const sec = secs[i % nsec];
-    setTimeout(() => { if (S.running && !S.paused && S.wave === wv && !S.waveReported) spawnThreat(wv, sec); }, i * 250);
+    setTimeout(() => { if (S.running && !S.paused && S.waveSeq === wq && S.wave === wv && !S.waveReported) spawnThreat(wv, sec); }, i * 250);
   }
   S.nextWaveIn = 6;
 }
