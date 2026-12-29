@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=103';
-import { addNeighbors } from './neighbors.js?v=103';
-import { addMountainWall } from './mountainwall.js?v=103';
-import { addCables } from './cables.js?v=103';
-import { addTunnels } from './tunnels.js?v=103';
-import { addMountainTunnels } from './mtntunnels.js?v=103';
-import { addAllLabels } from './alllabels.js?v=103';
-import { addTransmission } from './transmission.js?v=103';
-import { addDefenseExtra } from './defense_extra.js?v=103';
-import { addDrone } from './drone.js?v=103';
-import { addAnalysis } from './analysis.js?v=103';
-import { attachSpecsUI } from './specsui.js?v=103';
-import { addCommandCenters } from './commandcenters.js?v=103';
-import { addPowerPlants } from './powerplants.js?v=103';
+import { addGeography, addRealCity } from './geo.js?v=104';
+import { addNeighbors } from './neighbors.js?v=104';
+import { addMountainWall } from './mountainwall.js?v=104';
+import { addCables } from './cables.js?v=104';
+import { addTunnels } from './tunnels.js?v=104';
+import { addMountainTunnels } from './mtntunnels.js?v=104';
+import { addAllLabels } from './alllabels.js?v=104';
+import { addTransmission } from './transmission.js?v=104';
+import { addDefenseExtra } from './defense_extra.js?v=104';
+import { addDrone } from './drone.js?v=104';
+import { addAnalysis } from './analysis.js?v=104';
+import { attachSpecsUI } from './specsui.js?v=104';
+import { addCommandCenters } from './commandcenters.js?v=104';
+import { addPowerPlants } from './powerplants.js?v=104';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -63,7 +63,7 @@ function audioCtx() {
   if (AC && AC.state === 'suspended') AC.resume();
   return AC;
 }
-document.addEventListener('pointerdown', () => { const ac = audioCtx(); if (ac && ac.state === 'suspended') ac.resume(); }, true);
+document.addEventListener('pointerdown', () => { const ac = audioCtx(); if (ac && ac.state === 'suspended') ac.resume(); try { loadBroadcastVoice(); } catch (e) {} }, true);
 document.addEventListener('touchstart', () => { const ac = audioCtx(); if (ac && ac.state === 'suspended') ac.resume(); }, true);
 function sfxTone(f1, f2, dur, type, vol, delay) {
   const ac = audioCtx(); if (!ac) return;
@@ -1246,7 +1246,19 @@ function updateWeather() {
 }
 updateWeather();
 
-function playBroadcastVoice() {
+let broadcastVoiceBuf = null, broadcastVoiceLoading = false, bcastAudioEl = null;
+function loadBroadcastVoice() {
+  if (broadcastVoiceBuf || broadcastVoiceLoading) return;
+  broadcastVoiceLoading = true;
+  try {
+    fetch('./broadcast_fa.mp3?v=104').then(r => r.arrayBuffer()).then(ab => {
+      const ac = audioCtx();
+      if (!ac) { broadcastVoiceLoading = false; return; }
+      ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
+    }).catch(() => { broadcastVoiceLoading = false; });
+  } catch (e) { broadcastVoiceLoading = false; }
+}
+function speechFallbackVoice() {
   try {
     if (!('speechSynthesis' in window)) return;
     const u = new SpeechSynthesisUtterance('به همه مراکز فرماندهی مرزی. اعلام آماده باش. همه مراکز در حالت آماده باش و دفاع قرار بگیرید.');
@@ -1258,6 +1270,25 @@ function playBroadcastVoice() {
     window.speechSynthesis.speak(u);
   } catch (e) {}
 }
+function playBroadcastVoice() {
+  loadBroadcastVoice();
+  try {
+    const ac = audioCtx();
+    if (ac && broadcastVoiceBuf) {
+      const src = ac.createBufferSource(); src.buffer = broadcastVoiceBuf;
+      const g = ac.createGain(); g.gain.value = 1.0;
+      src.connect(g); g.connect(ac.destination); src.start();
+      return;
+    }
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_fa.mp3?v=104');
+    bcastAudioEl.currentTime = 0;
+    const pr = bcastAudioEl.play();
+    if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
+    return;
+  } catch (e) {}
+  speechFallbackVoice();
+}
+
 let lastBroadcast = -99;
 function broadcastStandby() {
   if (lastBroadcast >= 0 && S.time - lastBroadcast < 4) return;
