@@ -8,7 +8,7 @@ export function addNeighbors(THREE, scene, heightAt, landmarks) {
   const sides = [
     { ux: 0, uz: -1, labels: [{ t: 'ترکیه', a: -95 }, { t: 'ارمنستان', a: 0 }, { t: 'آذربایجان', a: 95 }], color: '#e6d7b0', forest: 0x2f4a2c, houses: [0xc9b08a, 0xb89d78, 0xd2bd9a] },
     { ux: 0, uz: 1, labels: [{ t: 'عربستان', a: -100 }, { t: 'کویت', a: -35 }, { t: 'امارات', a: 35 }, { t: 'عمان', a: 100 }], color: '#9fd6e8', forest: 0x3d5533, houses: [0xc4ad88, 0xb59a74, 0xcdb692] },
-    { ux: -1, uz: 0, labels: [{ t: 'عراق', a: 0 }], color: '#e6d7b0', forest: 0x3f5a34, houses: [0xc6b08c, 0xb79c77, 0xd0bb98] },
+    { ux: -1, uz: 0, labels: [{ t: 'سوریه', a: -105 }, { t: 'عراق', a: 0 }, { t: 'اردن', a: 105 }], color: '#e6d7b0', forest: 0x3f5a34, houses: [0xc6b08c, 0xb79c77, 0xd0bb98] },
     { ux: 1, uz: 0, labels: [{ t: 'ترکمنستان', a: -95 }, { t: 'افغانستان', a: 0 }, { t: 'پاکستان', a: 95 }], color: '#cfe8c0', forest: 0x445c38, houses: [0xc2b294, 0xb3a182, 0xcbbda0] },
   ];
   for (const s of sides) { s.tx = -s.uz; s.tz = s.ux; }
