@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=85';
-import { addNeighbors } from './neighbors.js?v=85';
-import { addMountainWall } from './mountainwall.js?v=85';
-import { addCables } from './cables.js?v=85';
-import { addTunnels } from './tunnels.js?v=85';
-import { addMountainTunnels } from './mtntunnels.js?v=85';
-import { addAllLabels } from './alllabels.js?v=85';
-import { addTransmission } from './transmission.js?v=85';
-import { addDefenseExtra } from './defense_extra.js?v=85';
-import { addDrone } from './drone.js?v=85';
-import { addAnalysis } from './analysis.js?v=85';
-import { attachSpecsUI } from './specsui.js?v=85';
-import { addCommandCenters } from './commandcenters.js?v=85';
-import { addPowerPlants } from './powerplants.js?v=85';
+import { addGeography, addRealCity } from './geo.js?v=86';
+import { addNeighbors } from './neighbors.js?v=86';
+import { addMountainWall } from './mountainwall.js?v=86';
+import { addCables } from './cables.js?v=86';
+import { addTunnels } from './tunnels.js?v=86';
+import { addMountainTunnels } from './mtntunnels.js?v=86';
+import { addAllLabels } from './alllabels.js?v=86';
+import { addTransmission } from './transmission.js?v=86';
+import { addDefenseExtra } from './defense_extra.js?v=86';
+import { addDrone } from './drone.js?v=86';
+import { addAnalysis } from './analysis.js?v=86';
+import { attachSpecsUI } from './specsui.js?v=86';
+import { addCommandCenters } from './commandcenters.js?v=86';
+import { addPowerPlants } from './powerplants.js?v=86';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -651,6 +651,28 @@ window.__cables = addCables(THREE, scene, new THREE.Vector3(2.4, c2pos.y + 10.7,
 window.__tunnels = addTunnels(THREE, scene, heightAt, landmarks);
 window.__transmission = addTransmission(THREE, scene, heightAt, landmarks);
 const extraDef = addDefenseExtra(THREE, scene, heightAt, landmarks);
+
+// v86: فقط یک برچسب برای هر نوع دستگاه (حذف نام‌های تکراری)
+(function dedupeLabels() {
+  const seen = new Set();
+  const keep = [];
+  const norm = (t) => {
+    let k = String(t || '').replace(/\s*·.*$/, '').replace(/\s*[۰-۹0-9]+\s*$/, '').trim();
+    if (k.indexOf('مرکز کنترل') === 0 || k.indexOf('مرکز پشتیبانی') === 0 || k.indexOf('مرکز تحلیل') === 0) k = 'مرکز کنترل';
+    return k;
+  };
+  for (const lm of landmarks) {
+    const k = norm(lm.text);
+    if (!k) { keep.push(lm); continue; }
+    if (seen.has(k)) continue;
+    seen.add(k);
+    lm.text = k;
+    keep.push(lm);
+  }
+  landmarks.length = 0;
+  for (const lm of keep) landmarks.push(lm);
+  window.__labelCount = landmarks.length;
+})();
 const drone = addDrone(THREE, scene, heightAt);
 const analysisLayer = addAnalysis(THREE, scene, stations.slice(0, STATIONS), mountainWall.stationPts);
 // شهر واقعی قصر شیرین از دادهٔ OpenStreetMap
