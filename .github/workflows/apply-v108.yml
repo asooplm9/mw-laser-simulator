@@ -1,0 +1,44 @@
+name: Apply v108
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: New voice and radio patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = 'eNqFjjsOwjAQBXufwt06UjCfFNBEOUq02AssIrblNcn1sUCiIRLVa96MhqcUc9Eclei+jo2JggHhyd4FWk3BRc/h2sOzXDYnaGwm9KZRKEIVBLs954jeoZQxo+c4zgc7pW6Y+/3uCJqDlrdbKpke6Mj8Y9pVa/d91Ar1WwrLau6SuZCRRqXMoRhIWNyNvJ4/nhfNVlHw'
+          open('patch_v108.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          npm i --no-save --silent @ffmpeg-installer/linux-x64 msedge-tts
+          cat > gen.mjs <<'EOF'
+          import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
+          import fs from "fs";
+          const tts = new MsEdgeTTS();
+          await tts.setMetadata("fa-IR-FaridNeural", OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+          const { audioStream } = tts.toStream("به همه مراکز فرماندهی مرزی. اعلام آماده باش. همه مراکز در حالت آماده باش و دفاع قرار بگیرید.", { rate: "+5%", pitch: "-8%" });
+          const chunks = [];
+          audioStream.on("data", d => chunks.push(d));
+          audioStream.on("close", () => { fs.writeFileSync("broadcast_fa_v3.mp3", Buffer.concat(chunks)); console.log("saved", Buffer.concat(chunks).length); process.exit(0); });
+          setTimeout(() => process.exit(1), 30000);
+          EOF
+          node gen.mjs
+          cat > filt.txt <<'EOF'
+          [0:a]highpass=f=500,lowpass=f=2800,equalizer=f=1600:t=q:w=1.2:g=8,acompressor=threshold=-20dB:ratio=6:attack=2:release=100,volume=1.8,volume=eval=frame:volume='if(lt(mod(t\,1.7)\,0.16)+lt(mod(t\,0.61)\,0.035)\,0\,1)'[v];anoisesrc=color=white:amplitude=0.07:d=9,volume=eval=frame:volume='if(lt(mod(t\,1.7)\,0.16)\,1.8\,0.45)'[n];[v][n]amix=inputs=2:duration=first,volume=2[m]
+          EOF
+          FF=node_modules/@ffmpeg-installer/linux-x64/ffmpeg
+          $FF -y -hide_banner -loglevel error -i broadcast_fa_v3.mp3 -filter_complex_script filt.txt -map "[m]" -b:a 64k broadcast_radio_v3.mp3
+          python3 patch_v108.py
+          sed -i 's/v=107/v=108/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v108.yml
+          git add index.html sim.js broadcast_fa_v3.mp3 broadcast_radio_v3.mp3
+          git commit -m "v108: deeper more natural commander voice with radio dropouts"
+          git push
