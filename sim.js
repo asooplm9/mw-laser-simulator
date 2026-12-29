@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=91';
-import { addNeighbors } from './neighbors.js?v=91';
-import { addMountainWall } from './mountainwall.js?v=91';
-import { addCables } from './cables.js?v=91';
-import { addTunnels } from './tunnels.js?v=91';
-import { addMountainTunnels } from './mtntunnels.js?v=91';
-import { addAllLabels } from './alllabels.js?v=91';
-import { addTransmission } from './transmission.js?v=91';
-import { addDefenseExtra } from './defense_extra.js?v=91';
-import { addDrone } from './drone.js?v=91';
-import { addAnalysis } from './analysis.js?v=91';
-import { attachSpecsUI } from './specsui.js?v=91';
-import { addCommandCenters } from './commandcenters.js?v=91';
-import { addPowerPlants } from './powerplants.js?v=91';
+import { addGeography, addRealCity } from './geo.js?v=92';
+import { addNeighbors } from './neighbors.js?v=92';
+import { addMountainWall } from './mountainwall.js?v=92';
+import { addCables } from './cables.js?v=92';
+import { addTunnels } from './tunnels.js?v=92';
+import { addMountainTunnels } from './mtntunnels.js?v=92';
+import { addAllLabels } from './alllabels.js?v=92';
+import { addTransmission } from './transmission.js?v=92';
+import { addDefenseExtra } from './defense_extra.js?v=92';
+import { addDrone } from './drone.js?v=92';
+import { addAnalysis } from './analysis.js?v=92';
+import { attachSpecsUI } from './specsui.js?v=92';
+import { addCommandCenters } from './commandcenters.js?v=92';
+import { addPowerPlants } from './powerplants.js?v=92';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -56,6 +56,61 @@ function logLine(text, kind) {
   el.innerHTML = logs.map((l, i) => '<div class="logline ' + l.kind + '" style="opacity:' + (1 - i * 0.12).toFixed(2) + '">' + l.text + '</div>').join('');
 }
 
+// ---------- v92: professional procedural audio ----------
+let AC = null, SFX_MUTED = false, lastLaserSfx = 0, lastAlarmSfx = 0;
+function audioCtx() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function sfxTone(f1, f2, dur, type, vol, delay) {
+  const ac = audioCtx(); if (!ac) return;
+  const t0 = ac.currentTime + (delay || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(f1, t0);
+  if (f2 && f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function sfxNoise(dur, cut, vol, delay) {
+  const ac = audioCtx(); if (!ac) return;
+  const t0 = ac.currentTime + (delay || 0);
+  const len = Math.floor(ac.sampleRate * dur);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut || 400;
+  const g = ac.createGain(); g.gain.value = vol || 0.2;
+  src.connect(f); f.connect(g); g.connect(ac.destination);
+  src.start(t0);
+}
+function sfx(name) {
+  if (SFX_MUTED) return;
+  if (name === 'laser') {
+    if (S.time - lastLaserSfx < 0.28) return;
+    lastLaserSfx = S.time;
+    sfxTone(1700, 420, 0.09, 'sawtooth', 0.028, 0);
+    sfxTone(900, 260, 0.07, 'sine', 0.03, 0.01);
+  } else if (name === 'boom') {
+    sfxNoise(0.55, 260, 0.35, 0);
+    sfxTone(90, 35, 0.32, 'sine', 0.22, 0);
+  } else if (name === 'alarm') {
+    if (S.time - lastAlarmSfx < 1.2) return;
+    lastAlarmSfx = S.time;
+    sfxTone(740, 740, 0.12, 'square', 0.045, 0);
+    sfxTone(560, 560, 0.14, 'square', 0.045, 0.16);
+  } else if (name === 'ok') {
+    sfxTone(660, 660, 0.1, 'triangle', 0.06, 0);
+    sfxTone(990, 990, 0.16, 'triangle', 0.06, 0.11);
+  } else if (name === 'click') {
+    sfxTone(620, 620, 0.04, 'square', 0.035, 0);
+  }
+}
 function borderR(t) {
   return 40 + 5 * Math.sin(3 * t + 0.4) + 2.5 * Math.sin(5 * t + 1.2) + 1.5 * Math.cos(7 * t);
 }
@@ -981,6 +1036,7 @@ function spawnThreat(wave, sector, forceKind) {
   threats.push(th);
   S.waveSpawned = (S.waveSpawned || 0) + 1;
   logLine('رادار کوهستان: ' + KIND_FA[kind] + ' از پشت کوهستان (ضلع ' + MTN_SIDES[side] + ') به سمت ' + (tgt.kind === 'station' ? 'ایستگاه لیزری کوهستان' : 'مرکز فرماندهی کوهستان') + ' در حرکت است', 'radar');
+  sfx('alarm');
   return th;
 }
 
@@ -1015,6 +1071,7 @@ function spawnShock(pos, size) {
   shockFx.push({ m, t: 0, life: 0.5, size });
 }
 function explode(pos, big) {
+  sfx('boom');
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffb454, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
   m.position.copy(pos);
   scene.add(m);
@@ -1190,6 +1247,8 @@ function damageStation(st, dur) {
   st.offline = true; st.offT = dur; st.damageLeft = dur; st.damageTotal = dur;
   st.heat = 0; st.effQ = 0; st.beam.visible = false; st.glow.visible = false; st.retractTarget = 1;
   st.lampMat.color.setHex(0xff4d5e);
+  sfx('alarm');
+  explode((st.homePos ? st.homePos.clone() : st.pos.clone()).add(new THREE.Vector3(0, 3, 0)), true);
   S.damaged = (S.damaged || 0) + 1;
   logLine('آسیب: ' + st.name + ' از مدار خارج شد · ورود خودکار به تونل پناه و آغاز تعمیر', 'bad');
   return true;
@@ -1200,6 +1259,8 @@ function finishWave() {
   const rate = tot > 0 ? Math.round(((kS + kW + kM) / tot) * 100) : 100;
   const dur = Math.max(0, S.time - (S.waveStart || 0));
   S.lastWave = { wave: S.wave, launched: S.waveSpawned, kS, kW, kM, leaked: lk, rate, dur };
+  S.waveHistory = S.waveHistory || []; S.waveHistory.unshift({ wave: S.wave, rate, leaked: lk, dur, kS, kW, kM, launched: S.waveSpawned }); if (S.waveHistory.length > 8) S.waveHistory.pop();
+  sfx('ok');
   S.waveKind = 'mix';
   logLine('پایان موج ' + fa(S.wave) + ': ایستگاه‌ها ' + fa(kS) + ' · دیوار دفاعی ' + fa(kW) + ' · موشکی ' + fa(kM) + ' · نفوذ ' + fa(lk) + ' · نرخ رهگیری ' + fa(rate) + '٪', 'ok');
   renderWaveSummary();
@@ -1259,13 +1320,19 @@ function simulate(dt) {
       th.alive = false; scene.remove(th.g); threats.splice(i, 1); continue;
     }
     tmpD.divideScalar(dist);
+    if (th.kind === 'jet' && th.assigned && !th.inside) {
+      const sw = Math.sin(S.time * 3.6 + th.wob) * 0.45;
+      const ox = tmpD.x, oz = tmpD.z;
+      tmpD.x = ox - oz * sw; tmpD.z = oz + ox * sw;
+      tmpD.normalize();
+    }
     if (th.kind === 'drone' && !th.inside) {
       const sw = Math.sin(S.time * 2.2 + th.wob) * 0.5;
       const ox = tmpD.x, oz = tmpD.z;
       tmpD.x = ox - oz * sw; tmpD.z = oz + ox * sw;
       tmpD.normalize();
     }
-    th.pos.addScaledVector(tmpD, th.speed * dt);
+    th.pos.addScaledVector(tmpD, th.speed * dt * ((th.kind === 'jet' && th.assigned) ? 1.12 : 1));
     th.g.position.copy(th.pos);
     th.g.lookAt(th.target);
     const eM = Math.max(Math.abs(th.pos.x), Math.abs(th.pos.z));
@@ -1308,6 +1375,7 @@ function simulate(dt) {
         continue;
       }
       st.beam.visible = true; st.glow.visible = true;
+      sfx('laser');
       st.beam.position.copy(st.headWorld); st.glow.position.copy(st.headWorld);
       tmpD.normalize();
       st.beam.quaternion.setFromUnitVectors(up, tmpD);
@@ -1371,6 +1439,18 @@ function focusStation(st) {
     t1: new THREE.Vector3(st.x, st.y + 2.6, st.z) };
 }
 function updateCamera(dt) {
+  if (S.followThreat) {
+    const th = S.followThreat;
+    if (!th.alive || !threats.includes(th)) { S.followThreat = null; }
+    else {
+      tmpD.copy(th.target).sub(th.pos).normalize();
+      _tmpA.copy(th.pos).addScaledVector(tmpD, -10).add(new THREE.Vector3(0, 4.5, 0));
+      camera.position.lerp(_tmpA, Math.min(1, dt * 2.2));
+      controls.target.lerp(th.pos, Math.min(1, dt * 3.2));
+      controls.update();
+      return;
+    }
+  }
   if (S.zoom) {
     const z = S.zoom; z.t += dt;
     let k = Math.min(1, z.t / z.dur); k = k * k * (3 - 2 * k);
@@ -1829,7 +1909,9 @@ function openReport() {
     'موج‌ها: ' + fa(S.wave) + ' · اهداف مقابله‌شده: ' + fa(tot + S.leaked) + ' · باقی‌مانده: ' + fa(threats.filter(t => t.alive).length) + '<br>' +
     'انهدام با ایستگاه لیزری: ' + fa(S.kStations) + ' · با دیوار دفاعی: ' + fa(S.kWall) + ' · با موشک: ' + fa(S.kMissiles) + '<br>' +
     'نفوذکرده: ' + fa(S.leaked) + ' · نرخ رهگیری: ' + fa(rate) + '٪<br>' +
-    'شلیک موشکی: ' + fa(S.missilesFired) + ' · انرژی مصرفی: ' + fa(S.energy) + ' · آمادگی سامانه: ' + fa(S.readiness) + '٪';
+    'شلیک موشکی: ' + fa(S.missilesFired) + ' · انرژی مصرفی: ' + fa(S.energy) + ' واحد · آمادگی سامانه: ' + fa(S.readiness) + '٪<br>' +
+    'انرژی به ازای هر هدف منهدم‌شده: ' + fa(tot > 0 ? S.energy / tot : 0) + ' واحد' +
+    ((S.waveHistory && S.waveHistory.length > 1) ? '<br>تاریخچهٔ موج‌ها: ' + S.waveHistory.slice(0, 5).map(w => 'موج ' + fa(w.wave) + ': رهگیری ' + fa(w.rate) + '٪').join(' · ') : '');
   const weak = [];
   if (S.leaked > 0) weak.push('نفوذ به تأسیسات کوهستانی رخ داد؛ پوشش ایستگاه‌های کوهستان و رفع نقاط کور لازم است.');
   if (S.weatherMode === 'dust' || S.weatherMode === 'fog' || S.weatherMode === 'rain' || S.weatherMode === 'snow') weak.push('شرایط جوی کیفیت پرتو ایستگاه‌ها را کم کرد.');
@@ -1931,6 +2013,49 @@ canvas.addEventListener('pointermove', e => {
 });
 
 let uiTick = 0;
+// ---------- v92: pro tools (sound, follow camera, system guide) ----------
+(function proTools() {
+  const css = document.createElement('style');
+  css.textContent = '.pro-tools{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:60;direction:rtl}' +
+    '.pro-tools button{font-family:inherit;background:rgba(10,24,38,.86);color:#bfe4fa;border:1px solid rgba(110,180,230,.4);border-radius:9px;padding:9px 12px;font-size:12px;cursor:pointer;backdrop-filter:blur(6px);transition:.2s}' +
+    '.pro-tools button:hover{background:rgba(24,52,78,.92)}' +
+    '.pro-tools button.on{border-color:#5fd8ff;color:#eaf7ff;box-shadow:0 0 12px rgba(95,216,255,.35)}' +
+    '.pro-guide{position:fixed;inset:0;z-index:70;background:rgba(3,9,16,.78);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;direction:rtl}' +
+    '.pro-guide.hidden{display:none}' +
+    '.pro-guide-box{width:min(720px,92vw);max-height:86vh;overflow:auto;background:#0a1622;border:1px solid rgba(110,180,230,.35);border-radius:14px;padding:20px 22px;color:#d7ecfa;font-size:13px;line-height:1.9}' +
+    '.pro-guide-box h2{font-size:16px;margin:0 0 10px;color:#9fe4ff}' +
+    '.pro-guide-box h3{font-size:13px;margin:14px 0 4px;color:#ffd9a0}' +
+    '.pro-guide-box button{margin-top:14px;background:#18364e;color:#eaf7ff;border:1px solid #5fd8ff;border-radius:8px;padding:8px 18px;cursor:pointer;font-family:inherit}';
+  document.head.appendChild(css);
+  const bar = document.createElement('div'); bar.className = 'pro-tools';
+  const bSound = document.createElement('button'); bSound.textContent = 'صدا: روشن'; bSound.className = 'on';
+  const bFollow = document.createElement('button'); bFollow.textContent = 'دوربین تعقیب هدف';
+  const bGuide = document.createElement('button'); bGuide.textContent = 'راهنمای سامانه';
+  bar.append(bSound, bFollow, bGuide); document.body.appendChild(bar);
+  bSound.onclick = () => { SFX_MUTED = !SFX_MUTED; bSound.textContent = SFX_MUTED ? 'صدا: خاموش' : 'صدا: روشن'; bSound.classList.toggle('on', !SFX_MUTED); if (!SFX_MUTED) { audioCtx(); sfx('click'); } };
+  bFollow.onclick = () => {
+    if (S.followThreat) { S.followThreat = null; bFollow.classList.remove('on'); bFollow.textContent = 'دوربین تعقیب هدف'; return; }
+    const alive = threats.filter(t => t.alive); if (!alive.length) { bFollow.textContent = 'هدفی نیست'; setTimeout(() => { if (!S.followThreat) bFollow.textContent = 'دوربین تعقیب هدف'; }, 1500); return; }
+    alive.sort((a, b) => a.pos.distanceTo(controls.target) - b.pos.distanceTo(controls.target));
+    S.followThreat = alive[0]; S.tour = false; S.cine = false; S.zoom = null;
+    bFollow.classList.add('on'); bFollow.textContent = 'لغو تعقیب هدف';
+  };
+  const guide = document.createElement('div'); guide.className = 'pro-guide hidden';
+  guide.innerHTML = '<div class="pro-guide-box"><h2>راهنمای سامانهٔ لیزری همدوس ۱ مگاواتی</h2>' +
+    '<h3>ایستگاه لیزری کوهستان</h3>روی دامنه‌های چهار رشته‌کوه مرزی مستقر است و اهداف را در برد حدود ۱۷ کیلومتر رهگیری می‌کند. با تابش پیوسته گرم می‌شود و کیفیت پرتو کاهش می‌یابد؛ با توقف، خنک می‌شود.' +
+    '<h3>دیوار دفاعی</h3>لایهٔ پشتیبان پیرامون تأسیسات مرکزی است و اهداف نفوذکرده را پیش از رسیدن به مرکز منهدم می‌کند.' +
+    '<h3>سایت موشکی و سایت‌های پدافندی</h3>حلقهٔ دفاعی دوم در برابر اهداف نزدیک و اهداف کم‌ارتفاع.' +
+    '<h3>مرکز فرماندهی اصلی و مراکز کنترل</h3>فرماندهی، کنترل آتش، رادار و پدافند، ارتباطات، پشتیبانی، اضطراری، تحلیل داده و سلاح لیزری. در قطع ارتباط، ایستگاه‌ها خودکار عمل می‌کنند.' +
+    '<h3>تونل‌ها و ریل خودکار</h3>سامانه‌ها برای تعمیر و نگهداری یا در امان ماندن، خودکار به داخل تونل می‌روند و برمی‌گردند.' +
+    '<h3>نیروگاه‌ها و ذخیرهٔ انرژی</h3>برق پایدار سامانه و ذخیره‌ساز کنار هر نیروگاه.' +
+    '<h3>چرخهٔ شب و روز و وضعیت جوی</h3>مه، گرد و غبار، باران، برف و باد روی کیفیت پرتو اثر می‌گذارند.' +
+    '<h3>راهنمای کلیدها</h3>چرخ ماوس: بزرگ‌نمایی · کشیدن با کلیک چپ: چرخش · کلیک روی ایستگاه: نمای نزدیک · دکمه‌های پایین صفحه: سناریو، صدا، تعقیب هدف.' +
+    '<button id="proGuideClose">بستن</button></div>';
+  document.body.appendChild(guide);
+  bGuide.onclick = () => { guide.classList.remove('hidden'); sfx('click'); };
+  guide.addEventListener('click', e => { if (e.target === guide || e.target.id === 'proGuideClose') guide.classList.add('hidden'); });
+})();
+
 function animate() {
   requestAnimationFrame(animate);
   const raw = Math.min(clock.getDelta(), 0.05);
