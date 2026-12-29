@@ -1,0 +1,21 @@
+name: Apply v76
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Bump
+        run: |
+          sed -i 's/v=72/v=76/g; s/v=75/v=76/g' index.html sim.js
+          grep -o 'sim\.[a-z]*?v=[0-9]*' index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v76.yml
+          git add index.html sim.js
+          git commit -m "v76: bump module versions so new label changes load"
+          git push
