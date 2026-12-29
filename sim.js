@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=86';
-import { addNeighbors } from './neighbors.js?v=86';
-import { addMountainWall } from './mountainwall.js?v=86';
-import { addCables } from './cables.js?v=86';
-import { addTunnels } from './tunnels.js?v=86';
-import { addMountainTunnels } from './mtntunnels.js?v=86';
-import { addAllLabels } from './alllabels.js?v=86';
-import { addTransmission } from './transmission.js?v=86';
-import { addDefenseExtra } from './defense_extra.js?v=86';
-import { addDrone } from './drone.js?v=86';
-import { addAnalysis } from './analysis.js?v=86';
-import { attachSpecsUI } from './specsui.js?v=86';
-import { addCommandCenters } from './commandcenters.js?v=86';
-import { addPowerPlants } from './powerplants.js?v=86';
+import { addGeography, addRealCity } from './geo.js?v=87';
+import { addNeighbors } from './neighbors.js?v=87';
+import { addMountainWall } from './mountainwall.js?v=87';
+import { addCables } from './cables.js?v=87';
+import { addTunnels } from './tunnels.js?v=87';
+import { addMountainTunnels } from './mtntunnels.js?v=87';
+import { addAllLabels } from './alllabels.js?v=87';
+import { addTransmission } from './transmission.js?v=87';
+import { addDefenseExtra } from './defense_extra.js?v=87';
+import { addDrone } from './drone.js?v=87';
+import { addAnalysis } from './analysis.js?v=87';
+import { attachSpecsUI } from './specsui.js?v=87';
+import { addCommandCenters } from './commandcenters.js?v=87';
+import { addPowerPlants } from './powerplants.js?v=87';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -614,13 +614,30 @@ const cityLandmarks = cityLabels.map(([lat, lon, text, color]) => {
 const landmarks = [
   ...cityLandmarks,
   { pos: new THREE.Vector3(0, 16, 0), text: 'مرکز فرماندهی اصلی', color: '#ffd9a0' },
-  { pos: new THREE.Vector3(stations[0].x, stations[0].y + 10, stations[0].z), text: 'کوه‌های مرزی · حلقهٔ ایستگاه‌ها' },
 ];
 addGeography(THREE, scene, heightAt, borderR, landmarks);
 window.__neighborInfo = addNeighbors(THREE, scene, heightAt, landmarks);
 window.__commandCenters = addCommandCenters(THREE, scene, heightAt, landmarks);
 window.__powerPlants = addPowerPlants(THREE, scene, heightAt, landmarks);
 const mountainWall = addMountainWall(THREE, scene, heightAt);
+// v87: HQ ring labels and border mountain labels
+(function ringsLabels() {
+  const names = ['مرکز کنترل عملیات','مرکز کنترل آتش','مرکز کنترل رادار و پدافند','مرکز کنترل ارتباطات','مرکز پشتیبانی و لجستیک','مرکز کنترل اضطراری','مرکز تحلیل داده و اطلاعات','مرکز کنترل سلاح لیزری'];
+  const R = 21, n = names.length;
+  names.forEach((nm, i) => {
+    const a = (i / n) * Math.PI * 2 + 0.35;
+    const x = Math.cos(a) * R, z = Math.sin(a) * R;
+    const y = heightAt(x, z) + 9 + (i % 2 ? 3.2 : 0);
+    landmarks.push({ pos: new THREE.Vector3(x, y, z), text: nm, color: '#9fd6e8', near: 90, small: true });
+  });
+  const bl = [{ x: 0, z: -146 }, { x: 0, z: 146 }, { x: -146, z: 0 }, { x: 146, z: 0 }];
+  const blNames = ['کوه‌های مرزی · شمال', 'کوه‌های مرزی · جنوب', 'کوه‌های مرزی · غرب', 'کوه‌های مرزی · شرق'];
+  bl.forEach((p, i) => {
+    const y = Math.max(heightAt(p.x, p.z), 0) + 30;
+    landmarks.push({ pos: new THREE.Vector3(p.x, y, p.z), text: blNames[i], color: '#d8d2c0', near: 220, small: true });
+  });
+})();
+
 const MTN_E = 148;
 const MTN_SIDES = ['شمال', 'شرق', 'جنوب', 'غرب'];
 const mtnTargets = [];
@@ -657,8 +674,8 @@ const extraDef = addDefenseExtra(THREE, scene, heightAt, landmarks);
   const seen = new Set();
   const keep = [];
   const norm = (t) => {
-    let k = String(t || '').replace(/\s*·.*$/, '').replace(/\s*[۰-۹0-9]+\s*$/, '').trim();
-    if (k.indexOf('مرکز کنترل') === 0 || k.indexOf('مرکز پشتیبانی') === 0 || k.indexOf('مرکز تحلیل') === 0) k = 'مرکز کنترل';
+    let raw = String(t || '');
+    let k = (raw.indexOf('کوه‌های مرزی') === 0 || raw.indexOf('مرکز کنترل') === 0 || raw.indexOf('مرکز پشتیبانی') === 0 || raw.indexOf('مرکز تحلیل') === 0 || raw === 'مرکز فرماندهی اصلی') ? raw.trim() : raw.replace(/\s*·.*$/, '').replace(/\s*[۰-۹0-9]+\s*$/, '').trim();
     return k;
   };
   for (const lm of landmarks) {
