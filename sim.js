@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=92';
-import { addNeighbors } from './neighbors.js?v=92';
-import { addMountainWall } from './mountainwall.js?v=92';
-import { addCables } from './cables.js?v=92';
-import { addTunnels } from './tunnels.js?v=92';
-import { addMountainTunnels } from './mtntunnels.js?v=92';
-import { addAllLabels } from './alllabels.js?v=92';
-import { addTransmission } from './transmission.js?v=92';
-import { addDefenseExtra } from './defense_extra.js?v=92';
-import { addDrone } from './drone.js?v=92';
-import { addAnalysis } from './analysis.js?v=92';
-import { attachSpecsUI } from './specsui.js?v=92';
-import { addCommandCenters } from './commandcenters.js?v=92';
-import { addPowerPlants } from './powerplants.js?v=92';
+import { addGeography, addRealCity } from './geo.js?v=93';
+import { addNeighbors } from './neighbors.js?v=93';
+import { addMountainWall } from './mountainwall.js?v=93';
+import { addCables } from './cables.js?v=93';
+import { addTunnels } from './tunnels.js?v=93';
+import { addMountainTunnels } from './mtntunnels.js?v=93';
+import { addAllLabels } from './alllabels.js?v=93';
+import { addTransmission } from './transmission.js?v=93';
+import { addDefenseExtra } from './defense_extra.js?v=93';
+import { addDrone } from './drone.js?v=93';
+import { addAnalysis } from './analysis.js?v=93';
+import { attachSpecsUI } from './specsui.js?v=93';
+import { addCommandCenters } from './commandcenters.js?v=93';
+import { addPowerPlants } from './powerplants.js?v=93';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -2013,32 +2013,28 @@ canvas.addEventListener('pointermove', e => {
 });
 
 let uiTick = 0;
-// ---------- v92: pro tools (sound, follow camera, system guide) ----------
+// ---------- v93: pro tools inside dashboard (sound, follow camera, system guide) ----------
 (function proTools() {
   const css = document.createElement('style');
-  css.textContent = '.pro-tools{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:60;direction:rtl}' +
-    '.pro-tools button{font-family:inherit;background:rgba(10,24,38,.86);color:#bfe4fa;border:1px solid rgba(110,180,230,.4);border-radius:9px;padding:9px 12px;font-size:12px;cursor:pointer;backdrop-filter:blur(6px);transition:.2s}' +
-    '.pro-tools button:hover{background:rgba(24,52,78,.92)}' +
-    '.pro-tools button.on{border-color:#5fd8ff;color:#eaf7ff;box-shadow:0 0 12px rgba(95,216,255,.35)}' +
-    '.pro-guide{position:fixed;inset:0;z-index:70;background:rgba(3,9,16,.78);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;direction:rtl}' +
+  css.textContent = '.pro-guide{position:fixed;inset:0;z-index:70;background:rgba(3,9,16,.78);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;direction:rtl}' +
     '.pro-guide.hidden{display:none}' +
     '.pro-guide-box{width:min(720px,92vw);max-height:86vh;overflow:auto;background:#0a1622;border:1px solid rgba(110,180,230,.35);border-radius:14px;padding:20px 22px;color:#d7ecfa;font-size:13px;line-height:1.9}' +
     '.pro-guide-box h2{font-size:16px;margin:0 0 10px;color:#9fe4ff}' +
     '.pro-guide-box h3{font-size:13px;margin:14px 0 4px;color:#ffd9a0}' +
     '.pro-guide-box button{margin-top:14px;background:#18364e;color:#eaf7ff;border:1px solid #5fd8ff;border-radius:8px;padding:8px 18px;cursor:pointer;font-family:inherit}';
   document.head.appendChild(css);
-  const bar = document.createElement('div'); bar.className = 'pro-tools';
-  const bSound = document.createElement('button'); bSound.textContent = 'صدا: روشن'; bSound.className = 'on';
-  const bFollow = document.createElement('button'); bFollow.textContent = 'دوربین تعقیب هدف';
-  const bGuide = document.createElement('button'); bGuide.textContent = 'راهنمای سامانه';
-  bar.append(bSound, bFollow, bGuide); document.body.appendChild(bar);
-  bSound.onclick = () => { SFX_MUTED = !SFX_MUTED; bSound.textContent = SFX_MUTED ? 'صدا: خاموش' : 'صدا: روشن'; bSound.classList.toggle('on', !SFX_MUTED); if (!SFX_MUTED) { audioCtx(); sfx('click'); } };
+  const tools = document.getElementById('dashTools');
+  const bSound = document.createElement('button'); bSound.textContent = 'صدا: روشن'; bSound.className = 'btn primary';
+  const bFollow = document.createElement('button'); bFollow.textContent = 'دوربین تعقیب هدف'; bFollow.className = 'btn';
+  const bGuide = document.createElement('button'); bGuide.textContent = 'راهنمای سامانه'; bGuide.className = 'btn';
+  if (tools) tools.append(bSound, bFollow, bGuide); else document.body.append(bSound, bFollow, bGuide);
+  bSound.onclick = () => { SFX_MUTED = !SFX_MUTED; bSound.textContent = SFX_MUTED ? 'صدا: خاموش' : 'صدا: روشن'; bSound.classList.toggle('primary', !SFX_MUTED); if (!SFX_MUTED) { audioCtx(); sfx('click'); } };
   bFollow.onclick = () => {
-    if (S.followThreat) { S.followThreat = null; bFollow.classList.remove('on'); bFollow.textContent = 'دوربین تعقیب هدف'; return; }
+    if (S.followThreat) { S.followThreat = null; bFollow.classList.remove('primary'); bFollow.textContent = 'دوربین تعقیب هدف'; return; }
     const alive = threats.filter(t => t.alive); if (!alive.length) { bFollow.textContent = 'هدفی نیست'; setTimeout(() => { if (!S.followThreat) bFollow.textContent = 'دوربین تعقیب هدف'; }, 1500); return; }
     alive.sort((a, b) => a.pos.distanceTo(controls.target) - b.pos.distanceTo(controls.target));
     S.followThreat = alive[0]; S.tour = false; S.cine = false; S.zoom = null;
-    bFollow.classList.add('on'); bFollow.textContent = 'لغو تعقیب هدف';
+    bFollow.classList.add('primary'); bFollow.textContent = 'لغو تعقیب هدف';
   };
   const guide = document.createElement('div'); guide.className = 'pro-guide hidden';
   guide.innerHTML = '<div class="pro-guide-box"><h2>راهنمای سامانهٔ لیزری همدوس ۱ مگاواتی</h2>' +
@@ -2049,7 +2045,7 @@ let uiTick = 0;
     '<h3>تونل‌ها و ریل خودکار</h3>سامانه‌ها برای تعمیر و نگهداری یا در امان ماندن، خودکار به داخل تونل می‌روند و برمی‌گردند.' +
     '<h3>نیروگاه‌ها و ذخیرهٔ انرژی</h3>برق پایدار سامانه و ذخیره‌ساز کنار هر نیروگاه.' +
     '<h3>چرخهٔ شب و روز و وضعیت جوی</h3>مه، گرد و غبار، باران، برف و باد روی کیفیت پرتو اثر می‌گذارند.' +
-    '<h3>راهنمای کلیدها</h3>چرخ ماوس: بزرگ‌نمایی · کشیدن با کلیک چپ: چرخش · کلیک روی ایستگاه: نمای نزدیک · دکمه‌های پایین صفحه: سناریو، صدا، تعقیب هدف.' +
+    '<h3>راهنمای کلیدها</h3>چرخ ماوس: بزرگ‌نمایی · کشیدن با کلیک چپ: چرخش · کلیک روی ایستگاه: نمای نزدیک · دکمه‌های داشبورد مدیریتی › نمایش و ابزار: صدا، تعقیب هدف، راهنما.' +
     '<button id="proGuideClose">بستن</button></div>';
   document.body.appendChild(guide);
   bGuide.onclick = () => { guide.classList.remove('hidden'); sfx('click'); };
