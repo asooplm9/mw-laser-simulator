@@ -1,0 +1,26 @@
+name: Apply v79
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          import base64, zlib
+          z = 'eNrVVFFv0zAQfs+vOArM9ppGBQlRNQQeeEATjAcyaQ9jD25yXU0SO9hOw5j63zknFKqCEBICiUi2c7677+47n30fZqczKEyp9M0SOr+eLcJOpJrWWA/KRA4yWhLToubMqSb54FgMqEefjA0+TCQWZclFVOIaLLZcxrASywjou6nNStbgBkE6hwQsQWlwMbDzszw/e/tqCQymIK+Wi/n1YBfCOgJta1nggBbDIxFFAXsymQDlrJ2HqiC70hRdg9onHzu0tznWWHhjOUuKjWqTSukyMZqJlIDzpJdbfE1b5EfOL2hKSumlQ59UQGk06hMbLb3pLFmtZe0wJfmzMQ3JuqvrIBZK4zc1Oag18Aecrbx+SRomBBxKSVET9TfKeSLVmC1y1lrVSHu7T8x2WlNFCdLbbgjYys5heRjDIuWZq4Z/9SlMpz0ZFNqnVJU4+qPS/AeEf//0jkpz2DprY4HXSO1N+nlKyzPQtEynAu6G7hsr6DCUkGZ3peAhaPq7TsfuRH+hGjSd51xA9hzuhmp853RyAvf2fAS4Vvb6YkNXxPORQxxgRQq7mKKfwuMn84Hg7vgQ+y1lMLoE/T/OPAhjcMiyLCQzasPOOwwvxDG7fvsLZvszCMdDzeEvB2DKIOAtYV+ZWna62GC538kDPpYxVDmNSxrnZISyCiZ1FYOVntxKat5dSuULNP9qjPf6qBXHtiN+Pz6UrP/pa9lb5ZE7EdGd0J6uhvQhHdg+XYCpmIi+AGq1rA8='
+          open('patch_v78.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY
+          python3 patch_v78.py
+          sed -i 's/v=77/v=79/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v79.yml
+          git add sim.js index.html
+          git commit -m "v79: fix manual scenario ignoring selected target type and stale spawn timers"
+          git push
