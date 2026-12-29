@@ -1,0 +1,38 @@
+name: Apply v118
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Label declutter
+        run: |
+          python3 - <<'PY2'
+          import io
+          s = io.open('sim.js', encoding='utf-8').read()
+          a = """const labelsEl = document.getElementById('labels');\nfor (const lm of landmarks) {\n  const d = document.createElement('div');\n  d.className = 'maplabel';\n  d.textContent = lm.text;\n  if (lm.color) { d.style.color = lm.color; d.style.borderColor = lm.color; }\n  if (lm.small) { d.style.fontSize = '10px'; d.style.padding = '1px 6px'; }\n  labelsEl.appendChild(d);\n  lm.el = d;\n}"""
+          b = """const labelsEl = document.getElementById('labels');\nconst labelRank = (t) => {\n  if (t.indexOf('مرکز فرماندهی اصلی') === 0) return 0;\n  if (t.indexOf('مرکز کنترل') === 0 || t.indexOf('مرکز پشتیبانی') === 0 || t.indexOf('مرکز تحلیل') === 0) return 1;\n  if (t.indexOf('کوه‌های مرزی') === 0) return 2;\n  if (t.indexOf('ایستگاه') === 0) return 3;\n  if (t.indexOf('تونل') === 0) return 5;\n  return 4;\n};\nlet labelIdx = 0;\nfor (const lm of landmarks) {\n  const d = document.createElement('div');\n  d.className = 'maplabel';\n  d.textContent = lm.text;\n  if (lm.color) { d.style.color = lm.color; d.style.borderColor = lm.color; }\n  if (lm.small) { d.style.fontSize = '10px'; d.style.padding = '1px 6px'; }\n  labelsEl.appendChild(d);\n  lm.el = d;\n  lm.pri = labelRank(lm.text);\n  lm.idx = labelIdx++;\n  lm.w = 0; lm.h = 0;\n}"""
+          assert s.count(a) == 1
+          s = s.replace(a, b)
+          a = """  for (const lm of landmarks) {\n    projV.copy(lm.pos).project(camera);\n    const vis = S.running && showLabels && projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;\n    lm.el.style.display = vis ? 'block' : 'none';\n    if (vis) {\n      lm.el.style.left = ((projV.x * 0.5 + 0.5) * innerWidth) + 'px';\n      lm.el.style.top = ((-projV.y * 0.5 + 0.5) * innerHeight) + 'px';\n    }\n  }"""
+          b = """  // v118: چیدمان برچسب‌ها تا نام‌ها روی هم نیفتند و به هم نچسبند\n  const lCand = [];\n  for (const lm of landmarks) {\n    projV.copy(lm.pos).project(camera);\n    const vis = S.running && showLabels && projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;\n    if (!vis) { lm.el.style.display = 'none'; continue; }\n    if (!lm.w) { lm.w = lm.el.offsetWidth || 60; lm.h = lm.el.offsetHeight || 14; }\n    lCand.push({ lm, x: (projV.x * 0.5 + 0.5) * innerWidth, y: (-projV.y * 0.5 + 0.5) * innerHeight });\n  }\n  lCand.sort((a, b) => (a.lm.pri - b.lm.pri) || (a.lm.idx - b.lm.idx));\n  const lPlaced = [];\n  for (const c of lCand) {\n    const lm = c.lm, w = lm.w, h = lm.h, pad = 2;\n    const tries = [[0, 0], [0, -(h + pad)], [0, h + pad], [-(w / 2 + 5), 0], [w / 2 + 5, 0], [-(w / 2 + 5), -(h + pad)], [w / 2 + 5, h + pad]];\n    let ok = false;\n    for (const [ox, oy] of tries) {\n      const x = c.x + ox, y = c.y + oy;\n      if (x < w / 2 || x > innerWidth - w / 2 || y < h / 2 || y > innerHeight - h / 2) continue;\n      const l = x - w / 2 - pad, r = x + w / 2 + pad, t = y - h / 2 - pad, bt = y + h / 2 + pad;\n      let hit = false;\n      for (const q of lPlaced) { if (l < q.r && r > q.l && t < q.b && bt > q.t) { hit = true; break; } }\n      if (hit) continue;\n      lPlaced.push({ l, r, t, b: bt });\n      lm.el.style.display = 'block';\n      lm.el.style.left = x + 'px';\n      lm.el.style.top = y + 'px';\n      ok = true;\n      break;\n    }\n    if (!ok) lm.el.style.display = 'none';\n  }"""
+          assert s.count(a) == 1
+          s = s.replace(a, b)
+          a = """addEventListener('resize', () => {\n  camera.aspect = innerWidth / innerHeight;"""
+          b = """addEventListener('resize', () => {\n  for (const lm of landmarks) { lm.w = 0; lm.h = 0; }\n  camera.aspect = innerWidth / innerHeight;"""
+          assert s.count(a) == 1
+          s = s.replace(a, b)
+          io.open('sim.js', 'w', encoding='utf-8').write(s)
+          PY2
+          sed -i 's/v=117/v=118/g' index.html sim.js
+          node --check sim.js || exit 1
+          git config user.name "github-actions[bot]"
+          git config user.email "11898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v118.yml
+          git add sim.js index.html
+          git commit -m "v118: declutter labels so names never stick together"
+          git push
