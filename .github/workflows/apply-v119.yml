@@ -1,0 +1,61 @@
+name: Apply v119
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Spread labels across different devices
+        run: |
+          python3 - <<'PY2'
+          import io
+          s = io.open('sim.js', encoding='utf-8').read()
+          a = '''  for (const lm of landmarks) {
+            const k = norm(lm.text);
+            if (!k) { keep.push(lm); continue; }
+            if (seen.has(k)) continue;
+            seen.add(k);
+            lm.text = k;
+            keep.push(lm);
+          }'''
+          b = '''  const groups = new Map();
+            for (const lm of landmarks) {
+              const k = norm(lm.text);
+              if (!k) { keep.push(lm); continue; }
+              lm.text = k;
+              if (!groups.has(k)) groups.set(k, []);
+              groups.get(k).push(lm);
+            }
+            let gi = 0;
+            for (const arr of groups.values()) {
+              let best = arr[0];
+              if (arr.length > 1) {
+                const target = gi * 2.39996;
+                let bd = 1e9;
+                for (const lm of arr) {
+                  const a = Math.atan2(lm.pos.z, lm.pos.x);
+                  const d = Math.abs(Math.atan2(Math.sin(a - target), Math.cos(a - target)));
+                  if (d < bd) { bd = d; best = lm; }
+                }
+              }
+              keep.push(best);
+              gi++;
+            }'''
+          a = '\n'.join(l[2:] for l in a.split('\n'))
+          b = '\n'.join(l[2:] for l in b.split('\n'))
+          assert s.count(a) == 1, s.count(a)
+          s = s.replace(a, b)
+          io.open('sim.js', 'w', encoding='utf-8').write(s)
+          PY2
+          sed -i 's/v=118/v=119/g' index.html sim.js
+          node --check sim.js || exit 1
+          git config user.name "github-actions[bot]"
+          git config user.email "11898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v119.yml
+          git add sim.js index.html
+          git commit -m "v119: spread labels across different devices around the map"
+          git push
