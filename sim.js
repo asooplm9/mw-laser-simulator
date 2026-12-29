@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=118';
-import { addNeighbors } from './neighbors.js?v=118';
-import { addMountainWall } from './mountainwall.js?v=118';
-import { addCables } from './cables.js?v=118';
-import { addTunnels } from './tunnels.js?v=118';
-import { addMountainTunnels } from './mtntunnels.js?v=118';
-import { addAllLabels } from './alllabels.js?v=118';
-import { addTransmission } from './transmission.js?v=118';
-import { addDefenseExtra } from './defense_extra.js?v=118';
-import { addDrone } from './drone.js?v=118';
-import { addAnalysis } from './analysis.js?v=118';
-import { attachSpecsUI } from './specsui.js?v=118';
-import { addCommandCenters } from './commandcenters.js?v=118';
-import { addPowerPlants } from './powerplants.js?v=118';
+import { addGeography, addRealCity } from './geo.js?v=119';
+import { addNeighbors } from './neighbors.js?v=119';
+import { addMountainWall } from './mountainwall.js?v=119';
+import { addCables } from './cables.js?v=119';
+import { addTunnels } from './tunnels.js?v=119';
+import { addMountainTunnels } from './mtntunnels.js?v=119';
+import { addAllLabels } from './alllabels.js?v=119';
+import { addTransmission } from './transmission.js?v=119';
+import { addDefenseExtra } from './defense_extra.js?v=119';
+import { addDrone } from './drone.js?v=119';
+import { addAnalysis } from './analysis.js?v=119';
+import { attachSpecsUI } from './specsui.js?v=119';
+import { addCommandCenters } from './commandcenters.js?v=119';
+import { addPowerPlants } from './powerplants.js?v=119';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -858,13 +858,28 @@ const extraDef = addDefenseExtra(THREE, scene, heightAt, landmarks);
     let k = (raw.indexOf('کوه‌های مرزی') === 0 || raw.indexOf('مرکز کنترل') === 0 || raw.indexOf('مرکز پشتیبانی') === 0 || raw.indexOf('مرکز تحلیل') === 0 || raw === 'مرکز فرماندهی اصلی') ? raw.trim() : raw.replace(/\s*·.*$/, '').replace(/\s*[۰-۹0-9]+\s*$/, '').trim();
     return k;
   };
+  const groups = new Map();
   for (const lm of landmarks) {
     const k = norm(lm.text);
     if (!k) { keep.push(lm); continue; }
-    if (seen.has(k)) continue;
-    seen.add(k);
     lm.text = k;
-    keep.push(lm);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(lm);
+  }
+  let gi = 0;
+  for (const arr of groups.values()) {
+    let best = arr[0];
+    if (arr.length > 1) {
+      const target = gi * 2.39996;
+      let bd = 1e9;
+      for (const lm of arr) {
+        const a = Math.atan2(lm.pos.z, lm.pos.x);
+        const d = Math.abs(Math.atan2(Math.sin(a - target), Math.cos(a - target)));
+        if (d < bd) { bd = d; best = lm; }
+      }
+    }
+    keep.push(best);
+    gi++;
   }
   landmarks.length = 0;
   for (const lm of keep) landmarks.push(lm);
@@ -1265,7 +1280,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=118').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=119').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1294,7 +1309,7 @@ function playBroadcastVoice() {
       src.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} } src.start();
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=118');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=119');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
