@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=112';
-import { addNeighbors } from './neighbors.js?v=112';
-import { addMountainWall } from './mountainwall.js?v=112';
-import { addCables } from './cables.js?v=112';
-import { addTunnels } from './tunnels.js?v=112';
-import { addMountainTunnels } from './mtntunnels.js?v=112';
-import { addAllLabels } from './alllabels.js?v=112';
-import { addTransmission } from './transmission.js?v=112';
-import { addDefenseExtra } from './defense_extra.js?v=112';
-import { addDrone } from './drone.js?v=112';
-import { addAnalysis } from './analysis.js?v=112';
-import { attachSpecsUI } from './specsui.js?v=112';
-import { addCommandCenters } from './commandcenters.js?v=112';
-import { addPowerPlants } from './powerplants.js?v=112';
+import { addGeography, addRealCity } from './geo.js?v=113';
+import { addNeighbors } from './neighbors.js?v=113';
+import { addMountainWall } from './mountainwall.js?v=113';
+import { addCables } from './cables.js?v=113';
+import { addTunnels } from './tunnels.js?v=113';
+import { addMountainTunnels } from './mtntunnels.js?v=113';
+import { addAllLabels } from './alllabels.js?v=113';
+import { addTransmission } from './transmission.js?v=113';
+import { addDefenseExtra } from './defense_extra.js?v=113';
+import { addDrone } from './drone.js?v=113';
+import { addAnalysis } from './analysis.js?v=113';
+import { attachSpecsUI } from './specsui.js?v=113';
+import { addCommandCenters } from './commandcenters.js?v=113';
+import { addPowerPlants } from './powerplants.js?v=113';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -63,6 +63,16 @@ function audioCtx() {
   if (AC && AC.state === 'suspended') AC.resume();
   return AC;
 }
+window.__getSharedAudioCtx = audioCtx;
+window.__audioTap = function (node) {
+  try {
+    const ac = audioCtx();
+    if (!ac) return;
+    node.connect(ac.destination);
+    if (window.__recDest) node.connect(window.__recDest);
+    else (window.__audioTapPending = window.__audioTapPending || []).push(node);
+  } catch (e) {}
+};
 document.addEventListener('pointerdown', () => { const ac = audioCtx(); if (ac && ac.state === 'suspended') ac.resume(); try { loadBroadcastVoice(); } catch (e) {} }, true);
 document.addEventListener('touchstart', () => { const ac = audioCtx(); if (ac && ac.state === 'suspended') ac.resume(); }, true);
 function sfxTone(f1, f2, dur, type, vol, delay) {
@@ -1251,7 +1261,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=112').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=113').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1280,7 +1290,7 @@ function playBroadcastVoice() {
       src.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} } src.start();
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=112');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=113');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -2251,7 +2261,10 @@ let uiTick = 0;
   function tipShow(t) { tip.textContent = t; tip.classList.add('show'); setTimeout(() => { if (tip.textContent === t) tip.classList.remove('show'); }, 4500); }
   function fmtTime(ms) { const sec = Math.floor(ms / 1000); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   function pickMime() {
-    const list = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const isAndroid = /Android/i.test(navigator.userAgent || '');
+    const mp4 = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'];
+    const webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const list = isAndroid ? webm.concat(mp4) : mp4.concat(webm);
     for (const m of list) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} }
     return '';
   }
@@ -2259,7 +2272,12 @@ let uiTick = 0;
     try {
       const ac = audioCtx();
       if (!ac) return null;
-      if (!window.__recDest) window.__recDest = ac.createMediaStreamDestination();
+      if (!window.__recDest) {
+        window.__recDest = ac.createMediaStreamDestination();
+        const pend = window.__audioTapPending || [];
+        for (const n of pend) { try { n.connect(window.__recDest); } catch (e) {} }
+        window.__audioTapPending = [];
+      }
       return window.__recDest.stream;
     } catch (e) { return null; }
   }

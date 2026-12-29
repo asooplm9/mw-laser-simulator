@@ -77,10 +77,10 @@ export function addGeography(THREE, scene, heightAt, borderR, landmarks) {
   function initAudio() {
     if (audio.ctx) return;
     const C = window.AudioContext || window.webkitAudioContext;
-    if (!C) return;
-    const ctx = new C();
+    if (!C && !window.__getSharedAudioCtx) return;
+    const ctx = window.__getSharedAudioCtx ? window.__getSharedAudioCtx() : new C();
     audio.ctx = ctx;
-    const master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination); audio.master = master;
+    const master = ctx.createGain(); master.gain.value = 0.6; if (window.__audioTap) window.__audioTap(master); else master.connect(ctx.destination); audio.master = master;
     const len = ctx.sampleRate * 2;
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
