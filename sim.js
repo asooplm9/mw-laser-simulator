@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=109';
-import { addNeighbors } from './neighbors.js?v=109';
-import { addMountainWall } from './mountainwall.js?v=109';
-import { addCables } from './cables.js?v=109';
-import { addTunnels } from './tunnels.js?v=109';
-import { addMountainTunnels } from './mtntunnels.js?v=109';
-import { addAllLabels } from './alllabels.js?v=109';
-import { addTransmission } from './transmission.js?v=109';
-import { addDefenseExtra } from './defense_extra.js?v=109';
-import { addDrone } from './drone.js?v=109';
-import { addAnalysis } from './analysis.js?v=109';
-import { attachSpecsUI } from './specsui.js?v=109';
-import { addCommandCenters } from './commandcenters.js?v=109';
-import { addPowerPlants } from './powerplants.js?v=109';
+import { addGeography, addRealCity } from './geo.js?v=110';
+import { addNeighbors } from './neighbors.js?v=110';
+import { addMountainWall } from './mountainwall.js?v=110';
+import { addCables } from './cables.js?v=110';
+import { addTunnels } from './tunnels.js?v=110';
+import { addMountainTunnels } from './mtntunnels.js?v=110';
+import { addAllLabels } from './alllabels.js?v=110';
+import { addTransmission } from './transmission.js?v=110';
+import { addDefenseExtra } from './defense_extra.js?v=110';
+import { addDrone } from './drone.js?v=110';
+import { addAnalysis } from './analysis.js?v=110';
+import { attachSpecsUI } from './specsui.js?v=110';
+import { addCommandCenters } from './commandcenters.js?v=110';
+import { addPowerPlants } from './powerplants.js?v=110';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1251,7 +1251,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=109').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=110').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1280,7 +1280,7 @@ function playBroadcastVoice() {
       src.connect(g); g.connect(ac.destination); src.start();
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=109');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=110');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -1289,10 +1289,11 @@ function playBroadcastVoice() {
   speechFallbackVoice();
 }
 
-let lastBroadcast = -99;
+let lastBroadcastAt = 0;
 function broadcastStandby() {
-  if (lastBroadcast >= 0 && S.time - lastBroadcast < 4) return;
-  lastBroadcast = S.time;
+  const nowMs = Date.now();
+  if (nowMs - lastBroadcastAt < 2000) return;
+  lastBroadcastAt = nowMs;
   logLine('مرکز فرماندهی اصلی: ارتباط سراسری با همه مراکز فرماندهی مرزی برقرار شد', 'ai');
   logLine('اعلام سراسری: همه مراکز در حالت آماده‌باش و دفاع · آمادهٔ مقابله با تهدید', 'ok');
   sfx('alarm'); sfx('ok');
@@ -1300,9 +1301,15 @@ function broadcastStandby() {
   if (typeof spawnShock === 'function' && typeof c2pos !== 'undefined') spawnShock(c2pos.clone().add(new THREE.Vector3(0, 0.6, 0)), 26);
   if (typeof showToast === 'function') showToast('اعلام سراسری: همه مراکز در حالت آماده‌باش و دفاع');
 }
+let bcastOncePlayed = false;
+function bcastOnOpenOnce() {
+  if (bcastOncePlayed) return;
+  bcastOncePlayed = true;
+  try { broadcastStandby(); } catch (e) {}
+}
+document.addEventListener('pointerdown', bcastOnOpenOnce, { once: true, capture: true });
 function startWave() {
   if (ATTACKS_PAUSED) { S.nextWaveIn = 6; return; }
-  broadcastStandby();
   S.wave++;
   S.waveStationKills = 0;
   S.waveWallKills = 0;
