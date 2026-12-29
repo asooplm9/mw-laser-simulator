@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=111';
-import { addNeighbors } from './neighbors.js?v=111';
-import { addMountainWall } from './mountainwall.js?v=111';
-import { addCables } from './cables.js?v=111';
-import { addTunnels } from './tunnels.js?v=111';
-import { addMountainTunnels } from './mtntunnels.js?v=111';
-import { addAllLabels } from './alllabels.js?v=111';
-import { addTransmission } from './transmission.js?v=111';
-import { addDefenseExtra } from './defense_extra.js?v=111';
-import { addDrone } from './drone.js?v=111';
-import { addAnalysis } from './analysis.js?v=111';
-import { attachSpecsUI } from './specsui.js?v=111';
-import { addCommandCenters } from './commandcenters.js?v=111';
-import { addPowerPlants } from './powerplants.js?v=111';
+import { addGeography, addRealCity } from './geo.js?v=112';
+import { addNeighbors } from './neighbors.js?v=112';
+import { addMountainWall } from './mountainwall.js?v=112';
+import { addCables } from './cables.js?v=112';
+import { addTunnels } from './tunnels.js?v=112';
+import { addMountainTunnels } from './mtntunnels.js?v=112';
+import { addAllLabels } from './alllabels.js?v=112';
+import { addTransmission } from './transmission.js?v=112';
+import { addDefenseExtra } from './defense_extra.js?v=112';
+import { addDrone } from './drone.js?v=112';
+import { addAnalysis } from './analysis.js?v=112';
+import { attachSpecsUI } from './specsui.js?v=112';
+import { addCommandCenters } from './commandcenters.js?v=112';
+import { addPowerPlants } from './powerplants.js?v=112';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1251,7 +1251,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=111').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=112').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1280,7 +1280,7 @@ function playBroadcastVoice() {
       src.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} } src.start();
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=111');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=112');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -2229,11 +2229,29 @@ let uiTick = 0;
   const bRec = document.createElement('button'); bRec.textContent = 'ضبط ویدیو'; bRec.className = 'btn';
   if (tools) tools.appendChild(bRec); else document.body.appendChild(bRec);
   const tip = document.createElement('div'); tip.className = 'rec-tip'; document.body.appendChild(tip);
-  let rec = null, chunks = [], recStream = null, recTimer = null, recStart = 0;
+  let rec = null, chunks = [], recStream = null, recTimer = null, recStart = 0, origRatio = 0;
+  function boostRes() {
+    try {
+      const longSide = Math.max(innerWidth, innerHeight);
+      origRatio = renderer.getPixelRatio();
+      const target = Math.min(3, Math.max(origRatio, 2560 / longSide));
+      renderer.setPixelRatio(target); renderer.setSize(innerWidth, innerHeight);
+      if (composer) { composer.setPixelRatio(target); composer.setSize(innerWidth, innerHeight); }
+    } catch (e) { origRatio = 0; }
+  }
+  function restoreRes() {
+    try {
+      if (origRatio) {
+        renderer.setPixelRatio(origRatio); renderer.setSize(innerWidth, innerHeight);
+        if (composer) { composer.setPixelRatio(origRatio); composer.setSize(innerWidth, innerHeight); }
+      }
+    } catch (e) {}
+    origRatio = 0;
+  }
   function tipShow(t) { tip.textContent = t; tip.classList.add('show'); setTimeout(() => { if (tip.textContent === t) tip.classList.remove('show'); }, 4500); }
   function fmtTime(ms) { const sec = Math.floor(ms / 1000); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   function pickMime() {
-    const list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const list = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
     for (const m of list) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} }
     return '';
   }
@@ -2249,12 +2267,13 @@ let uiTick = 0;
     if (!window.MediaRecorder || !canvas.captureStream) { tipShow('مرورگر شما از ضبط ویدیو پشتیبانی نمی‌کند'); return; }
     try {
       audioCtx();
+      boostRes();
       recStream = canvas.captureStream(30);
       const au = getRecAudio();
       if (au) for (const tr of au.getAudioTracks()) recStream.addTrack(tr);
       const mime = pickMime();
       chunks = [];
-      rec = mime ? new MediaRecorder(recStream, { mimeType: mime, videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000 }) : new MediaRecorder(recStream);
+      rec = mime ? new MediaRecorder(recStream, { mimeType: mime, videoBitsPerSecond: 24000000, audioBitsPerSecond: 192000 }) : new MediaRecorder(recStream);
       rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = finishRec;
       rec.start(1000);
@@ -2263,7 +2282,7 @@ let uiTick = 0;
       bRec.classList.add('rec-on');
       recTimer = setInterval(() => { bRec.textContent = 'توقف ضبط ● ' + fmtTime(Date.now() - recStart); }, 500);
       tipShow('ضبط ویدیو شروع شد');
-    } catch (e) { try { bRec.classList.remove('rec-on'); bRec.textContent = 'ضبط ویدیو'; } catch (e2) {} tipShow('ضبط ویدیو شروع نشد'); }
+    } catch (e) { restoreRes(); try { bRec.classList.remove('rec-on'); bRec.textContent = 'ضبط ویدیو'; } catch (e2) {} tipShow('ضبط ویدیو شروع نشد'); }
   }
   function stopRec() {
     try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {}
@@ -2273,6 +2292,7 @@ let uiTick = 0;
     if (recTimer) { clearInterval(recTimer); recTimer = null; }
     bRec.classList.remove('rec-on'); bRec.textContent = 'ضبط ویدیو';
     try { if (recStream) recStream.getTracks().forEach(t => { if (t.kind === 'video') t.stop(); }); } catch (e) {}
+    restoreRes();
     const type = (rec && rec.mimeType) || 'video/webm';
     const blob = new Blob(chunks, { type: type.split(';')[0] });
     chunks = [];
