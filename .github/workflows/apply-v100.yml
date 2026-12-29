@@ -1,0 +1,26 @@
+name: Apply v100
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = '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'
+          open('patch_v100.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          python3 patch_v100.py
+          sed -i 's/v=99/v=100/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v100.yml
+          git add index.html sim.js
+          git commit -m "v100: outer terrain two quality bands, crisp satellite imagery near edge"
+          git push
