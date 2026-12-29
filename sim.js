@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=110';
-import { addNeighbors } from './neighbors.js?v=110';
-import { addMountainWall } from './mountainwall.js?v=110';
-import { addCables } from './cables.js?v=110';
-import { addTunnels } from './tunnels.js?v=110';
-import { addMountainTunnels } from './mtntunnels.js?v=110';
-import { addAllLabels } from './alllabels.js?v=110';
-import { addTransmission } from './transmission.js?v=110';
-import { addDefenseExtra } from './defense_extra.js?v=110';
-import { addDrone } from './drone.js?v=110';
-import { addAnalysis } from './analysis.js?v=110';
-import { attachSpecsUI } from './specsui.js?v=110';
-import { addCommandCenters } from './commandcenters.js?v=110';
-import { addPowerPlants } from './powerplants.js?v=110';
+import { addGeography, addRealCity } from './geo.js?v=111';
+import { addNeighbors } from './neighbors.js?v=111';
+import { addMountainWall } from './mountainwall.js?v=111';
+import { addCables } from './cables.js?v=111';
+import { addTunnels } from './tunnels.js?v=111';
+import { addMountainTunnels } from './mtntunnels.js?v=111';
+import { addAllLabels } from './alllabels.js?v=111';
+import { addTransmission } from './transmission.js?v=111';
+import { addDefenseExtra } from './defense_extra.js?v=111';
+import { addDrone } from './drone.js?v=111';
+import { addAnalysis } from './analysis.js?v=111';
+import { attachSpecsUI } from './specsui.js?v=111';
+import { addCommandCenters } from './commandcenters.js?v=111';
+import { addPowerPlants } from './powerplants.js?v=111';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -75,7 +75,7 @@ function sfxTone(f1, f2, dur, type, vol, delay) {
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(vol || 0.08, t0 + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g); g.connect(ac.destination);
+  o.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} }
   o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function sfxNoise(dur, cut, vol, delay) {
@@ -88,7 +88,7 @@ function sfxNoise(dur, cut, vol, delay) {
   const src = ac.createBufferSource(); src.buffer = buf;
   const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut || 400;
   const g = ac.createGain(); g.gain.value = vol || 0.2;
-  src.connect(f); f.connect(g); g.connect(ac.destination);
+  src.connect(f); f.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} }
   src.start(t0);
 }
 function sfx(name) {
@@ -1251,7 +1251,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=110').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=111').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1277,10 +1277,10 @@ function playBroadcastVoice() {
     if (ac && broadcastVoiceBuf) {
       const src = ac.createBufferSource(); src.buffer = broadcastVoiceBuf;
       const g = ac.createGain(); g.gain.value = 1.2;
-      src.connect(g); g.connect(ac.destination); src.start();
+      src.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} } src.start();
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=110');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=111');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -2216,6 +2216,96 @@ let uiTick = 0;
   document.body.appendChild(guide);
   bGuide.onclick = () => { guide.classList.remove('hidden'); sfx('click'); };
   guide.addEventListener('click', e => { if (e.target === guide || e.target.id === 'proGuideClose') guide.classList.add('hidden'); });
+})();
+
+(function videoRecorder() {
+  const css = document.createElement('style');
+  css.textContent = '@keyframes recPulse{0%,100%{opacity:1}50%{opacity:.55}}' +
+    '.rec-on{background:#7a1c1c !important;border-color:#ff6b6b !important;color:#fff !important;animation:recPulse 1s infinite}' +
+    '.rec-tip{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;background:rgba(8,20,32,.92);border:1px solid rgba(110,180,230,.4);color:#d7ecfa;padding:10px 16px;border-radius:10px;font-size:12px;display:none;max-width:88vw;text-align:center;direction:rtl}' +
+    '.rec-tip.show{display:block}';
+  document.head.appendChild(css);
+  const tools = document.getElementById('dashTools');
+  const bRec = document.createElement('button'); bRec.textContent = 'ضبط ویدیو'; bRec.className = 'btn';
+  if (tools) tools.appendChild(bRec); else document.body.appendChild(bRec);
+  const tip = document.createElement('div'); tip.className = 'rec-tip'; document.body.appendChild(tip);
+  let rec = null, chunks = [], recStream = null, recTimer = null, recStart = 0;
+  function tipShow(t) { tip.textContent = t; tip.classList.add('show'); setTimeout(() => { if (tip.textContent === t) tip.classList.remove('show'); }, 4500); }
+  function fmtTime(ms) { const sec = Math.floor(ms / 1000); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+  function pickMime() {
+    const list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    for (const m of list) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} }
+    return '';
+  }
+  function getRecAudio() {
+    try {
+      const ac = audioCtx();
+      if (!ac) return null;
+      if (!window.__recDest) window.__recDest = ac.createMediaStreamDestination();
+      return window.__recDest.stream;
+    } catch (e) { return null; }
+  }
+  function startRec() {
+    if (!window.MediaRecorder || !canvas.captureStream) { tipShow('مرورگر شما از ضبط ویدیو پشتیبانی نمی‌کند'); return; }
+    try {
+      audioCtx();
+      recStream = canvas.captureStream(30);
+      const au = getRecAudio();
+      if (au) for (const tr of au.getAudioTracks()) recStream.addTrack(tr);
+      const mime = pickMime();
+      chunks = [];
+      rec = mime ? new MediaRecorder(recStream, { mimeType: mime, videoBitsPerSecond: 6000000, audioBitsPerSecond: 128000 }) : new MediaRecorder(recStream);
+      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = finishRec;
+      rec.start(1000);
+      recStart = Date.now();
+      bRec.textContent = 'توقف ضبط ● ۰:۰۰';
+      bRec.classList.add('rec-on');
+      recTimer = setInterval(() => { bRec.textContent = 'توقف ضبط ● ' + fmtTime(Date.now() - recStart); }, 500);
+      tipShow('ضبط ویدیو شروع شد');
+    } catch (e) { try { bRec.classList.remove('rec-on'); bRec.textContent = 'ضبط ویدیو'; } catch (e2) {} tipShow('ضبط ویدیو شروع نشد'); }
+  }
+  function stopRec() {
+    try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {}
+    if (recTimer) { clearInterval(recTimer); recTimer = null; }
+  }
+  function finishRec() {
+    if (recTimer) { clearInterval(recTimer); recTimer = null; }
+    bRec.classList.remove('rec-on'); bRec.textContent = 'ضبط ویدیو';
+    try { if (recStream) recStream.getTracks().forEach(t => { if (t.kind === 'video') t.stop(); }); } catch (e) {}
+    const type = (rec && rec.mimeType) || 'video/webm';
+    const blob = new Blob(chunks, { type: type.split(';')[0] });
+    chunks = [];
+    if (!blob.size) { tipShow('چیزی ضبط نشد'); return; }
+    const ext = /mp4/.test(type) ? 'mp4' : 'webm';
+    const d = new Date(), p2 = n => String(n).padStart(2, '0');
+    const name = 'mw-laser-simulator-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '.' + ext;
+    let file = null;
+    try { file = new File([blob], name, { type: blob.type }); } catch (e) { file = null; }
+    const dl = () => {
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { try { a.remove(); URL.revokeObjectURL(url); } catch (e) {} }, 5000);
+        tipShow('ویدیو در پوشهٔ دانلود ذخیره شد');
+      } catch (e) { tipShow('ذخیرهٔ ویدیو انجام نشد'); }
+    };
+    if (file && navigator.canShare && navigator.share) {
+      let can = false;
+      try { can = navigator.canShare({ files: [file] }); } catch (e) {}
+      if (can) {
+        tipShow('ویدیو ضبط شد؛ گزینهٔ گالری یا Photos را بزنید');
+        navigator.share({ files: [file], title: name }).catch(() => dl());
+        return;
+      }
+    }
+    dl();
+  }
+  bRec.onclick = () => {
+    try { sfx('click'); } catch (e) {}
+    if (rec && rec.state === 'recording') stopRec(); else startRec();
+  };
 })();
 
 function animate() {
