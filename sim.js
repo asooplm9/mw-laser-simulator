@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=102';
-import { addNeighbors } from './neighbors.js?v=102';
-import { addMountainWall } from './mountainwall.js?v=102';
-import { addCables } from './cables.js?v=102';
-import { addTunnels } from './tunnels.js?v=102';
-import { addMountainTunnels } from './mtntunnels.js?v=102';
-import { addAllLabels } from './alllabels.js?v=102';
-import { addTransmission } from './transmission.js?v=102';
-import { addDefenseExtra } from './defense_extra.js?v=102';
-import { addDrone } from './drone.js?v=102';
-import { addAnalysis } from './analysis.js?v=102';
-import { attachSpecsUI } from './specsui.js?v=102';
-import { addCommandCenters } from './commandcenters.js?v=102';
-import { addPowerPlants } from './powerplants.js?v=102';
+import { addGeography, addRealCity } from './geo.js?v=103';
+import { addNeighbors } from './neighbors.js?v=103';
+import { addMountainWall } from './mountainwall.js?v=103';
+import { addCables } from './cables.js?v=103';
+import { addTunnels } from './tunnels.js?v=103';
+import { addMountainTunnels } from './mtntunnels.js?v=103';
+import { addAllLabels } from './alllabels.js?v=103';
+import { addTransmission } from './transmission.js?v=103';
+import { addDefenseExtra } from './defense_extra.js?v=103';
+import { addDrone } from './drone.js?v=103';
+import { addAnalysis } from './analysis.js?v=103';
+import { attachSpecsUI } from './specsui.js?v=103';
+import { addCommandCenters } from './commandcenters.js?v=103';
+import { addPowerPlants } from './powerplants.js?v=103';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1246,8 +1246,32 @@ function updateWeather() {
 }
 updateWeather();
 
+function playBroadcastVoice() {
+  try {
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance('به همه مراکز فرماندهی مرزی. اعلام آماده باش. همه مراکز در حالت آماده باش و دفاع قرار بگیرید.');
+    u.lang = 'fa-IR'; u.rate = 0.95; u.pitch = 1;
+    const vs = window.speechSynthesis.getVoices() || [];
+    const v = vs.find(x => /^fa/i.test(x.lang)) || vs.find(x => /^ar/i.test(x.lang));
+    if (v) u.voice = v;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+let lastBroadcast = -99;
+function broadcastStandby() {
+  if (lastBroadcast >= 0 && S.time - lastBroadcast < 4) return;
+  lastBroadcast = S.time;
+  logLine('مرکز فرماندهی اصلی: ارتباط سراسری با همه مراکز فرماندهی مرزی برقرار شد', 'ai');
+  logLine('اعلام سراسری: همه مراکز در حالت آماده‌باش و دفاع · آمادهٔ مقابله با تهدید', 'ok');
+  sfx('alarm'); sfx('ok');
+  playBroadcastVoice();
+  if (typeof spawnShock === 'function' && typeof c2pos !== 'undefined') spawnShock(c2pos.clone().add(new THREE.Vector3(0, 0.6, 0)), 26);
+  if (typeof showToast === 'function') showToast('اعلام سراسری: همه مراکز در حالت آماده‌باش و دفاع');
+}
 function startWave() {
   if (ATTACKS_PAUSED) { S.nextWaveIn = 6; return; }
+  broadcastStandby();
   S.wave++;
   S.waveStationKills = 0;
   S.waveWallKills = 0;
@@ -1860,6 +1884,7 @@ $('btnHelp').onclick = () => helpEl.classList.remove('hidden');
 $('btnHelpClose').onclick = () => helpEl.classList.add('hidden');
 btnPause.onclick = () => { if (S.running) S.paused = !S.paused; };
 $('btnWave').onclick = () => { if (S.running) { S.nextWaveIn = 0; if (threats.length === 0) startWave(); } };
+if ($('btnBroadcast')) $('btnBroadcast').onclick = () => broadcastStandby();
 $('btnCine').onclick = () => {
   S.cine = !S.cine;
   $('btnCine').classList.toggle('primary', S.cine);
