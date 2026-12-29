@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=89';
-import { addNeighbors } from './neighbors.js?v=89';
-import { addMountainWall } from './mountainwall.js?v=89';
-import { addCables } from './cables.js?v=89';
-import { addTunnels } from './tunnels.js?v=89';
-import { addMountainTunnels } from './mtntunnels.js?v=89';
-import { addAllLabels } from './alllabels.js?v=89';
-import { addTransmission } from './transmission.js?v=89';
-import { addDefenseExtra } from './defense_extra.js?v=89';
-import { addDrone } from './drone.js?v=89';
-import { addAnalysis } from './analysis.js?v=89';
-import { attachSpecsUI } from './specsui.js?v=89';
-import { addCommandCenters } from './commandcenters.js?v=89';
-import { addPowerPlants } from './powerplants.js?v=89';
+import { addGeography, addRealCity } from './geo.js?v=90';
+import { addNeighbors } from './neighbors.js?v=90';
+import { addMountainWall } from './mountainwall.js?v=90';
+import { addCables } from './cables.js?v=90';
+import { addTunnels } from './tunnels.js?v=90';
+import { addMountainTunnels } from './mtntunnels.js?v=90';
+import { addAllLabels } from './alllabels.js?v=90';
+import { addTransmission } from './transmission.js?v=90';
+import { addDefenseExtra } from './defense_extra.js?v=90';
+import { addDrone } from './drone.js?v=90';
+import { addAnalysis } from './analysis.js?v=90';
+import { attachSpecsUI } from './specsui.js?v=90';
+import { addCommandCenters } from './commandcenters.js?v=90';
+import { addPowerPlants } from './powerplants.js?v=90';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -128,7 +128,7 @@ scene.fog = new THREE.FogExp2(0x0d2238, 0.0014);
 const weatherBase = new THREE.Color(0x1b2c3f);
 let weatherDensity = 0.0014;
 
-const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.5, 14000);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.8, 9000);
 camera.position.set(-38, 62, 92);
 
 const controls = new OrbitControls(camera, canvas);
@@ -189,7 +189,7 @@ rim.position.set(60, 30, -80);
 scene.add(rim);
 
 // ---------- آسمان، خورشید، ماه، ستاره و چرخهٔ شب و روز ----------
-const SKY_R = 5000;
+const SKY_R = 2800;
 const skyUniforms = {
   topColor: { value: new THREE.Color(0x2a6fae) },
   horizonColor: { value: new THREE.Color(0x9fc3dd) },
@@ -297,8 +297,9 @@ function updateSky(raw) {
   skyUniforms.sunColor.value.copy(sun.color);
   skyUniforms.sunAmt.value = 0.25 + 0.75 * dayAmt;
   scene.fog.color.copy(weatherBase).multiplyScalar(0.16 + 0.84 * dayAmt);
-  scene.fog.color.lerp(SKY_COLORS.hazeTwilight, twilight * 0.22 * dayAmt);
-  scene.background.copy(scene.fog.color).multiplyScalar(0.92);
+  scene.fog.color.lerp(SKY_COLORS.dayHorizon, dayAmt * 0.72);
+  scene.fog.color.lerp(SKY_COLORS.hazeTwilight, twilight * 0.16 * dayAmt);
+  scene.background.copy(scene.fog.color).multiplyScalar(0.96);
   skyUniforms.hazeColor.value.copy(scene.fog.color);
   skyUniforms.hazeAmt.value = THREE.MathUtils.clamp((weatherDensity - 0.004) / 0.006, 0, 1) * 0.85;
   sunDisc.position.copy(tmpSunDir).multiplyScalar(SKY_R * 0.9);
@@ -426,11 +427,11 @@ terrain.receiveShadow = true;
 scene.add(terrain);
 // far ground to horizon so top views blend into sky/fog instead of a dark void
 const farGround = new THREE.Mesh(
-  new THREE.CircleGeometry(9000, 64),
+  new THREE.CircleGeometry(6000, 64),
   new THREE.MeshBasicMaterial({ color: 0x6f6048, fog: true, depthWrite: true })
 );
 farGround.rotation.x = -Math.PI / 2;
-farGround.position.y = -1.6;
+farGround.position.y = -60;
 farGround.frustumCulled = false;
 scene.add(farGround);
 
