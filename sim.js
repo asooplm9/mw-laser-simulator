@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=98';
-import { addNeighbors } from './neighbors.js?v=98';
-import { addMountainWall } from './mountainwall.js?v=98';
-import { addCables } from './cables.js?v=98';
-import { addTunnels } from './tunnels.js?v=98';
-import { addMountainTunnels } from './mtntunnels.js?v=98';
-import { addAllLabels } from './alllabels.js?v=98';
-import { addTransmission } from './transmission.js?v=98';
-import { addDefenseExtra } from './defense_extra.js?v=98';
-import { addDrone } from './drone.js?v=98';
-import { addAnalysis } from './analysis.js?v=98';
-import { attachSpecsUI } from './specsui.js?v=98';
-import { addCommandCenters } from './commandcenters.js?v=98';
-import { addPowerPlants } from './powerplants.js?v=98';
+import { addGeography, addRealCity } from './geo.js?v=99';
+import { addNeighbors } from './neighbors.js?v=99';
+import { addMountainWall } from './mountainwall.js?v=99';
+import { addCables } from './cables.js?v=99';
+import { addTunnels } from './tunnels.js?v=99';
+import { addMountainTunnels } from './mtntunnels.js?v=99';
+import { addAllLabels } from './alllabels.js?v=99';
+import { addTransmission } from './transmission.js?v=99';
+import { addDefenseExtra } from './defense_extra.js?v=99';
+import { addDrone } from './drone.js?v=99';
+import { addAnalysis } from './analysis.js?v=99';
+import { attachSpecsUI } from './specsui.js?v=99';
+import { addCommandCenters } from './commandcenters.js?v=99';
+import { addPowerPlants } from './powerplants.js?v=99';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -512,7 +512,7 @@ scene.add(farGround);
     cc.b = (cc.b * 0.3 + lum * 0.7) * 0.42 + 0.52;
     return cc;
   };
-  const AZ = 5, A = 5200, E = 190;
+  const AZ = 5, A = 2600, E = 190;
   const tpow = Math.pow(2, AZ);
   const latOf = zz => CENTER_LAT - (zz * KM_PER_UNIT) / 111.32;
   const lonOf = xx => CENTER_LON + (xx * KM_PER_UNIT) / (111.32 * Math.cos(CENTER_LAT * Math.PI / 180));
@@ -552,27 +552,28 @@ scene.add(farGround);
   makeStrip(-A, A, E, A, 140, 22);
   makeStrip(-A, -E, -E, E, 22, 14);
   makeStrip(E, A, -E, E, 22, 14);
-  // v98: real satellite imagery continues on the outer ground to the horizon
+  // v99: real satellite imagery continues on the outer ground, drawn tile by tile
   {
     const tile = 256;
     const c = document.createElement('canvas'); c.width = acols * tile; c.height = arows * tile;
     const g = c.getContext('2d');
-    let left = acols * arows;
-    const finish = () => {
-      const t = new THREE.CanvasTexture(c);
-      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-      t.anisotropy = 4;
-      for (const am of apronMats) { am.map = t; am.needsUpdate = true; }
-    };
+    g.fillStyle = '#b9a98a'; g.fillRect(0, 0, c.width, c.height);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    t.anisotropy = 4;
+    for (const am of apronMats) { am.map = t; am.needsUpdate = true; }
+    let loaded = 0;
     for (let dy = 0; dy < arows; dy++) for (let dx = 0; dx < acols; dx++) {
       const img = new Image(); img.crossOrigin = 'anonymous';
       img.onload = () => {
         g.filter = 'brightness(1.12) saturate(0.96) contrast(1.03)';
         g.drawImage(img, dx * tile, dy * tile, tile, tile);
         g.filter = 'none';
-        if (--left === 0) finish();
+        t.needsUpdate = true;
+        loaded++;
+        window.__apronLoaded = loaded;
       };
-      img.onerror = () => { if (--left === 0) finish(); };
+      img.onerror = () => { window.__apronLoaded = loaded; };
       img.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + AZ + '/' + (ay0 + dy) + '/' + (ax0 + dx);
     }
   }
