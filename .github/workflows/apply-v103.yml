@@ -1,0 +1,26 @@
+name: Apply v103
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = 'eNq1Vctu20YU3fMrbogiJGGZlpPWqCPLgNsaaNAugshJF01bjMiRyJoaEpzRC4mAtLDrLLTsF3Qj12ghKE4RdNuvGMa7fknvDPWgHjWQAhVAkTNzH2fOnLk3bCVxKiCMDQ5VfLlxQplt8bDlfs+tElDmxX7ImlWrLRrbH1uOm1Li245hELQ3G23miTBmwAVJxVekQ20Hnj9jAGED7KOTk6NPv6h99+joSe34M1yAmstoT9s9ZOi/V4GUinbKKjBQTjW3i0tbWxXTIJxTBEYgxOAG09nMRb4kIv1P0pj4HuHiaRx6OrEBINK+fucI7uBWEkq9oNZnIqA85JYK2A2ZH3cdZ5Zd23sx4wLamIjRLtSW3Z4IQVPCMI0lL7MLyC6yc/U6lxM5everfA3ZD3KCw1H2kxxnFzfDfO31zdAFOZJ/Zme4dA7yF2WjLEBe4scbd0MoOZYTkL+jw5m8WneB7BWaYD4MC9mPyk3ZX74b3wzlBJ+xazn5ntpuRFgTt2Q1yPbDx1YFZ1IiKM6U3f2P1DAJhRfgeLfIQkepIWfJXSHQbdKccI6Mv3gBX3+z5Ih+He420NXuQfUQdr5tkJ3QFZQLu6fRONptxYikq0aV+SF2HITZUSlV8Hz+X7B56ogi27nVCMfk1G5rowF4RO3fpiifgTEwIiogQk3NxYU5t/f3K8ZcevXZSk0Q5tf7U+EppMuOh0gy3L2LqhZhi8L2StwD+LAowNWkuZdeiZtfhgyVpySyWWuogD+ys5vhA/U1kVdaKG9BXmtxXCtVaPG8j26Vw2QhrzdyjPXAImGurTmoorgL6R68h67/fjncoOy/3hZMsp8xEIIZ4e07m94EkFfZhVSi18ji0xwZb/Rsi0QkbeE4H82WNlWNyvTsRD+hcQN4QrqsFsTeKVSr6t5Mj91SJzm18e4lMYc7arnNfIo6pr7lFFxtbeF6UYwMOS7xfVvVlJPPHx8fu0+pJ+L0vl0u4R3cwz/HKcG9vTUgQdw9ibUWlnA4i5X/j3xF18DYXN2N/1Dc0Wf92qgNLyq+aeoWxLHB4DHhyZASMHx2sdfUVfX/wLbqgqnw2IVi5kWhOiNASFhBnmtMNTdtM4btagOcciVnN8AGJrgbUdYUgea27BQ3iGhhsGhA9bwBLUOrl3B+C8xnTIXMgc11ZWGBW5taA7yBDjPf7HoTtrobO3E3DQW1OboExd6NRY/23EC0otv6t6eawkG9LQSeb+hXzSm3JnhYibgeQ5KGLZL2zUPUxG9KSaoqXGOlGCmVZa8OdvIAh9aMLk/RFWhAwZwur4TzW2CpFj/7raSeU1XMr/Oud86FYouaX2DRNG6m41YmA8fADTO8VonqCdSHzm75vuUY/wCgzqmR'
+          open('patch_v103.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          python3 patch_v103.py
+          sed -i 's/v=102/v=103/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v103.yml
+          git add index.html sim.js
+          git commit -m "v103: main command center broadcast standby to all border command centers with voice"
+          git push
