@@ -1,0 +1,36 @@
+name: Apply v109
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Piper voice and radio patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = 'eNqFjkEKwjAQRfc5RXaTQI1KXdRF8ShlTEYdsUnIxPb6FgU3Flz9zX+Px2NOpWpOSnS/jEuZogHh0d0FGk3Rp8Dx2sOzXjYdWFcIg7EKRWgBwW3PJWHwKHUoGDgNU+vG3J6mfr/rQHPU8nbLQuYHejL/mGbVevg+jmDVbynMq7lz4UpGrMqFYzWQsfobBT19PC/QMFH3'
+          open('patch_v109.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          pip install -q piper-tts
+          curl -sL --max-time 120 "https://huggingface.co/rhasspy/piper-voices/resolve/main/fa/fa_IR/amir/medium/fa_IR-amir-medium.onnx" -o amir.onnx
+          curl -sL --max-time 60 "https://huggingface.co/rhasspy/piper-voices/resolve/main/fa/fa_IR/amir/medium/fa_IR-amir-medium.onnx.json" -o amir.onnx.json
+          echo "به همه مراکز فرماندهی مرزی. اعلام آماده باش. همه مراکز در حالت آماده باش و دفاع قرار بگیرید." | python3 -m piper -m amir.onnx -c amir.onnx.json -f broadcast_fa_v4.wav
+          npm i --no-save --silent @ffmpeg-installer/linux-x64
+          cat > filt.txt <<'EOF'
+          [0:a]highpass=f=500,lowpass=f=2800,equalizer=f=1600:t=q:w=1.2:g=8,acompressor=threshold=-20dB:ratio=6:attack=2:release=100,volume=1.8,volume=eval=frame:volume='if(lt(mod(t\,1.7)\,0.16)+lt(mod(t\,0.61)\,0.035)\,0\,1)'[v];anoisesrc=color=white:amplitude=0.07:d=9,volume=eval=frame:volume='if(lt(mod(t\,1.7)\,0.16)\,1.8\,0.45)'[n];[v][n]amix=inputs=2:duration=first,volume=2[m]
+          EOF
+          FF=node_modules/@ffmpeg-installer/linux-x64/ffmpeg
+          $FF -y -hide_banner -loglevel error -i broadcast_fa_v4.wav -filter_complex_script filt.txt -map "[m]" -b:a 64k broadcast_radio_v4.mp3
+          python3 patch_v109.py
+          sed -i 's/v=108/v=109/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v109.yml
+          git add index.html sim.js broadcast_fa_v4.wav broadcast_radio_v4.mp3
+          git commit -m "v109: alternative Piper Persian voice with radio dropouts"
+          git push
