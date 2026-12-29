@@ -1,0 +1,28 @@
+name: Apply v78
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          import re, base64, zlib
+          y = open('.github/workflows/apply-v77.yml', encoding='utf-8').read()
+          z = re.search(r"z = '''\n(.*?)\n\s*'''", y, re.S).group(1)
+          z = ''.join(z.split())
+          open('patch_v77.py', 'wb').write(zlib.decompress(base64.b64decode(z)))
+          PY
+          python3 patch_v77.py
+          sed -i 's/v=76/v=77/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v77.yml .github/workflows/apply-v78.yml
+          git add sim.js index.html sim.css
+          git commit -m "v77: station status table, event timeline, wave report, damage and repair, manual scenario"
+          git push
