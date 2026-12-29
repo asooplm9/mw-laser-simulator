@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=101';
-import { addNeighbors } from './neighbors.js?v=101';
-import { addMountainWall } from './mountainwall.js?v=101';
-import { addCables } from './cables.js?v=101';
-import { addTunnels } from './tunnels.js?v=101';
-import { addMountainTunnels } from './mtntunnels.js?v=101';
-import { addAllLabels } from './alllabels.js?v=101';
-import { addTransmission } from './transmission.js?v=101';
-import { addDefenseExtra } from './defense_extra.js?v=101';
-import { addDrone } from './drone.js?v=101';
-import { addAnalysis } from './analysis.js?v=101';
-import { attachSpecsUI } from './specsui.js?v=101';
-import { addCommandCenters } from './commandcenters.js?v=101';
-import { addPowerPlants } from './powerplants.js?v=101';
+import { addGeography, addRealCity } from './geo.js?v=102';
+import { addNeighbors } from './neighbors.js?v=102';
+import { addMountainWall } from './mountainwall.js?v=102';
+import { addCables } from './cables.js?v=102';
+import { addTunnels } from './tunnels.js?v=102';
+import { addMountainTunnels } from './mtntunnels.js?v=102';
+import { addAllLabels } from './alllabels.js?v=102';
+import { addTransmission } from './transmission.js?v=102';
+import { addDefenseExtra } from './defense_extra.js?v=102';
+import { addDrone } from './drone.js?v=102';
+import { addAnalysis } from './analysis.js?v=102';
+import { attachSpecsUI } from './specsui.js?v=102';
+import { addCommandCenters } from './commandcenters.js?v=102';
+import { addPowerPlants } from './powerplants.js?v=102';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -63,6 +63,8 @@ function audioCtx() {
   if (AC && AC.state === 'suspended') AC.resume();
   return AC;
 }
+document.addEventListener('pointerdown', () => { const ac = audioCtx(); if (ac && ac.state === 'suspended') ac.resume(); }, true);
+document.addEventListener('touchstart', () => { const ac = audioCtx(); if (ac && ac.state === 'suspended') ac.resume(); }, true);
 function sfxTone(f1, f2, dur, type, vol, delay) {
   const ac = audioCtx(); if (!ac) return;
   const t0 = ac.currentTime + (delay || 0);
@@ -97,8 +99,8 @@ function sfx(name) {
     sfxTone(1700, 420, 0.09, 'sawtooth', 0.028, 0);
     sfxTone(900, 260, 0.07, 'sine', 0.03, 0.01);
   } else if (name === 'boom') {
-    sfxNoise(0.55, 260, 0.35, 0);
-    sfxTone(90, 35, 0.32, 'sine', 0.22, 0);
+    sfxNoise(0.65, 320, 0.5, 0);
+    sfxTone(110, 38, 0.38, 'sine', 0.32, 0);
   } else if (name === 'alarm') {
     if (S.time - lastAlarmSfx < 1.2) return;
     lastAlarmSfx = S.time;
