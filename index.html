@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>سامانهٔ شبیه‌سازی مهندسی سامانهٔ همدوس ۱ مگاواتی</title>
-<link rel="stylesheet" href="./sim.css?v=76">
+<link rel="stylesheet" href="./sim.css?v=77">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
@@ -128,6 +128,34 @@
         </div>
         <canvas id="teleChart" width="340" height="72"></canvas>
       </div>
+      <div class="dsec">
+        <h3>جدول وضعیت ایستگاه‌ها</h3>
+        <div id="sTableCount" class="dash-hint" style="margin-bottom:6px">—</div>
+        <div class="sttbl-wrap">
+          <table class="sttbl">
+            <thead><tr><th>ایستگاه</th><th>وضعیت</th><th>توان kW</th><th>کیفیت٪</th><th>دما°C</th></tr></thead>
+            <tbody id="stTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="dsec">
+        <h3>خط زمان رخدادها</h3>
+        <div id="timeline" class="timeline"></div>
+      </div>
+      <div class="dsec">
+        <h3>گزارش پایان موج</h3>
+        <div class="rows">
+          <div class="row"><span>موج</span><b id="wSumWave">—</b></div>
+          <div class="row"><span>مدت موج</span><b id="wSumDur">—</b></div>
+          <div class="row"><span>اهداف واردشده</span><b id="wSumLau">—</b></div>
+          <div class="row"><span>منهدم‌شده</span><b id="wSumKill">—</b></div>
+          <div class="row"><span>نفوذکرده</span><b id="wSumLeak">—</b></div>
+          <div class="row"><span>نرخ رهگیری</span><b id="wSumRate">—</b></div>
+        </div>
+        <div class="dash-tools" style="margin-top:8px">
+          <button id="btnWaveReport" class="btn">چاپ گزارش پایان موج</button>
+        </div>
+      </div>
     </section>
     <section class="dtab-panel" data-panel="ctrl">
       <div class="dsec">
@@ -170,6 +198,31 @@
           <button class="chip scen" data-s="night">حملهٔ شبانه</button>
           <button class="chip scen" data-s="storm">طوفان شن</button>
           <button class="chip scen" data-s="heavy">حملهٔ سنگین</button>
+        </div>
+      </div>
+      <div class="dsec">
+        <h3>سناریوی دستی</h3>
+        <div class="ctrl-row">
+          <label>تعداد اهداف</label>
+          <input id="mCount" type="range" min="1" max="20" step="1" value="6">
+          <span id="mCountVal">۶</span>
+        </div>
+        <div class="chips">
+          <button class="chip kind on" data-k="mix">ترکیبی</button>
+          <button class="chip kind" data-k="drone">پهپاد</button>
+          <button class="chip kind" data-k="jet">جت</button>
+          <button class="chip kind" data-k="missile">موشک</button>
+        </div>
+        <div class="dash-tools" style="margin-top:8px">
+          <button id="btnCustom" class="btn primary">اجرای سناریوی دستی</button>
+        </div>
+        <p class="dash-hint" style="margin-top:6px">تعداد و نوع اهداف را انتخاب کن؛ حمله از پشت کوهستان و با وضعیت جوی و زمانی فعلی اجرا می‌شود.</p>
+      </div>
+      <div class="dsec">
+        <h3>شبیه‌سازی آسیب و تعمیر</h3>
+        <p class="dash-hint">ایستگاه کوهستانی انتخابی آسیب می‌بیند، خودکار وارد تونل پناه می‌شود و پس از تعمیر به مقابله برمی‌گردد.</p>
+        <div class="dash-tools" style="margin-top:8px">
+          <button id="btnDamage" class="btn">آسیب به ایستگاه انتخابی</button>
         </div>
       </div>
       <div class="dsec">
@@ -216,6 +269,6 @@
   </div>
 </div>
 <div id="tip" class="tip hidden"></div>
-<script type="module" src="./sim.js?v=76"></script>
+<script type="module" src="./sim.js?v=77"></script>
 </body>
 </html>

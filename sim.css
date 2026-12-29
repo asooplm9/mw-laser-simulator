@@ -171,3 +171,32 @@ body::after{content:"";position:fixed;inset:0;z-index:6;pointer-events:none;back
   #report button{display:none!important}
 }
 .dashboard.hidden,.dash-backdrop.hidden{display:none!important}
+
+/* جدول ایستگاه‌ها و خط زمان */
+.sttbl-wrap{max-height:230px;overflow-y:auto;border:1px solid var(--lineSoft);border-radius:4px;background:rgba(255,255,255,.02);scrollbar-width:thin;scrollbar-color:rgba(199,164,94,.35) transparent}
+.sttbl{width:100%;border-collapse:collapse;font-size:10px}
+.sttbl th{position:sticky;top:0;background:rgba(18,22,24,.98);color:var(--muted);font-weight:600;padding:4px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;z-index:1}
+.sttbl td{padding:3px 3px;border-bottom:1px solid rgba(170,178,172,.06);white-space:nowrap;color:#d8dcd4}
+.sttbl td.num{font-variant-numeric:tabular-nums;text-align:left}
+.sttbl td.stnm{max-width:92px;overflow:hidden;text-overflow:ellipsis}
+.sttbl tr{cursor:pointer}
+.sttbl tbody tr:hover{background:rgba(199,164,94,.08)}
+.sttbl tbody tr.sel{background:rgba(95,216,255,.12)}
+.sttbl td.ststate.ok{color:#7fe3ae}
+.sttbl td.ststate.fire{color:#7fe3ff}
+.sttbl td.ststate.warn{color:#ffc56e}
+.sttbl td.ststate.bad{color:#ff7b84}
+.timeline{max-height:170px;overflow-y:auto;border:1px solid var(--lineSoft);border-radius:4px;padding:4px 8px;background:rgba(255,255,255,.02);scrollbar-width:thin;scrollbar-color:rgba(199,164,94,.35) transparent}
+.tlev{display:flex;gap:8px;align-items:baseline;font-size:10px;line-height:1.6;padding:2px 0;border-bottom:1px solid rgba(170,178,172,.06);color:#cfd3cb}
+.tlev:last-child{border-bottom:0}
+.tlev span{flex:0 0 auto;font-variant-numeric:tabular-nums;color:#8fb6c4;font-size:9.5px}
+.tlev b{font-weight:500}
+.tlev.ok b{color:#cfe9d6}
+.tlev.bad b{color:#f2c3c6}
+.tlev.radar b{color:#c9e2ea}
+.tlev.ai b{color:#e8dcc4}
+@media (max-width:880px){
+  .sttbl{font-size:9px}
+  .sttbl td.stnm{max-width:76px}
+  .timeline{max-height:130px}
+}

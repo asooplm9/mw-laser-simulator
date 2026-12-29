@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=76';
-import { addNeighbors } from './neighbors.js?v=76';
-import { addMountainWall } from './mountainwall.js?v=76';
-import { addCables } from './cables.js?v=76';
-import { addTunnels } from './tunnels.js?v=76';
-import { addMountainTunnels } from './mtntunnels.js?v=76';
-import { addAllLabels } from './alllabels.js?v=76';
-import { addTransmission } from './transmission.js?v=76';
-import { addDefenseExtra } from './defense_extra.js?v=76';
-import { addDrone } from './drone.js?v=76';
-import { addAnalysis } from './analysis.js?v=76';
-import { attachSpecsUI } from './specsui.js?v=76';
-import { addCommandCenters } from './commandcenters.js?v=76';
-import { addPowerPlants } from './powerplants.js?v=76';
+import { addGeography, addRealCity } from './geo.js?v=77';
+import { addNeighbors } from './neighbors.js?v=77';
+import { addMountainWall } from './mountainwall.js?v=77';
+import { addCables } from './cables.js?v=77';
+import { addTunnels } from './tunnels.js?v=77';
+import { addMountainTunnels } from './mtntunnels.js?v=77';
+import { addAllLabels } from './alllabels.js?v=77';
+import { addTransmission } from './transmission.js?v=77';
+import { addDefenseExtra } from './defense_extra.js?v=77';
+import { addDrone } from './drone.js?v=77';
+import { addAnalysis } from './analysis.js?v=77';
+import { attachSpecsUI } from './specsui.js?v=77';
+import { addCommandCenters } from './commandcenters.js?v=77';
+import { addPowerPlants } from './powerplants.js?v=77';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -38,9 +38,19 @@ const fa2 = n => new Intl.NumberFormat('fa-IR', { minimumFractionDigits: 2, maxi
 const KM_PER_UNIT = 1.04;
 const CENTER_LAT = 34.5128, CENTER_LON = 45.5783; // مرکز قصر شیرین
 const logs = [];
+const timeline = [];
+let simTime = 0, tlVer = 0;
+function simClock(t) {
+  const sec = Math.max(0, Math.floor(t || 0));
+  const m = Math.floor(sec / 60), r = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+}
 function logLine(text, kind) {
   logs.unshift({ text, kind: kind || '' });
   if (logs.length > 6) logs.pop();
+  timeline.unshift({ t: simTime, text, kind: kind || '' });
+  if (timeline.length > 200) timeline.pop();
+  tlVer++;
   const el = document.getElementById('logList');
   if (!el) return;
   el.innerHTML = logs.map((l, i) => '<div class="logline ' + l.kind + '" style="opacity:' + (1 - i * 0.12).toFixed(2) + '">' + l.text + '</div>').join('');
@@ -867,8 +877,8 @@ const threatMats = {
   dark: new THREE.MeshStandardMaterial({ color: 0x262b2a, roughness: 0.55, metalness: 0.35 }),
   glass: new THREE.MeshStandardMaterial({ color: 0x141b1d, roughness: 0.2, metalness: 0.6 }),
 };
-function spawnThreat(wave, sector) {
-  const kind = ['drone', 'drone', 'jet', 'missile'][Math.floor(Math.random() * 4)];
+function spawnThreat(wave, sector, forceKind) {
+  const kind = forceKind || ((S.waveKind && S.waveKind !== 'mix') ? S.waveKind : ['drone', 'drone', 'jet', 'missile'][Math.floor(Math.random() * 4)]);
   let a = sector != null ? sector + (Math.random() - 0.5) * 0.95 : Math.random() * Math.PI * 2;
   a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   const side = Math.min(3, Math.floor(a / (Math.PI / 2)));
@@ -919,6 +929,7 @@ function spawnThreat(wave, sector) {
   const th = { kind, g, pos: start.clone(), target, speed, alive: true, assigned: null, helpers: [], wave, atStation: false, runner: false, eo: false, stealth: false, inside: false, missileOut: false, wob: Math.random() * 6.28, side, tgtKind: tgt.kind };
   g.lookAt(target);
   threats.push(th);
+  S.waveSpawned = (S.waveSpawned || 0) + 1;
   logLine('رادار کوهستان: ' + KIND_FA[kind] + ' از پشت کوهستان (ضلع ' + MTN_SIDES[side] + ') به سمت ' + (tgt.kind === 'station' ? 'ایستگاه لیزری کوهستان' : 'مرکز فرماندهی کوهستان') + ' در حرکت است', 'radar');
   return th;
 }
@@ -996,6 +1007,7 @@ const S = {
   waveStationKills: 0, waveWallKills: 0, waveMissileKills: 0, waveReported: false, dayT: 0, todHour: 15.2, todMode: 'auto', missilesFired: 0,
   kStations: 0, kWall: 0, kMissiles: 0, leakPenalty: 0,
   satT: 20, linkT: 10, downT: 18,
+  waveKind: 'mix', waveStart: 0, waveLeaked: 0, waveSpawned: 0, waveExpected: 0, lastWave: null, damaged: 0,
 };
 let raycaster;
 const pointer = new THREE.Vector2();
@@ -1035,6 +1047,7 @@ function startWave() {
   S.waveMissileKills = 0;
   S.waveReported = false;
   const n = S.count;
+  S.waveStart = S.time; S.waveLeaked = 0; S.waveSpawned = 0; S.waveExpected = n; S.lastWave = null;
   const nsec = n >= 12 ? 3 : 2;
   const base = Math.random() * Math.PI * 2;
   const secs = [];
@@ -1055,14 +1068,15 @@ function resetSim() {
   for (const st of stations) {
     st.state = 'idle'; st.target = null; st.killLeft = 0; st.coop = 0;
     st.heat = 0; st.effQ = st.quality; st.link = true; st.linkT = 0; st.offline = false; st.offT = 0;
-    st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b);
+    st.beam.visible = false; st.glow.visible = false; st.lampMat.color.setHex(0x57e39b); st.damageLeft = 0; st.damageTotal = 0;
     if (st.homePos) { st.retract = 0; st.retractTarget = 0; st.maintenance = false; st.maintLeft = 0; st.maintT = 50 + Math.random() * 90; st.group.position.copy(st.homePos); }
   }
   S.wave = 0; S.killed = 0; S.leaked = 0; S.energy = 0; S.readiness = 100; S.nextWaveIn = 3; S.wallFlash = 0;
   S.waveStationKills = 0; S.waveWallKills = 0; S.waveMissileKills = 0; S.waveReported = false; S.dayT = 0; S.missilesFired = 0;
   S.kStations = 0; S.kWall = 0; S.kMissiles = 0; S.leakPenalty = 0;
   S.satT = 20; S.linkT = 10; S.downT = 18;
-  logs.length = 0;
+  S.waveKind = 'mix'; S.waveLeaked = 0; S.waveSpawned = 0; S.waveExpected = 0; S.waveStart = 0; S.lastWave = null; S.damaged = 0; simTime = 0;
+  logs.length = 0; timeline.length = 0; tlVer++;
   logLine('رصد خودکار ۲۴ ساعته فعال شد · رادارها و حسگرها در حال پایش مرز', 'radar');
 }
 
@@ -1115,6 +1129,26 @@ function nearestStation(th) {
   for (const st of stations) { const d = th.pos.distanceTo(st.headWorld); if (d < bd) { bd = d; best = st; } }
   return { st: best, d: bd };
 }
+function damageStation(st, dur) {
+  if (!st || st.offline || !st.homePos) return false;
+  if (st.target) { if (st.target.assigned === st) st.target.assigned = null; if (st.target.helpers) st.target.helpers = st.target.helpers.filter(h => h !== st); }
+  st.target = null; st.state = 'idle'; st.coop = 0;
+  st.offline = true; st.offT = dur; st.damageLeft = dur; st.damageTotal = dur;
+  st.heat = 0; st.effQ = 0; st.beam.visible = false; st.glow.visible = false; st.retractTarget = 1;
+  st.lampMat.color.setHex(0xff4d5e);
+  S.damaged = (S.damaged || 0) + 1;
+  logLine('آسیب: ' + st.name + ' از مدار خارج شد · ورود خودکار به تونل پناه و آغاز تعمیر', 'bad');
+  return true;
+}
+function finishWave() {
+  const kS = S.waveStationKills, kW = S.waveWallKills, kM = S.waveMissileKills, lk = S.waveLeaked || 0;
+  const tot = kS + kW + kM + lk;
+  const rate = tot > 0 ? Math.round(((kS + kW + kM) / tot) * 100) : 100;
+  const dur = Math.max(0, S.time - (S.waveStart || 0));
+  S.lastWave = { wave: S.wave, launched: S.waveSpawned, kS, kW, kM, leaked: lk, rate, dur };
+  logLine('پایان موج ' + fa(S.wave) + ': ایستگاه‌ها ' + fa(kS) + ' · دیوار دفاعی ' + fa(kW) + ' · موشکی ' + fa(kM) + ' · نفوذ ' + fa(lk) + ' · نرخ رهگیری ' + fa(rate) + '٪', 'ok');
+  renderWaveSummary();
+}
 function layers(dt) {
   S.satT -= dt;
   if (S.satT <= 0) {
@@ -1137,15 +1171,18 @@ function layers(dt) {
   if (S.downT <= 0 && S.wave > 0) {
     S.downT = 32 + Math.random() * 18;
     const st = stations[STATIONS + Math.floor(Math.random() * (stations.length - STATIONS))];
-    if (!st.offline && st.state !== 'firing') { st.offline = true; st.offT = 9 + Math.random() * 5; st.heat = 0; st.effQ = 0; st.beam.visible = false; st.glow.visible = false; st.retractTarget = 1; st.lampMat.color.setHex(0xff4d5e); logLine('آسیب: ' + st.name + ' از مدار خارج شد · ورود خودکار به تونل پناه', 'ok'); }
+    if (!st.offline && st.state !== 'firing') damageStation(st, 9 + Math.random() * 5);
   }
   for (const st of stations) {
     if (!st.link) { st.linkT -= dt; if (st.linkT <= 0) { st.link = true; logLine('مرکز فرماندهی: ارتباط ' + st.name + ' دوباره برقرار شد', 'ai'); } }
-    if (st.offline) { st.offT -= dt; if (st.offT <= 0) { st.offline = false; st.retractTarget = 0; st.lampMat.color.setHex(0x57e39b); logLine(st.name + ' از تونل خارج شد · به شبکهٔ پدافند پیوست', 'ok'); } }
+    if (st.offline) {
+      st.offT -= dt; if (st.damageLeft > 0) st.damageLeft = Math.max(0, st.damageLeft - dt);
+      if (st.offT <= 0) { st.offline = false; st.damageLeft = 0; st.retractTarget = 0; st.lampMat.color.setHex(0x57e39b); logLine(st.name + ': تعمیر پایان یافت · خروج از تونل و بازگشت به شبکهٔ پدافند', 'ok'); }
+    }
   }
 }
 function simulate(dt) {
-  S.time += dt;
+  S.time += dt; simTime = S.time;
   layers(dt);
   for (let i = threats.length - 1; i >= 0; i--) {
     const th = threats[i];
@@ -1154,10 +1191,15 @@ function simulate(dt) {
     const dist = tmpD.length();
     if (dist < 0.8) {
       if (th.inside) {
-        S.leaked++; S.leakPenalty += 12;
+        S.leaked++; S.waveLeaked = (S.waveLeaked || 0) + 1; S.leakPenalty += 12;
         explode(th.target.clone(), true);
         spawnSmoke(th.target.clone(), 9, 3, false);
         logLine('نفوذ: ' + KIND_FA[th.kind] + ' به تأسیسات کوهستانی رسید · خسارت ثبت شد', 'bad');
+        if (th.tgtKind === 'station') {
+          let hitSt = null, hd = 1e9;
+          for (const st of stations) { if (!st.range || !st.homePos) continue; const dd = th.target.distanceTo(st.homePos); if (dd < hd) { hd = dd; hitSt = st; } }
+          if (hitSt && hd < 9) damageStation(hitSt, 14 + Math.random() * 10);
+        }
       }
       th.alive = false; scene.remove(th.g); threats.splice(i, 1); continue;
     }
@@ -1255,9 +1297,9 @@ function simulate(dt) {
     }
   }
   if (threats.length === 0) {
-    if (S.wave > 0 && !S.waveReported && (S.waveStationKills + S.waveWallKills + S.waveMissileKills) > 0) {
+    if (S.wave > 0 && !S.waveReported && S.waveExpected > 0 && S.waveSpawned >= S.waveExpected) {
       S.waveReported = true;
-      logLine('پایان موج ' + fa(S.wave) + ': ایستگاه‌ها ' + fa(S.waveStationKills) + ' · دیوار دفاعی ' + fa(S.waveWallKills) + ' · موشکی ' + fa(S.waveMissileKills), 'ok');
+      finishWave();
     }
     S.nextWaveIn -= dt;
     if (S.nextWaveIn <= 0) startWave();
@@ -1471,6 +1513,65 @@ function drawTelemetry(st) {
   g.font = '9px Tahoma'; g.fillStyle = '#c7a45e'; g.textAlign = 'right'; g.fillText('توان', W - 4, 10);
   g.fillStyle = '#9fc4d8'; g.fillText('دما', W - 34, 10);
 }
+const stRows = [];
+function buildStationTable() {
+  const tb = $('stTableBody'); if (!tb) return;
+  stations.forEach((st, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="stnm">' + st.name + '</td><td class="ststate"></td><td class="num"></td><td class="num"></td><td class="num"></td>';
+    tr.onclick = () => { S.selected = idx; if (!S.cine && !S.tour) focusStation(st); stRows.forEach(r => r.tr.classList.toggle('sel', r.st === st)); };
+    tb.appendChild(tr);
+    stRows.push({ st, tr, state: tr.children[1], pw: tr.children[2], q: tr.children[3], tmp: tr.children[4] });
+  });
+}
+function stationStateText(st) {
+  if (st.offline) return st.damageLeft > 0 ? 'تونل · تعمیر ' + fa(Math.ceil(st.damageLeft)) + ' ث' : 'خارج از مدار';
+  if (st.maintenance) return 'تونل · نگهداری';
+  if (st.state === 'firing') return st.link ? 'درگیر' : 'درگیر (خودکار)';
+  if (st.coop > 0) return 'خنک‌سازی';
+  return st.link ? 'آماده' : 'آماده (خودکار)';
+}
+function updateStationTable() {
+  if (!stRows.length) return;
+  for (const r of stRows) {
+    const st = r.st;
+    r.state.textContent = stationStateText(st);
+    r.state.className = 'ststate ' + (st.offline ? 'bad' : st.maintenance ? 'warn' : st.state === 'firing' ? 'fire' : st.coop > 0 ? 'warn' : 'ok');
+    r.pw.textContent = fa(Math.round(st.offline ? 0 : st.effQ * 1000));
+    r.q.textContent = fa(Math.round(st.effQ * 100));
+    r.tmp.textContent = fa(Math.round(28 + st.heat * 52));
+  }
+  if ($('sTableCount')) {
+    const act = stations.filter(st => !st.offline && !st.maintenance).length;
+    const tun = stations.filter(st => st.offline || st.maintenance || st.retract > 0.02).length;
+    const fire = stations.filter(st => st.state === 'firing').length;
+    $('sTableCount').textContent = 'فعال ' + fa(act) + ' · درگیر ' + fa(fire) + ' · در تونل ' + fa(tun);
+  }
+}
+function renderTimeline() {
+  const el = $('timeline'); if (!el) return;
+  const list = timeline.slice(0, 40);
+  el.innerHTML = list.length ? list.map(e => '<div class="tlev ' + (e.kind || '') + '"><span>' + simClock(e.t) + '</span><b>' + e.text + '</b></div>').join('') : '<div class="tlev muted2">هنوز رخدادی ثبت نشده است</div>';
+  tlVer = -1;
+}
+function renderWaveSummary() {
+  if (!$('wSumWave')) return;
+  const w = S.lastWave;
+  if (!w) {
+    $('wSumWave').textContent = '—'; $('wSumDur').textContent = '—'; $('wSumLau').textContent = '—';
+    $('wSumKill').textContent = '—'; $('wSumLeak').textContent = '—'; $('wSumRate').textContent = '—';
+    return;
+  }
+  $('wSumWave').textContent = 'موج ' + fa(w.wave);
+  $('wSumDur').textContent = fa(Math.round(w.dur)) + ' ثانیه';
+  $('wSumLau').textContent = fa(w.launched) + ' هدف';
+  $('wSumKill').textContent = 'لیزر ' + fa(w.kS) + ' · دیوار ' + fa(w.kW) + ' · موشک ' + fa(w.kM);
+  $('wSumLeak').textContent = fa(w.leaked) + ' هدف';
+  $('wSumRate').textContent = fa(w.rate) + '٪';
+}
+function updateTimeline() {
+  if (tlVer !== 0) renderTimeline();
+}
 function updateUI() {
   $('sWave').textContent = fa(S.wave);
   $('sActive').textContent = fa(threats.filter(t => t.alive).length);
@@ -1501,6 +1602,8 @@ function updateUI() {
     if (teleHist.power.length > 48) { teleHist.power.shift(); teleHist.temp.shift(); }
     drawTelemetry(st);
   }
+  updateStationTable();
+  updateTimeline();
   if ($('pHudWave')) {
     $('pHudWave').textContent = fa(S.wave);
     $('pHudActive').textContent = fa(threats.filter(t => t.alive).length);
@@ -1614,6 +1717,7 @@ function applyScenario(name) {
   document.querySelectorAll('.chip[data-s]').forEach(x => x.classList.toggle('on', x.dataset.s === name));
   startEl.classList.add('hidden');
   S.running = true; S.paused = false;
+  S.waveKind = 'mix';
   resetSim();
   startWave();
   S.todMode = name === 'night' ? 'night' : name === 'storm' ? 'day' : 'auto';
@@ -1668,6 +1772,58 @@ function openReport() {
 if ($('btnReport')) $('btnReport').onclick = openReport;
 if ($('btnRepClose')) $('btnRepClose').onclick = () => $('report').classList.add('hidden');
 if ($('btnPrint')) $('btnPrint').onclick = () => window.print();
+
+// ---------- سناریوی دستی، آسیب و تعمیر، گزارش پایان موج، جدول و خط زمان ----------
+buildStationTable();
+renderTimeline();
+renderWaveSummary();
+let mCountPrev = 6;
+if ($('mCount')) $('mCount').oninput = e => { mCountPrev = parseInt(e.target.value) || 6; if ($('mCountVal')) $('mCountVal').textContent = fa(mCountPrev); };
+document.querySelectorAll('.chip.kind').forEach(c => c.onclick = () => {
+  document.querySelectorAll('.chip.kind').forEach(x => x.classList.toggle('on', x === c));
+});
+function runCustomWave() {
+  const cnt = $('mCount') ? (parseInt($('mCount').value) || 6) : 6;
+  const kc = document.querySelector('.chip.kind.on');
+  S.waveKind = kc ? kc.dataset.k : 'mix';
+  S.tour = false; S.zoom = null; S.cine = false;
+  if ($('btnCine')) $('btnCine').classList.remove('primary');
+  S.running = true; S.paused = false;
+  resetSim();
+  S.count = cnt; if ($('count')) $('count').value = cnt; if ($('countVal')) $('countVal').textContent = fa(cnt);
+  startWave();
+  logLine('سناریوی دستی: ' + fa(cnt) + ' هدف · نوع ' + (S.waveKind === 'mix' ? 'ترکیبی' : KIND_FA[S.waveKind]), 'ai');
+}
+if ($('btnCustom')) $('btnCustom').onclick = runCustomWave;
+if ($('btnDamage')) $('btnDamage').onclick = () => {
+  const st = stations[S.selected];
+  if (!st || !st.homePos) { logLine('شبیه‌سازی آسیب: فقط ایستگاه‌های کوهستانی تونل پناه دارند', 'bad'); return; }
+  if (!damageStation(st, 16 + Math.random() * 8)) logLine('شبیه‌سازی آسیب: ' + st.name + ' هم‌اکنون در حال تعمیر است', 'bad');
+};
+function openWaveReport() {
+  const w = S.lastWave || { wave: S.wave, launched: S.waveSpawned, kS: S.waveStationKills, kW: S.waveWallKills, kM: S.waveMissileKills, leaked: S.waveLeaked || 0, rate: 0, dur: 0 };
+  const tot = w.kS + w.kW + w.kM + w.leaked;
+  const rate = S.lastWave ? w.rate : (tot > 0 ? Math.round(((w.kS + w.kW + w.kM) / tot) * 100) : 100);
+  if ($('repHead')) $('repHead').innerHTML =
+    '<table class="engtbl">' +
+    '<tr><th>عنوان پروژه</th><td>سامانهٔ لیزری همدوس ۱ مگاواتی</td><th>کد سند</th><td>CB-1MW-1405-001</td></tr>' +
+    '<tr><th>نوع گزارش</th><td>گزارش پایان موج ' + fa(w.wave) + '</td><th>وضعیت جوی</th><td>' + (S.weatherMode === 'auto' ? 'شش منطقه (خودکار)' : WEATHER[S.weatherMode].fa) + '</td></tr>' +
+    '<tr><th>اهداف موج</th><td>' + fa(w.launched) + ' هدف</td><th>مدت موج</th><td>' + fa(Math.round(w.dur)) + ' ثانیه</td></tr>' +
+    '<tr><th>نرخ رهگیری</th><td>' + fa(rate) + '٪</td><th>آمادگی سامانه</th><td>' + fa(S.readiness) + '٪</td></tr>' +
+    '</table>';
+  $('repStats').innerHTML =
+    'انهدام با ایستگاه لیزری: ' + fa(w.kS) + ' · با دیوار دفاعی: ' + fa(w.kW) + ' · با موشک: ' + fa(w.kM) + '<br>' +
+    'نفوذکرده: ' + fa(w.leaked) + ' · مجموع مقابله‌شده: ' + fa(tot) + ' · نرخ رهگیری: ' + fa(rate) + '٪<br>' +
+    'شلیک موشکی (کل آزمون): ' + fa(S.missilesFired) + ' · انرژی مصرفی: ' + fa(S.energy) + ' · ایستگاه‌های آسیب‌دیده: ' + fa(S.damaged || 0);
+  const weak = [];
+  if (w.leaked > 0) weak.push('در این موج نفوذ به تأسیسات کوهستانی رخ داد؛ تقویت پوشش ایستگاه‌های کوهستان لازم است.');
+  if (S.damaged > 0) weak.push('آسیب به ایستگاه‌ها ثبت شد و سامانهٔ تعمیر خودکار فعال شد.');
+  if (S.readiness < 80) weak.push('آمادگی سامانه کاهش یافته است.');
+  $('repWeak').textContent = weak.length ? 'نقاط قابل بهبود: ' + weak.join(' ') : 'نقطه‌ضعف شاخصی در این موج ثبت نشد.';
+  drawReportChart(rate);
+  $('report').classList.remove('hidden');
+}
+if ($('btnWaveReport')) $('btnWaveReport').onclick = openWaveReport;
 
 raycaster = new THREE.Raycaster();
 const stationMeshes = [];
