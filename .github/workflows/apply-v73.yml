@@ -1,0 +1,35 @@
+name: Apply v73
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          import base64
+          ops = [
+            ('Lm1hcGxhYmVse3Bvc2l0aW9uOmFic29sdXRlO3RyYW5zZm9ybTp0cmFuc2xhdGUoLTUwJSwtNTAlKTtmb250LXNpemU6MTAuNXB4O2NvbG9yOiNkY2RmZDg7YmFja2dyb3VuZDpyZ2JhKDEyLDE1LDE2LC43Mik7Ym9yZGVyOjFweCBzb2xpZCByZ2JhKDE3MCwxNzgsMTcyLC4yMik7Ym9yZGVyLXJhZGl1czoycHg7cGFkZGluZzoycHggNnB4O3doaXRlLXNwYWNlOm5vd3JhcDtiYWNrZHJvcC1maWx0ZXI6Ymx1cigycHgpfQ==','Lm1hcGxhYmVse3Bvc2l0aW9uOmFic29sdXRlO3RyYW5zZm9ybTp0cmFuc2xhdGUoLTUwJSwtNTAlKTtmb250LXNpemU6OS41cHghaW1wb3J0YW50O2NvbG9yOiNkY2RmZDg7YmFja2dyb3VuZDpyZ2JhKDEyLDE1LDE2LC43Mik7Ym9yZGVyOjFweCBzb2xpZCByZ2JhKDE3MCwxNzgsMTcyLC4yMik7Ym9yZGVyLXJhZGl1czoycHg7cGFkZGluZzoxcHggNXB4IWltcG9ydGFudDt3aGl0ZS1zcGFjZTpub3dyYXA7YmFja2Ryb3AtZmlsdGVyOmJsdXIoMnB4KX0='),
+            ('ICAubWFwbGFiZWx7Zm9udC1zaXplOjlweDtwYWRkaW5nOjFweCA1cHh9','ICAubWFwbGFiZWx7Zm9udC1zaXplOjguNXB4IWltcG9ydGFudDtwYWRkaW5nOjFweCA0cHghaW1wb3J0YW50fQ=='),
+          ]
+          s = open('sim.css', encoding='utf-8').read()
+          for a, b in ops:
+              a = base64.b64decode(a).decode(); b = base64.b64decode(b).decode()
+              assert a in s, a[:60]
+              s = s.replace(a, b, 1)
+          open('sim.css', 'w', encoding='utf-8').write(s)
+          h = open('index.html', encoding='utf-8').read()
+          h = h.replace('./sim.css?v=72', './sim.css?v=73')
+          open('index.html', 'w', encoding='utf-8').write(h)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v73.yml
+          git add sim.css index.html
+          git commit -m "v73: smaller map labels"
+          git push
