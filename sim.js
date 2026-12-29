@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=94';
-import { addNeighbors } from './neighbors.js?v=94';
-import { addMountainWall } from './mountainwall.js?v=94';
-import { addCables } from './cables.js?v=94';
-import { addTunnels } from './tunnels.js?v=94';
-import { addMountainTunnels } from './mtntunnels.js?v=94';
-import { addAllLabels } from './alllabels.js?v=94';
-import { addTransmission } from './transmission.js?v=94';
-import { addDefenseExtra } from './defense_extra.js?v=94';
-import { addDrone } from './drone.js?v=94';
-import { addAnalysis } from './analysis.js?v=94';
-import { attachSpecsUI } from './specsui.js?v=94';
-import { addCommandCenters } from './commandcenters.js?v=94';
-import { addPowerPlants } from './powerplants.js?v=94';
+import { addGeography, addRealCity } from './geo.js?v=95';
+import { addNeighbors } from './neighbors.js?v=95';
+import { addMountainWall } from './mountainwall.js?v=95';
+import { addCables } from './cables.js?v=95';
+import { addTunnels } from './tunnels.js?v=95';
+import { addMountainTunnels } from './mtntunnels.js?v=95';
+import { addAllLabels } from './alllabels.js?v=95';
+import { addTransmission } from './transmission.js?v=95';
+import { addDefenseExtra } from './defense_extra.js?v=95';
+import { addDrone } from './drone.js?v=95';
+import { addAnalysis } from './analysis.js?v=95';
+import { attachSpecsUI } from './specsui.js?v=95';
+import { addCommandCenters } from './commandcenters.js?v=95';
+import { addPowerPlants } from './powerplants.js?v=95';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -490,6 +490,44 @@ farGround.rotation.x = -Math.PI / 2;
 farGround.position.y = -60;
 farGround.frustumCulled = false;
 scene.add(farGround);
+
+// ---------- v95: seamless outer terrain apron so top views blend into surroundings ----------
+{
+  const AS = 10400, AN = 240;
+  const ag = new THREE.PlaneGeometry(AS, AS, AN, AN);
+  ag.rotateX(-Math.PI / 2);
+  const ap = ag.attributes.position;
+  const acol = new Float32Array(ap.count * 3);
+  const cl = v => Math.max(-188, Math.min(188, v));
+  const cc = new THREE.Color();
+  for (let i = 0; i < ap.count; i++) {
+    const x = ap.getX(i), z = ap.getZ(i);
+    const sx = cl(x), sz = cl(z);
+    let h = heightAt(sx, sz) - 0.22;
+    const ext = Math.max(Math.abs(x), Math.abs(z)) - 188;
+    if (ext > 0) h += 0.55 * Math.sin(x * 0.012 + z * 0.009) + 0.35 * Math.sin(z * 0.021 - x * 0.013);
+    ap.setY(i, h);
+    const northSq = Math.abs(sz) >= Math.abs(sx) && sz < 0;
+    const westSq = Math.abs(sx) > Math.abs(sz) && sx < 0;
+    const eastSq = Math.abs(sx) > Math.abs(sz) && sx > 0;
+    const n1 = 0.5 + 0.5 * Math.sin(sx * 0.06 + 0.9) * Math.cos(sz * 0.07 + 0.3);
+    const n2 = 0.5 + 0.5 * Math.sin(sx * 0.19 + sz * 0.13 + 2.0);
+    if (northSq) cc.copy(cGrass).lerp(cForest, Math.min(1, n1 * 0.85 + n2 * 0.25));
+    else if (eastSq) cc.copy(cDry).lerp(cGrass, Math.min(1, n1 * 0.45 + 0.1));
+    else if (westSq) { cc.copy(cSand).lerp(cDry, n1 * 0.5); if (n2 > 0.6) cc.lerp(cField, 0.5); }
+    else { cc.copy(cSand).lerp(cDry, n1 * 0.4); if (n2 > 0.68) cc.lerp(cField, 0.35); }
+    const lum = cc.r * 0.35 + cc.g * 0.45 + cc.b * 0.2;
+    let r = cc.r * 0.3 + lum * 0.7, g = cc.g * 0.3 + lum * 0.7, b = cc.b * 0.3 + lum * 0.7;
+    r = r * 0.42 + 0.56; g = g * 0.42 + 0.55; b = b * 0.42 + 0.52;
+    const var2 = 0.94 + 0.06 * Math.sin(x * 0.05 + z * 0.04);
+    acol[i * 3] = r * var2; acol[i * 3 + 1] = g * var2; acol[i * 3 + 2] = b * var2;
+  }
+  ag.setAttribute('color', new THREE.BufferAttribute(acol, 3));
+  ag.computeVertexNormals();
+  const apron = new THREE.Mesh(ag, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.98, metalness: 0 }));
+  apron.frustumCulled = false;
+  scene.add(apron);
+}
 
 const c2pos = new THREE.Vector3(0, heightAt(0, 0), 0);
 const c2 = new THREE.Group();
