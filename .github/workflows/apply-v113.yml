@@ -1,0 +1,28 @@
+name: Apply v113
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Recorder audio patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = 'eJzNVlFP2zAQfs+vMDwQW+tMyyrEVlWoKmxPSJPYG0PIONfg0dpR7LRM0P/OOUmTtKVdqXhYHxrnzne+++58X9QkMakjygSBJX18cpOApqFVE/7Hhi0CWppI6bgfZm70+SxkPAURURYEAvcfHh6OMi2dMpqILFJm6J4oI88BIWpE6MFgiC/EpX/xfzBEAw0zQmdKR2bGB7mB0Q6eHHl5IaV4BvePyjWVjLIemRMpnHwgFFjlLBuPvWJeHofCoyNUceuEA9Lv90loM4sJRRCFzGtSsNkE0B+apOCyVKO0F8wDzCS4R5+CfPJZlbHc3cXgrh9ECtGgTM/vKZe9oNqWi36JBLUVIFSbCAowcgTwSYg02joiZMNNEU2JmJCsDKwQeh8cjTRIR4XkEVintPAHNMyqOFKQF7iDLdutqQtLGFto2C5y+Il4YcUxwo0qrNbNLeNJZh+KLL3DpQrNg3kvB1VYC9hhFoPJNKbAsC6kk3ebxXIkYyGBiha5X7QUIRUY62mtSjyMkkvsSQdXEClx7XA9uahRQnSLymIwW10X9fG/vQ6prIsK+6b7J4K10cikhBaWmphRbl5fHb2lkiuw55dhJY31wtZHz/esUdXliZKPV8rfKfL8W9cAjFUO3E04VRGY40nS7eEkAWn7Yio7/LTbbp+ctVAseLfNT3DUbNjZvei2O9932nly2e5cbthZv+CAmSzspsnXlsE23qQ9e0Mb3i46agcYlB3oKDXKN8NxuTxW3GHtqBZTFQtnUp4h/oMYdD4Hw5D1mi4w+P8KyNul6DwijfA+ANw3uqhG8Tw/0N8H7HqK4TDyzSO0kHitv/Hvael11gtnb1LfLFUOqEWTuEmWMZidyLJOa1iPhp1ZsMQln17DiiSaYMmcnTzFDuup94GHenY92MyMW2LaQqfnW5TUF7fOp6xpvFJTX4t4I5WUd0hYBynKMJ5ykv8Qys/tUsVjfOVTMc7ww4G0+WmlWIxeb7nEvgWB88p1sVjHfZ+zl0h9Mb/Z+kinhQd0lZP53iG/B9r1vt96XWIWJKlCp2HieQoiMu10voQseAWlRlV3'
+          open('patch_v113.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          python3 patch_v113.py
+          sed -i 's/v=112/v=113/g' index.html sim.js
+          node --check sim.js
+          node --check geo.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v113.yml
+          git add index.html sim.js geo.js
+          git commit -m "v113: record all sounds in video, webm with audio on android"
+          git push
