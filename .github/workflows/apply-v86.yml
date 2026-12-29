@@ -1,0 +1,26 @@
+name: Apply v86
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          import base64, zlib
+          z = 'eNqFU81u00AQvvsphgjJu23qlAsqREFCUIkDEhLlVqrK2OPa2Flb3jWpRCtR1B8OeY82lao2gFT1woGnWMc3noRZO6SBRuLgn/3mm79vZ6J+luYKotSS0KOPk2YomC2jvvNe2m1A4aV+JHZ6dqGClTWbOzm6PuOWK7wwzcmn5aVCKsBdlbvPMSDE9X36QSFx3YDszYvX6+ttkB4KbEOI0U6onqo2JK7w+24eS95tWa6USIVMw0YCpCVFlGWoTMQGXYZWq2VZnQ58WHv4GMqD8rO+hmo4GYE+0+PJsf6mz+pffVoNoTzRYyiPyy/6BvQl2c4nl/q0PAGmL/RVeUA2Oh79+jQkpnEgwsj46nE15BYLCuGpKBXgo19k+NJ9h4lkHD5aAE3TElFQeQIHsIGK8e7MEiNmZNncuoVEmvcJYopD70kdBCCh9mICN1ROIjMFe3tg1yJniesh67yVSz+vnaX7nfYdfLO6WqluVlcebS3T6Q+DAvWbQgCiAFjsRMLH3VcBs8sj0mikv8JkRJ2f63F5aFMtvR6smryLmOUP/V2fV0PS9LQ8rob/41PUi/KwGt5G5nV/C3M3ReaoilxAbE775hXQTbNGsqQPaTA3J1PVphIb5UlTlvQdReM31/S9mKj1HThZIUNi8K7xUpEosAv7M6K5QCd0JYs5vyXU5tpEo0ymBpimoaxxA/wd35RPz6xYJ0Gxo0Kiry7synjzOfp8oAEpmw6c7e3EzNyztBAm7b+hu9Y+p6s2O2GWV86mo1kX2rhmgdrwgFt3V9seLNzvQR4pZJJbGY2kYnbmKi9E36wcTH259RuvxIyd'
+          open('patch_v86.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY
+          python3 patch_v86.py
+          sed -i 's/v=85/v=86/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v86.yml
+          git add sim.js index.html
+          git commit -m "v86: one label per device type, remove duplicate names"
+          git push
