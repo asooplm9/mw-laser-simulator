@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=117';
-import { addNeighbors } from './neighbors.js?v=117';
-import { addMountainWall } from './mountainwall.js?v=117';
-import { addCables } from './cables.js?v=117';
-import { addTunnels } from './tunnels.js?v=117';
-import { addMountainTunnels } from './mtntunnels.js?v=117';
-import { addAllLabels } from './alllabels.js?v=117';
-import { addTransmission } from './transmission.js?v=117';
-import { addDefenseExtra } from './defense_extra.js?v=117';
-import { addDrone } from './drone.js?v=117';
-import { addAnalysis } from './analysis.js?v=117';
-import { attachSpecsUI } from './specsui.js?v=117';
-import { addCommandCenters } from './commandcenters.js?v=117';
-import { addPowerPlants } from './powerplants.js?v=117';
+import { addGeography, addRealCity } from './geo.js?v=118';
+import { addNeighbors } from './neighbors.js?v=118';
+import { addMountainWall } from './mountainwall.js?v=118';
+import { addCables } from './cables.js?v=118';
+import { addTunnels } from './tunnels.js?v=118';
+import { addMountainTunnels } from './mtntunnels.js?v=118';
+import { addAllLabels } from './alllabels.js?v=118';
+import { addTransmission } from './transmission.js?v=118';
+import { addDefenseExtra } from './defense_extra.js?v=118';
+import { addDrone } from './drone.js?v=118';
+import { addAnalysis } from './analysis.js?v=118';
+import { attachSpecsUI } from './specsui.js?v=118';
+import { addCommandCenters } from './commandcenters.js?v=118';
+import { addPowerPlants } from './powerplants.js?v=118';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1265,7 +1265,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=117').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=118').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1294,7 +1294,7 @@ function playBroadcastVoice() {
       src.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} } src.start();
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=117');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=118');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -1655,6 +1655,15 @@ function updateCamera(dt) {
 }
 
 const labelsEl = document.getElementById('labels');
+const labelRank = (t) => {
+  if (t.indexOf('مرکز فرماندهی اصلی') === 0) return 0;
+  if (t.indexOf('مرکز کنترل') === 0 || t.indexOf('مرکز پشتیبانی') === 0 || t.indexOf('مرکز تحلیل') === 0) return 1;
+  if (t.indexOf('کوه‌های مرزی') === 0) return 2;
+  if (t.indexOf('ایستگاه') === 0) return 3;
+  if (t.indexOf('تونل') === 0) return 5;
+  return 4;
+};
+let labelIdx = 0;
 for (const lm of landmarks) {
   const d = document.createElement('div');
   d.className = 'maplabel';
@@ -1663,6 +1672,9 @@ for (const lm of landmarks) {
   if (lm.small) { d.style.fontSize = '10px'; d.style.padding = '1px 6px'; }
   labelsEl.appendChild(d);
   lm.el = d;
+  lm.pri = labelRank(lm.text);
+  lm.idx = labelIdx++;
+  lm.w = 0; lm.h = 0;
 }
 const projV = new THREE.Vector3();
 
@@ -2409,14 +2421,36 @@ function animate() {
   drone.update(raw, S.time);
   updateCamera(raw);
   if (S.running) drawRadar();
+  // v118: چیدمان برچسب‌ها تا نام‌ها روی هم نیفتند و به هم نچسبند
+  const lCand = [];
   for (const lm of landmarks) {
     projV.copy(lm.pos).project(camera);
     const vis = S.running && showLabels && projV.z < 1 && Math.abs(projV.x) < 1.05 && Math.abs(projV.y) < 1.05;
-    lm.el.style.display = vis ? 'block' : 'none';
-    if (vis) {
-      lm.el.style.left = ((projV.x * 0.5 + 0.5) * innerWidth) + 'px';
-      lm.el.style.top = ((-projV.y * 0.5 + 0.5) * innerHeight) + 'px';
+    if (!vis) { lm.el.style.display = 'none'; continue; }
+    if (!lm.w) { lm.w = lm.el.offsetWidth || 60; lm.h = lm.el.offsetHeight || 14; }
+    lCand.push({ lm, x: (projV.x * 0.5 + 0.5) * innerWidth, y: (-projV.y * 0.5 + 0.5) * innerHeight });
+  }
+  lCand.sort((a, b) => (a.lm.pri - b.lm.pri) || (a.lm.idx - b.lm.idx));
+  const lPlaced = [];
+  for (const c of lCand) {
+    const lm = c.lm, w = lm.w, h = lm.h, pad = 2;
+    const tries = [[0, 0], [0, -(h + pad)], [0, h + pad], [-(w / 2 + 5), 0], [w / 2 + 5, 0], [-(w / 2 + 5), -(h + pad)], [w / 2 + 5, h + pad]];
+    let ok = false;
+    for (const [ox, oy] of tries) {
+      const x = c.x + ox, y = c.y + oy;
+      if (x < w / 2 || x > innerWidth - w / 2 || y < h / 2 || y > innerHeight - h / 2) continue;
+      const l = x - w / 2 - pad, r = x + w / 2 + pad, t = y - h / 2 - pad, bt = y + h / 2 + pad;
+      let hit = false;
+      for (const q of lPlaced) { if (l < q.r && r > q.l && t < q.b && bt > q.t) { hit = true; break; } }
+      if (hit) continue;
+      lPlaced.push({ l, r, t, b: bt });
+      lm.el.style.display = 'block';
+      lm.el.style.left = x + 'px';
+      lm.el.style.top = y + 'px';
+      ok = true;
+      break;
     }
+    if (!ok) lm.el.style.display = 'none';
   }
   uiTick += raw;
   updateTechTags();
@@ -2426,6 +2460,7 @@ function animate() {
 }
 
 addEventListener('resize', () => {
+  for (const lm of landmarks) { lm.w = 0; lm.h = 0; }
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   if (composer) composer.setSize(innerWidth, innerHeight);
