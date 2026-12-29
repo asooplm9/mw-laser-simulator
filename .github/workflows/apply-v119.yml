@@ -9,48 +9,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Spread labels across different devices
+      - name: Spread labels across devices
         run: |
           python3 - <<'PY2'
-          import io
-          s = io.open('sim.js', encoding='utf-8').read()
-          a = '''  for (const lm of landmarks) {
-            const k = norm(lm.text);
-            if (!k) { keep.push(lm); continue; }
-            if (seen.has(k)) continue;
-            seen.add(k);
-            lm.text = k;
-            keep.push(lm);
-          }'''
-          b = '''  const groups = new Map();
-            for (const lm of landmarks) {
-              const k = norm(lm.text);
-              if (!k) { keep.push(lm); continue; }
-              lm.text = k;
-              if (!groups.has(k)) groups.set(k, []);
-              groups.get(k).push(lm);
-            }
-            let gi = 0;
-            for (const arr of groups.values()) {
-              let best = arr[0];
-              if (arr.length > 1) {
-                const target = gi * 2.39996;
-                let bd = 1e9;
-                for (const lm of arr) {
-                  const a = Math.atan2(lm.pos.z, lm.pos.x);
-                  const d = Math.abs(Math.atan2(Math.sin(a - target), Math.cos(a - target)));
-                  if (d < bd) { bd = d; best = lm; }
-                }
-              }
-              keep.push(best);
-              gi++;
-            }'''
-          a = '\n'.join(l[2:] for l in a.split('\n'))
-          b = '\n'.join(l[2:] for l in b.split('\n'))
-          assert s.count(a) == 1, s.count(a)
-          s = s.replace(a, b)
-          io.open('sim.js', 'w', encoding='utf-8').write(s)
+          import base64, io
+          z = 'aW1wb3J0IGlvCnMgPSBpby5vcGVuKCdzaW0uanMnLCBlbmNvZGluZz0ndXRmLTgnKS5yZWFkKCkKYSA9ICIiIiAgZm9yIChjb25zdCBsbSBvZiBsYW5kbWFya3MpIHsKICAgIGNvbnN0IGsgPSBub3JtKGxtLnRleHQpOwogICAgaWYgKCFrKSB7IGtlZXAucHVzaChsbSk7IGNvbnRpbnVlOyB9CiAgICBpZiAoc2Vlbi5oYXMoaykpIGNvbnRpbnVlOwogICAgc2Vlbi5hZGQoayk7CiAgICBsbS50ZXh0ID0gazsKICAgIGtlZXAucHVzaChsbSk7CiAgfSIiIgpiID0gIiIiICBjb25zdCBncm91cHMgPSBuZXcgTWFwKCk7CiAgZm9yIChjb25zdCBsbSBvZiBsYW5kbWFya3MpIHsKICAgIGNvbnN0IGsgPSBub3JtKGxtLnRleHQpOwogICAgaWYgKCFrKSB7IGtlZXAucHVzaChsbSk7IGNvbnRpbnVlOyB9CiAgICBsbS50ZXh0ID0gazsKICAgIGlmICghZ3JvdXBzLmhhcyhrKSkgZ3JvdXBzLnNldChrLCBbXSk7CiAgICBncm91cHMuZ2V0KGspLnB1c2gobG0pOwogIH0KICBsZXQgZ2kgPSAwOwogIGZvciAoY29uc3QgYXJyIG9mIGdyb3Vwcy52YWx1ZXMoKSkgewogICAgbGV0IGJlc3QgPSBhcnJbMF07CiAgICBpZiAoYXJyLmxlbmd0aCA+IDEpIHsKICAgICAgY29uc3QgdGFyZ2V0ID0gZ2kgKiAyLjM5OTk2OwogICAgICBsZXQgYmQgPSAxZTk7CiAgICAgIGZvciAoY29uc3QgbG0gb2YgYXJyKSB7CiAgICAgICAgY29uc3QgYSA9IE1hdGguYXRhbjIobG0ucG9zLnosIGxtLnBvcy54KTsKICAgICAgICBjb25zdCBkID0gTWF0aC5hYnMoTWF0aC5hdGFuMihNYXRoLnNpbihhIC0gdGFyZ2V0KSwgTWF0aC5jb3MoYSAtIHRhcmdldCkpKTsKICAgICAgICBpZiAoZCA8IGJkKSB7IGJkID0gZDsgYmVzdCA9IGxtOyB9CiAgICAgIH0KICAgIH0KICAgIGtlZXAucHVzaChiZXN0KTsKICAgIGdpKys7CiAgfSIiIgphc3NlcnQgcy5jb3VudChhKSA9PSAxLCBzLmNvdW50KGEpCnMgPSBzLnJlcGxhY2UoYSwgYikKaW8ub3Blbignc2ltLmpzJywgJ3cnLCBlbmNvZGluZz0ndXRmLTgnKS53cml0ZShzKQpwcmludCgndjExOSBvaycpCg=='
+          open('patch_v119.py','wb').write(base64.b64decode(z))
           PY2
+          python3 patch_v119.py
           sed -i 's/v=118/v=119/g' index.html sim.js
           node --check sim.js || exit 1
           git config user.name "github-actions[bot]"
