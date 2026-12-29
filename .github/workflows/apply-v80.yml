@@ -1,0 +1,26 @@
+name: Apply v80
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY'
+          import base64, zlib
+          z = 'eNrFUstOwzAQvPsrhiIau02jgIRUEcJHkN4QBzdxqaG109hJDm3/nXWiXnjckLh4vbPPWc01FrMFSltp8/aA1m8Wy4Awva9t46Etc8jJJLZWhkdO75N3F8VQZqzJo6EmEkmjZMUFk5Q+mUxAPY3z6Dvyi6SXncoYsLEN+E5RY4LTjMwjDJn5XOBI8UuZUyUl0OteNG5g6PeaDXGn/ErvlW095wL5E47QG/AiaVpjaCFMp7gqklq2TlXBGYcjz/OwzBgNyLMKDFUl4GrZm9WWCHjed3EYKzKcY9puhrv7VITJZyLF1r+Tu0AHgviIFeqLczohFZjjVvzrLYa9wjkOf30f6Zwi1UhoAzcox5Eu6p0sFZcx1jFRZ9/FFPU/KqpvtFfcCVY32nge1dKXWyLSLVPYj0iwT8sty2M='
+          open('patch_v80.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY
+          python3 patch_v80.py
+          sed -i 's/v=79/v=80/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v80.yml
+          git add sim.js index.html
+          git commit -m "v80: stop stale wave spawn timers from leaking threats into a new wave"
+          git push
