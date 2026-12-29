@@ -1,0 +1,26 @@
+name: Apply v99
+on: push
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Patch
+        run: |
+          python3 - <<'PY2'
+          import base64, zlib
+          z = 'eNq1VVFr40YQftevGHIPkmpVctxeiO2mEA7TBnoULjkOmoSwWY3lLdKu2F1Fdo/8986sZMehgYODgq0dzXw7M/vN7Eg1rbEelIkcXNCSmxZ1EjvV5H+7OAPU0pRKVxdx59c/nsdpblGUSRpFgvAnANJo5+HyL3p7n8ElL7PpNIMVSafz6fIkEs4hhRCgNLgQxpGTthYSE5G97WN29spHBqcU0dQlb751udIlbhPaWRTwND9fACVVgxMe61p5BNWICu2OHXulO3RgNPgNguk8Wqis6XQJ3gTdxlj1j9En6eJ+DEHP2wU99nHu9PMd2e9BrWF84cMwGGuHLETOCzokn+3/SS5CXR67pyTu9ECcnLXGEUchhTTS2HNpTvYZzL8vgwxKK3rSqxrhcRfWCOAr/fcVCyYq1vuz5ZFWkqo0smtQ+1xSaI+rGvktiaXQT8LF6RJk3qvSbwgrpKkd/BC8sX6DqtowlcKa/mA4ClCRTeYV+g+UP27J7awklwFR5WtV19d+FzKL3z3OxfxcxMvR8AmlT6iz6DcmkB0ipscxOD4TefP7p9Uq/xDSvqFYncVEjkif91a014QcpBuSRnwtmvbGrMoKv5ChpQu03yK0csZb0+4I/fOgXRsLyRBXNGDWIFpr9EfhXQpfSZU3ouUoS5Y1Yuk+tyXRyjrbEWnPwU2NHmojSuRGmR65ZkO5C0pefxmYZXkySY8g2xGyZQhXhWWGDEXfc6OaamTnihspoWqSikptnPvTqoquBlEvtNG7xnQuXo67GWQ0Z0j2JIWLXw+Ox8Jx99HWR8v10OhccpqfzlJu3c7SgZNpPj9LQ99a4TxZpz+lB//shHt2yIqiZXyUoX8yPvhefHmmyzcToNTxyK1/i/SDdaB8MnnR9HRHTZ8/PIQ6/rEvyQDcw55f04LWGvvCyzd8vN7tLN+5eON96xZFQeP2CW0urKyo13StNObSNMWllb9dXRcWnQ8YJdEVX4yty4erYSIUH6mfw+6C2SlimPBYnkAcxETsprSUu/RItQ2q7cgkd+JzRMNnGPS3izCU7gnC/TIhDc0xGrT//dLE/Zufm97SxEpcGrVW8QRphZcbooLmWpxG/wLJsQuD'
+          open('patch_v99.py','wb').write(zlib.decompress(base64.b64decode(z)))
+          PY2
+          python3 patch_v99.py
+          sed -i 's/v=98/v=99/g' index.html sim.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/apply-v99.yml
+          git add index.html sim.js
+          git commit -m "v99: outer ground satellite tiles load progressively, smaller area 30 tiles"
+          git push
