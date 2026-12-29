@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=81';
-import { addNeighbors } from './neighbors.js?v=81';
-import { addMountainWall } from './mountainwall.js?v=81';
-import { addCables } from './cables.js?v=81';
-import { addTunnels } from './tunnels.js?v=81';
-import { addMountainTunnels } from './mtntunnels.js?v=81';
-import { addAllLabels } from './alllabels.js?v=81';
-import { addTransmission } from './transmission.js?v=81';
-import { addDefenseExtra } from './defense_extra.js?v=81';
-import { addDrone } from './drone.js?v=81';
-import { addAnalysis } from './analysis.js?v=81';
-import { attachSpecsUI } from './specsui.js?v=81';
-import { addCommandCenters } from './commandcenters.js?v=81';
-import { addPowerPlants } from './powerplants.js?v=81';
+import { addGeography, addRealCity } from './geo.js?v=82';
+import { addNeighbors } from './neighbors.js?v=82';
+import { addMountainWall } from './mountainwall.js?v=82';
+import { addCables } from './cables.js?v=82';
+import { addTunnels } from './tunnels.js?v=82';
+import { addMountainTunnels } from './mtntunnels.js?v=82';
+import { addAllLabels } from './alllabels.js?v=82';
+import { addTransmission } from './transmission.js?v=82';
+import { addDefenseExtra } from './defense_extra.js?v=82';
+import { addDrone } from './drone.js?v=82';
+import { addAnalysis } from './analysis.js?v=82';
+import { attachSpecsUI } from './specsui.js?v=82';
+import { addCommandCenters } from './commandcenters.js?v=82';
+import { addPowerPlants } from './powerplants.js?v=82';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -878,7 +878,7 @@ const threatMats = {
   glass: new THREE.MeshStandardMaterial({ color: 0x141b1d, roughness: 0.2, metalness: 0.6 }),
 };
 function spawnThreat(wave, sector, forceKind) {
-  const kind = forceKind || ((S.waveKind && S.waveKind !== 'mix') ? S.waveKind : ['drone', 'drone', 'jet', 'missile'][Math.floor(Math.random() * 4)]);
+  const kind = forceKind || ((S.waveKind && S.waveKind !== 'mix') ? S.waveKind : ['drone', 'missile', 'jet'][Math.floor(Math.random() * 3)]);
   let a = sector != null ? sector + (Math.random() - 0.5) * 0.95 : Math.random() * Math.PI * 2;
   a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   const side = Math.min(3, Math.floor(a / (Math.PI / 2)));
@@ -1054,9 +1054,12 @@ function startWave() {
   for (let k = 0; k < nsec; k++) secs.push(base + k * (Math.PI * 2 / nsec) + (Math.random() - 0.5) * 0.5);
   if (nsec > 1) logLine('رادار: حملهٔ همزمان از ' + fa(nsec) + ' جهت شناسایی شد', 'radar');
   const wv = S.wave; const wq = (S.waveSeq = (S.waveSeq || 0) + 1);
+  const pat = ['drone', 'missile', 'jet'];
+  const forced = (S.waveKind && S.waveKind !== 'mix') ? S.waveKind : null;
   for (let i = 0; i < n; i++) {
     const sec = secs[i % nsec];
-    setTimeout(() => { if (S.running && !S.paused && S.waveSeq === wq && S.wave === wv && !S.waveReported) spawnThreat(wv, sec); }, i * 250);
+    const kd = forced || pat[i % 3];
+    setTimeout(() => { if (S.running && !S.paused && S.waveSeq === wq && S.wave === wv && !S.waveReported) spawnThreat(wv, sec, kd); }, i * 250);
   }
   S.nextWaveIn = 6;
 }
@@ -1811,7 +1814,7 @@ function runCustomWave() {
   S.waveKind = kc ? kc.dataset.k : 'mix';
   S.count = cnt; if ($('count')) $('count').value = cnt; if ($('countVal')) $('countVal').textContent = fa(cnt);
   startWave();
-  const label = S.waveKind === 'mix' ? 'ترکیبی' : KIND_FA[S.waveKind];
+  const label = S.waveKind === 'mix' ? 'ترکیبی (پهپاد، موشک، جت)' : KIND_FA[S.waveKind];
   logLine('سناریوی دستی: ' + fa(cnt) + ' هدف · نوع ' + label, 'ai');
   showToast('سناریوی دستی اجرا شد: ' + fa(cnt) + ' هدف · ' + label);
   if (typeof setDash === 'function') setDash(false);
