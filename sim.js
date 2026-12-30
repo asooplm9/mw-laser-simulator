@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=122';
-import { addNeighbors } from './neighbors.js?v=122';
-import { addMountainWall } from './mountainwall.js?v=122';
-import { addCables } from './cables.js?v=122';
-import { addTunnels } from './tunnels.js?v=122';
-import { addMountainTunnels } from './mtntunnels.js?v=122';
-import { addAllLabels } from './alllabels.js?v=122';
-import { addTransmission } from './transmission.js?v=122';
-import { addDefenseExtra } from './defense_extra.js?v=122';
-import { addDrone } from './drone.js?v=122';
-import { addAnalysis } from './analysis.js?v=122';
-import { attachSpecsUI } from './specsui.js?v=122';
-import { addCommandCenters } from './commandcenters.js?v=122';
-import { addPowerPlants } from './powerplants.js?v=122';
+import { addGeography, addRealCity } from './geo.js?v=123';
+import { addNeighbors } from './neighbors.js?v=123';
+import { addMountainWall } from './mountainwall.js?v=123';
+import { addCables } from './cables.js?v=123';
+import { addTunnels } from './tunnels.js?v=123';
+import { addMountainTunnels } from './mtntunnels.js?v=123';
+import { addAllLabels } from './alllabels.js?v=123';
+import { addTransmission } from './transmission.js?v=123';
+import { addDefenseExtra } from './defense_extra.js?v=123';
+import { addDrone } from './drone.js?v=123';
+import { addAnalysis } from './analysis.js?v=123';
+import { attachSpecsUI } from './specsui.js?v=123';
+import { addCommandCenters } from './commandcenters.js?v=123';
+import { addPowerPlants } from './powerplants.js?v=123';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1280,7 +1280,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=122').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=123').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1309,7 +1309,7 @@ function playBroadcastVoice() {
       src.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} } src.start();
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=122');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=123');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -1635,12 +1635,10 @@ function focusStation(st) {
 function updateCamera(dt) {
   if (S.autoShow) {
     S.autoT = (S.autoT || 0) + dt;
-    // v122: event-driven director; only films real engagements
-    let hotSt = null, hotTh = null, firing = false;
-    for (const st of stations) {
-      if (st.beam && st.beam.visible && st.group.visible && st.target && st.target.alive) { hotSt = st; hotTh = st.target; firing = true; break; }
-    }
-    if (!hotSt) {
+    // v123: aerial-only director; continuous top view of each engagement from launch to destruction
+    let hotSt = null, hotTh = null;
+    if (S.autoTh2 && S.autoTh2.alive && threats.includes(S.autoTh2) && S.autoSt && S.autoSt.group.visible) { hotTh = S.autoTh2; hotSt = S.autoSt; }
+    if (!hotTh) {
       let bd = 1e9;
       for (const th of threats) {
         if (!th.alive) continue;
@@ -1652,66 +1650,51 @@ function updateCamera(dt) {
         }
         if (bs && d0 < bd) { bd = d0; hotSt = bs; hotTh = th; }
       }
-    }
-    const aid = hotTh ? (hotTh.__aid || (hotTh.__aid = (S.autoAid = (S.autoAid || 0) + 1))) : -1;
-    const evKey = hotSt ? ((hotSt.i != null ? hotSt.i : 0) + '|' + aid) : 'idle';
-    const kinds = ['top', 'ground', 'engage', 'follow'];
-    const kdur = { top: 6, ground: 6, engage: 5, follow: 4 };
-    if (evKey !== S.autoEv) {
-      S.autoEv = evKey;
-      S.autoT = 0;
-      S.autoCut = true;
-      if (hotSt) {
-        S.autoSt = hotSt; S.autoTh2 = hotTh;
-        S.autoShotI = ((S.autoShotI == null ? -1 : S.autoShotI) + 1) % kinds.length;
-        S.autoShot = firing ? 'engage' : kinds[S.autoShotI];
-      } else { S.autoShot = null; S.autoTh2 = null; }
-    } else if (hotSt && S.autoShot && S.autoT > kdur[S.autoShot]) {
-      S.autoT = 0;
-      S.autoShotI = ((S.autoShotI == null ? -1 : S.autoShotI) + 1) % kinds.length;
-      S.autoShot = kinds[S.autoShotI];
-      S.autoCut = true;
+      if (hotTh) {
+        S.autoTh2 = hotTh; S.autoSt = hotSt;
+        S.autoCut = true; S.autoT = 0; S.autoTourT = null;
+      } else { S.autoTh2 = null; }
     }
     const snap = !!S.autoCut;
     S.autoCut = false;
-    const kp = snap ? 1 : Math.min(1, dt * 2.2);
-    const kt = snap ? 1 : Math.min(1, dt * 3.0);
-    if (hotSt && S.autoShot) {
-      const st = S.autoSt || hotSt;
-      const th = S.autoTh2 && S.autoTh2.alive ? S.autoTh2 : (hotTh && hotTh.alive ? hotTh : null);
-      if (S.autoShot === 'top') {
-        _tmpB.copy(st.headWorld);
-        if (th) _tmpB.lerp(th.pos, 0.5);
-        S.autoTA = (S.autoTA || 0) + dt * 0.25;
-        const hgt = th ? Math.max(55, Math.min(125, st.headWorld.distanceTo(th.pos) * 0.8 + 40)) : 72;
-        _tmpA.set(_tmpB.x + Math.cos(S.autoTA) * hgt * 0.18, _tmpB.y + hgt, _tmpB.z + Math.sin(S.autoTA) * hgt * 0.18);
-      } else if (S.autoShot === 'ground') {
-        const m = Math.hypot(st.x, st.z) || 1;
-        const jig = Math.sin(S.autoT * 0.8) * 1.6 + (((st.i || 0) % 3) - 1) * 2.2;
-        const gx = st.x - (st.x / m) * 11 + (st.z / m) * jig;
-        const gz = st.z - (st.z / m) * 11 - (st.x / m) * jig;
-        _tmpA.set(gx, heightAt(gx, gz) + 1.75, gz);
-        _tmpB.copy(st.headWorld);
-        if (th) _tmpB.lerp(th.pos, 0.3); else _tmpB.y += 3.5;
-      } else if (S.autoShot === 'follow' && th) {
-        tmpD.copy(st.headWorld).sub(th.pos).normalize();
-        _tmpA.copy(th.pos).addScaledVector(tmpD, -12).add(new THREE.Vector3(0, 4.5, 0));
-        _tmpB.copy(th.pos).lerp(st.headWorld, 0.35);
-      } else {
-        const a = S.autoT * 0.5 + 1.1;
-        _tmpA.set(st.x + Math.cos(a) * 13, st.y + 7.5 + Math.sin(a * 2) * 1.2, st.z + Math.sin(a) * 13);
-        _tmpB.set(st.x, st.y + 2.4, st.z);
-      }
-      camera.position.lerp(_tmpA, kp);
-      controls.target.lerp(_tmpB, kt);
+    if (hotTh) {
+      const st = S.autoSt;
+      _tmpB.copy(st.headWorld);
+      _tmpB.lerp(hotTh.pos, 0.5);
+      S.autoTA = (S.autoTA || 0) + dt * 0.2;
+      const dist = st.headWorld.distanceTo(hotTh.pos);
+      const hgt = Math.max(46, Math.min(115, dist * 0.78 + 40));
+      _tmpA.set(_tmpB.x + Math.cos(S.autoTA) * hgt * 0.14, _tmpB.y + hgt, _tmpB.z + Math.sin(S.autoTA) * hgt * 0.14);
+      camera.position.lerp(_tmpA, snap ? 1 : Math.min(1, dt * 2.4));
+      controls.target.lerp(_tmpB, snap ? 1 : Math.min(1, dt * 2.8));
     } else {
-      // standby: calm high view along the border while waiting for the next wave
-      S.autoWA = (S.autoWA || 0) + dt * 0.05;
-      const base = S.autoWA;
-      _tmpA.set(Math.cos(base) * 132, 58 + Math.sin(S.autoWA * 2.2) * 6, Math.sin(base) * 132);
-      _tmpB.set(Math.cos(base) * 108, 16, Math.sin(base) * 108);
-      camera.position.lerp(_tmpA, snap ? 1 : Math.min(1, dt * 0.8));
-      controls.target.lerp(_tmpB, snap ? 1 : Math.min(1, dt * 0.8));
+      // aerial tour over real buildings along the four sides of the border while waiting
+      if (!S.autoTourL) {
+        const order = ['نیروگاه پیشرفته', 'ایستگاه کوهستانی', 'مرکز کنترل', 'مرکز پشتیبانی', 'مرکز تحلیل', 'مرکز فرماندهی اصلی'];
+        const pts = [];
+        for (const lm of landmarks) {
+          const tx2 = lm.text || '';
+          if (!order.some(p => tx2.indexOf(p) === 0)) continue;
+          pts.push({ x: lm.pos.x, z: lm.pos.z, w: (tx2.indexOf('نیروگاه پیشرفته') === 0 || tx2.indexOf('ایستگاه کوهستانی') === 0) ? 0 : 1, a: Math.atan2(lm.pos.z, lm.pos.x) });
+        }
+        pts.sort((p, q) => (p.w - q.w) || (p.a - q.a));
+        S.autoTourL = pts;
+      }
+      const L = S.autoTourL || [];
+      if (L.length) {
+        let sn = snap;
+        if (S.autoTourT == null) { S.autoTourT = 0; sn = true; }
+        S.autoTourT += dt;
+        if (S.autoTourT > 6.5) { S.autoTourT = 0; S.autoTourI = ((S.autoTourI || 0) + 1) % L.length; sn = true; }
+        const p = L[(S.autoTourI || 0) % L.length];
+        const gy = heightAt(p.x, p.z);
+        const ang = S.autoTourT * 0.28 + 0.6;
+        const h = p.w ? 34 : 27;
+        _tmpA.set(p.x + Math.cos(ang) * h * 0.30, gy + h, p.z + Math.sin(ang) * h * 0.30);
+        _tmpB.set(p.x, gy + 2.0, p.z);
+        camera.position.lerp(_tmpA, sn ? 1 : Math.min(1, dt * 1.6));
+        controls.target.lerp(_tmpB, sn ? 1 : Math.min(1, dt * 2.2));
+      }
     }
     controls.update();
     return;
@@ -2472,7 +2455,7 @@ let uiTick = 0;
   (tools || document.body).appendChild(btn);
   let timer = null, elapsed = 0;
   function stopShow(saveVideo) {
-    S.autoShow = false; S.autoPhase = null; S.zoom = null; S.tour = false; S.cine = false; S.followThreat = null; S.autoTh2 = null; S.autoEv = null; S.autoShot = null; S.autoCut = false;
+    S.autoShow = false; S.autoPhase = null; S.zoom = null; S.tour = false; S.cine = false; S.followThreat = null; S.autoTh2 = null; S.autoCut = false; S.autoTourT = null;
     try { controls.maxPolarAngle = 1.46; } catch (e) {}
     if (timer) { clearInterval(timer); timer = null; }
     btn.classList.remove('primary'); btn.textContent = 'نمایش خودکار + فیلم';
@@ -2485,7 +2468,7 @@ let uiTick = 0;
     resetSim();
     S.running = true; S.paused = false;
     S.zoom = null; S.tour = false; S.followThreat = null;
-    S.autoShow = true; S.autoI = -1; S.autoPhase = null; S.autoT = 0; S.autoSide = 0; S.autoOA = 0; S.autoWA = 0; S.autoTA = 0; S.autoTh2 = null; S.autoEv = null; S.autoShot = null; S.autoShotI = -1; S.autoCut = true; S.autoAid = 0;
+    S.autoShow = true; S.autoI = -1; S.autoPhase = null; S.autoT = 0; S.autoSide = 0; S.autoOA = 0; S.autoWA = 0; S.autoTA = 0; S.autoTh2 = null; S.autoCut = true; S.autoTourI = 0; S.autoTourT = null;
     try { controls.maxPolarAngle = 2.35; } catch (e) {}
     try { audioCtx(); } catch (e) {}
     try { drone.setOn(true); btnDrone.classList.add('primary'); } catch (e) {}
