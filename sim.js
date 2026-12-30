@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=126';
-import { addNeighbors } from './neighbors.js?v=126';
-import { addMountainWall } from './mountainwall.js?v=126';
-import { addCables } from './cables.js?v=126';
-import { addTunnels } from './tunnels.js?v=126';
-import { addMountainTunnels } from './mtntunnels.js?v=126';
-import { addAllLabels } from './alllabels.js?v=126';
-import { addTransmission } from './transmission.js?v=126';
-import { addDefenseExtra } from './defense_extra.js?v=126';
-import { addDrone } from './drone.js?v=126';
-import { addAnalysis } from './analysis.js?v=126';
-import { attachSpecsUI } from './specsui.js?v=126';
-import { addCommandCenters } from './commandcenters.js?v=126';
-import { addPowerPlants } from './powerplants.js?v=126';
+import { addGeography, addRealCity } from './geo.js?v=127';
+import { addNeighbors } from './neighbors.js?v=127';
+import { addMountainWall } from './mountainwall.js?v=127';
+import { addCables } from './cables.js?v=127';
+import { addTunnels } from './tunnels.js?v=127';
+import { addMountainTunnels } from './mtntunnels.js?v=127';
+import { addAllLabels } from './alllabels.js?v=127';
+import { addTransmission } from './transmission.js?v=127';
+import { addDefenseExtra } from './defense_extra.js?v=127';
+import { addDrone } from './drone.js?v=127';
+import { addAnalysis } from './analysis.js?v=127';
+import { attachSpecsUI } from './specsui.js?v=127';
+import { addCommandCenters } from './commandcenters.js?v=127';
+import { addPowerPlants } from './powerplants.js?v=127';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1280,7 +1280,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=126').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=127').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1321,7 +1321,7 @@ function playBroadcastVoice() {
       return;
     }
     bcastRetryN = 0;
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=126');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=127');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -2361,7 +2361,54 @@ let uiTick = 0;
   const bRec = document.createElement('button'); bRec.textContent = 'ضبط ویدیو'; bRec.className = 'btn';
   if (tools) tools.appendChild(bRec); else document.body.appendChild(bRec);
   const tip = document.createElement('div'); tip.className = 'rec-tip'; document.body.appendChild(tip);
-  let rec = null, chunks = [], recStream = null, recTimer = null, recStart = 0, recEnd = 0, origRatio = 0;
+  let rec = null, chunks = [], recStream = null, recTimer = null, recStart = 0, recEnd = 0, origRatio = 0, comp = null, compCtx = null, compStream = null, lblStyle = new WeakMap();
+  // v127: draw the WebGL scene and the HTML name labels onto one 2D canvas, so names appear in the video too.
+  function lblCss(el) {
+    let c = lblStyle.get(el);
+    if (c) return c;
+    const cs = getComputedStyle(el);
+    c = { bg: cs.backgroundColor, bc: cs.borderTopColor, bw: parseFloat(cs.borderTopWidth) || 0, br: parseFloat(cs.borderRadius) || 0, col: cs.color, font: cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, px: parseFloat(cs.fontSize) || 8 };
+    lblStyle.set(el, c);
+    return c;
+  }
+  let compLast = 0;
+  function drawComp() {
+    if (!comp || !compCtx) return;
+    try {
+      const now = performance.now ? performance.now() : Date.now();
+      if (compLast && now - compLast < 28) return;
+      compLast = now;
+      const cw = canvas.width, ch = canvas.height;
+      if (!cw || !ch) return;
+      if (comp.width !== cw || comp.height !== ch) { comp.width = cw; comp.height = ch; }
+      const cx = compCtx;
+      cx.setTransform(1, 0, 0, 1, 0, 0);
+      cx.globalAlpha = 1;
+      cx.drawImage(canvas, 0, 0, cw, ch);
+      if (!showLabels || !S.running) return;
+      const sx = cw / (innerWidth || cw), sy = ch / (innerHeight || ch);
+      const k = Math.max(sx, sy);
+      cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      try { cx.direction = 'rtl'; } catch (e) {}
+      for (const lm of landmarks) {
+        const el = lm.el;
+        if (!el || el.style.display === 'none') continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) continue;
+        const st = lblCss(el);
+        const x = r.left * sx, y = r.top * sy, w = r.width * sx, h = r.height * sy;
+        cx.beginPath();
+        if (cx.roundRect) cx.roundRect(x, y, w, h, st.br * k); else cx.rect(x, y, w, h);
+        cx.fillStyle = st.bg || 'rgba(12,15,16,.72)';
+        cx.fill();
+        if (st.bw > 0) { cx.lineWidth = Math.max(1, st.bw * k); cx.strokeStyle = st.bc; cx.stroke(); }
+        const fpx = st.px * k;
+        cx.font = st.font.replace(/(\d+(?:\.\d+)?)px/, fpx.toFixed(1) + 'px');
+        cx.fillStyle = st.col || '#dcdfd8';
+        cx.fillText(el.textContent, x + w / 2, y + h / 2 + fpx * 0.03);
+      }
+    } catch (e) {}
+  }
   function boostRes() {
     try {
       const longSide = Math.max(innerWidth, innerHeight);
@@ -2500,6 +2547,172 @@ let uiTick = 0;
       return out.buffer;
     } catch (e) { return buf; }
   }
+  function mp4U32(u8, p) { return ((u8[p] << 24) >>> 0) + (u8[p + 1] << 16) + (u8[p + 2] << 8) + u8[p + 3]; }
+  function mp4Kids(u8, start, end) {
+    const out = [];
+    let p = start;
+    while (p + 8 <= end) {
+      let size = mp4U32(u8, p), hl = 8;
+      const type = String.fromCharCode(u8[p + 4], u8[p + 5], u8[p + 6], u8[p + 7]);
+      if (size === 1) { if (p + 16 > end) break; size = mp4U32(u8, p + 8) * 4294967296 + mp4U32(u8, p + 12); hl = 16; }
+      else if (size === 0) size = end - p;
+      if (size < hl || p + size > end) break;
+      out.push({ type: type, start: p, hl: hl, size: size, ds: p + hl, end: p + size });
+      p += size;
+    }
+    return out;
+  }
+  // v127: Chrome MediaRecorder MP4 is fragmented and leaves mvhd/tkhd/mdhd/mehd duration wrong or empty.
+  // Read real length from moof/tfdt/trun samples (fallback: wall clock) and write it into the header boxes.
+  function fixMp4Duration(buf, durMs) {
+    try {
+      const u8 = new Uint8Array(buf), dv = new DataView(buf);
+      const top = mp4Kids(u8, 0, u8.length);
+      let moov = null;
+      for (const b of top) if (b.type === 'moov') { moov = b; break; }
+      if (!moov) return buf;
+      let mvhd = null, mvex = null;
+      const traks = [];
+      for (const b of mp4Kids(u8, moov.ds, moov.end)) {
+        if (b.type === 'mvhd') mvhd = b;
+        else if (b.type === 'mvex') mvex = b;
+        else if (b.type === 'trak') traks.push(b);
+      }
+      if (!mvhd) return buf;
+      const mvV = u8[mvhd.ds];
+      const movieTs = mp4U32(u8, mvhd.ds + (mvV === 1 ? 20 : 12)) || 1000;
+      const movieDurPos = mvhd.ds + (mvV === 1 ? 24 : 16), movieDur64 = mvV === 1;
+      const tracks = [];
+      for (const tr of traks) {
+        let tkhd = null, mdia = null;
+        for (const k of mp4Kids(u8, tr.ds, tr.end)) { if (k.type === 'tkhd') tkhd = k; else if (k.type === 'mdia') mdia = k; }
+        if (!tkhd) continue;
+        const tV = u8[tkhd.ds];
+        const tid = mp4U32(u8, tkhd.ds + (tV === 1 ? 20 : 12));
+        const tkDurPos = tkhd.ds + (tV === 1 ? 28 : 20), tkDur64 = tV === 1;
+        let mdhd = null;
+        if (mdia) for (const k of mp4Kids(u8, mdia.ds, mdia.end)) if (k.type === 'mdhd') { mdhd = k; break; }
+        let mdTs = 0, mdDurPos = -1, mdDur64 = false;
+        if (mdhd) {
+          const mV = u8[mdhd.ds];
+          mdTs = mp4U32(u8, mdhd.ds + (mV === 1 ? 20 : 12));
+          mdDurPos = mdhd.ds + (mV === 1 ? 24 : 16); mdDur64 = mV === 1;
+        }
+        tracks.push({ id: tid, tkDurPos: tkDurPos, tkDur64: tkDur64, mdTs: mdTs, mdDurPos: mdDurPos, mdDur64: mdDur64, fragEnd: 0, first: -1, lastEnd: 0 });
+      }
+      const byId = {};
+      for (const t of tracks) byId[t.id] = t;
+      for (const b of top) {
+        if (b.type !== 'moof') continue;
+        for (const traf of mp4Kids(u8, b.ds, b.end)) {
+          if (traf.type !== 'traf') continue;
+          const els = mp4Kids(u8, traf.ds, traf.end);
+          let tfhd = null, tfdt = null;
+          for (const e of els) { if (e.type === 'tfhd') tfhd = e; else if (e.type === 'tfdt') tfdt = e; }
+          if (!tfhd) continue;
+          const hf = mp4U32(u8, tfhd.ds) & 0xFFFFFF;
+          const tr = byId[mp4U32(u8, tfhd.ds + 4)];
+          if (!tr) continue;
+          let q = tfhd.ds + 8, defDur = 0;
+          if (hf & 0x1) q += 8;
+          if (hf & 0x2) q += 4;
+          if (hf & 0x8) { defDur = mp4U32(u8, q); }
+          let startT = tr.lastEnd, hasTfdt = false;
+          if (tfdt) {
+            hasTfdt = true;
+            startT = u8[tfdt.ds] === 1 ? mp4U32(u8, tfdt.ds + 4) * 4294967296 + mp4U32(u8, tfdt.ds + 8) : mp4U32(u8, tfdt.ds + 4);
+          }
+          let sum = 0;
+          for (const e of els) {
+            if (e.type !== 'trun') continue;
+            const f = mp4U32(u8, e.ds) & 0xFFFFFF, n = mp4U32(u8, e.ds + 4);
+            let r = e.ds + 8;
+            if (f & 0x1) r += 4;
+            if (f & 0x4) r += 4;
+            let step = 0;
+            if (f & 0x100) step += 4;
+            if (f & 0x200) step += 4;
+            if (f & 0x400) step += 4;
+            if (f & 0x800) step += 4;
+            if (f & 0x100) { for (let i = 0; i < n && r + 4 <= e.end; i++) { sum += mp4U32(u8, r); r += step; } }
+            else sum += n * defDur;
+          }
+          if (tr.first < 0 && (hasTfdt || sum > 0)) tr.first = startT;
+          const endT = startT + sum;
+          tr.lastEnd = endT;
+          if (endT > tr.fragEnd) tr.fragEnd = endT;
+        }
+      }
+      const wallSec = Math.max(0, durMs || 0) / 1000;
+      let maxSec = 0;
+      for (const t of tracks) {
+        let sec = 0;
+        if (t.mdTs > 0 && t.fragEnd > 0) sec = Math.max(0, t.fragEnd - (t.first > 0 ? t.first : 0)) / t.mdTs;
+        if (!(sec > 0)) sec = wallSec;
+        t.sec = sec;
+        if (sec > maxSec) maxSec = sec;
+      }
+      if (!(maxSec > 0)) return buf;
+      const wDur = (pos, is64, val) => {
+        val = Math.max(0, Math.round(val));
+        if (is64) { dv.setUint32(pos, Math.floor(val / 4294967296), false); dv.setUint32(pos + 4, val >>> 0, false); }
+        else dv.setUint32(pos, Math.min(val, 4294967295), false);
+      };
+      const movieDur = Math.round(maxSec * movieTs);
+      for (const t of tracks) {
+        wDur(t.tkDurPos, t.tkDur64, t.sec * movieTs);
+        if (t.mdDurPos >= 0 && t.mdTs > 0) wDur(t.mdDurPos, t.mdDur64, t.sec * t.mdTs);
+      }
+      wDur(movieDurPos, movieDur64, movieDur);
+      if (!mvex) return buf;
+      let mehd = null;
+      for (const k of mp4Kids(u8, mvex.ds, mvex.end)) if (k.type === 'mehd') { mehd = k; break; }
+      if (mehd) {
+        wDur(mehd.ds + 4, u8[mehd.ds] === 1, movieDur);
+        return buf;
+      }
+      // No mehd: insert one at the end of mvex, grow mvex and moov, keep moof data offsets valid.
+      const need64 = movieDur > 4294967295;
+      const bl = need64 ? 20 : 16;
+      const box = new Uint8Array(bl), bdv = new DataView(box.buffer);
+      bdv.setUint32(0, bl, false);
+      box[4] = 0x6d; box[5] = 0x65; box[6] = 0x68; box[7] = 0x64;
+      bdv.setUint32(8, need64 ? 0x01000000 : 0, false);
+      if (need64) { bdv.setUint32(12, Math.floor(movieDur / 4294967296), false); bdv.setUint32(16, movieDur >>> 0, false); }
+      else bdv.setUint32(12, movieDur, false);
+      const ins = mvex.end;
+      const res = new Uint8Array(u8.length + bl);
+      res.set(u8.subarray(0, ins), 0);
+      res.set(box, ins);
+      res.set(u8.subarray(ins), ins + bl);
+      const rdv = new DataView(res.buffer);
+      const setSz = (bx, ns) => {
+        if (bx.hl === 16) { rdv.setUint32(bx.start + 8, Math.floor(ns / 4294967296), false); rdv.setUint32(bx.start + 12, ns >>> 0, false); }
+        else rdv.setUint32(bx.start, ns, false);
+      };
+      setSz(mvex, mvex.size + bl);
+      const newMoov = moov.size + bl;
+      if (moov.hl !== 16 && newMoov > 4294967295) return buf;
+      setSz(moov, newMoov);
+      if (moov.start < ins) {
+        for (const b of mp4Kids(new Uint8Array(res.buffer), 0, res.length)) {
+          if (b.type !== 'moof' || b.start < ins) continue;
+          for (const traf of mp4Kids(new Uint8Array(res.buffer), b.ds, b.end)) {
+            if (traf.type !== 'traf') continue;
+            for (const e of mp4Kids(new Uint8Array(res.buffer), traf.ds, traf.end)) {
+              if (e.type !== 'tfhd') continue;
+              const hf = rdv.getUint32(e.ds, false) & 0xFFFFFF;
+              if (!(hf & 0x1)) continue;
+              const p = e.ds + 8;
+              const nv = rdv.getUint32(p, false) * 4294967296 + rdv.getUint32(p + 4, false) + bl;
+              rdv.setUint32(p, Math.floor(nv / 4294967296), false); rdv.setUint32(p + 4, nv >>> 0, false);
+            }
+          }
+        }
+      }
+      return res.buffer;
+    } catch (e) { return buf; }
+  }
   function getRecAudio() {
     try {
       const ac = audioCtx();
@@ -2518,7 +2731,14 @@ let uiTick = 0;
     try {
       audioCtx();
       boostRes();
-      recStream = canvas.captureStream(30);
+      lblStyle = new WeakMap();
+      compLast = 0;
+      comp = document.createElement('canvas');
+      comp.width = canvas.width || innerWidth; comp.height = canvas.height || innerHeight;
+      compCtx = comp.getContext('2d');
+      if (!compCtx || !comp.captureStream) throw new Error('2d capture failed');
+      compStream = comp.captureStream(30);
+      recStream = compStream;
       const au = getRecAudio();
       if (au) for (const tr of au.getAudioTracks()) recStream.addTrack(tr);
       const cands = pickMimes(recStream.getAudioTracks().length > 0);
@@ -2538,7 +2758,7 @@ let uiTick = 0;
       bRec.classList.add('rec-on');
       recTimer = setInterval(() => { bRec.textContent = 'توقف ضبط ● ' + fmtTime(Date.now() - recStart); }, 500);
       tipShow('ضبط ویدیو شروع شد');
-    } catch (e) { restoreRes(); try { bRec.classList.remove('rec-on'); bRec.textContent = 'ضبط ویدیو'; } catch (e2) {} tipShow('ضبط ویدیو شروع نشد'); }
+    } catch (e) { comp = null; compCtx = null; compStream = null; restoreRes(); try { bRec.classList.remove('rec-on'); bRec.textContent = 'ضبط ویدیو'; } catch (e2) {} tipShow('ضبط ویدیو شروع نشد'); }
   }
   function stopRec() {
     try { if (recStart && !recEnd) recEnd = Date.now(); } catch (e) {}
@@ -2549,6 +2769,7 @@ let uiTick = 0;
     if (recTimer) { clearInterval(recTimer); recTimer = null; }
     bRec.classList.remove('rec-on'); bRec.textContent = 'ضبط ویدیو';
     try { if (recStream) recStream.getTracks().forEach(t => { if (t.kind === 'video') t.stop(); }); } catch (e) {}
+    comp = null; compCtx = null; compStream = null;
     restoreRes();
     const durMs = Math.max(0, (recEnd || Date.now()) - recStart);
     recEnd = 0;
@@ -2563,7 +2784,14 @@ let uiTick = 0;
         const fixed = fixWebmDuration(await blob.arrayBuffer(), durMs);
         blob = new Blob([fixed], { type: baseType });
       } catch (e) {}
+    } else {
+      try {
+        const fixed = fixMp4Duration(await blob.arrayBuffer(), durMs);
+        blob = new Blob([fixed], { type: baseType });
+      } catch (e) {}
     }
+    const mb = blob.size / 1048576;
+    const infoTxt = ext + '، ' + (mb >= 0.05 ? fa1(mb) : fa2(mb)) + ' مگابایت';
     const d = new Date(), p2 = n => String(n).padStart(2, '0');
     const name = 'mw-laser-simulator-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '.' + ext;
     let file = null;
@@ -2574,14 +2802,14 @@ let uiTick = 0;
         const a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
         document.body.appendChild(a); a.click();
         setTimeout(() => { try { a.remove(); URL.revokeObjectURL(url); } catch (e) {} }, 5000);
-        tipShow('ویدیو در پوشهٔ دانلود ذخیره شد');
+        tipShow('ویدیو ذخیره شد: ' + infoTxt);
       } catch (e) { tipShow('ذخیرهٔ ویدیو انجام نشد'); }
     };
     if (file && navigator.canShare && navigator.share) {
       let can = false;
       try { can = navigator.canShare({ files: [file] }); } catch (e) {}
       if (can) {
-        tipShow('ویدیو ضبط شد؛ گزینهٔ گالری یا Photos را بزنید');
+        tipShow('ویدیو ضبط شد (' + infoTxt + ')؛ گزینهٔ گالری یا Photos را بزنید');
         navigator.share({ files: [file], title: name }).catch(() => dl());
         return;
       }
@@ -2594,6 +2822,7 @@ let uiTick = 0;
   };
   window.__recStart = startRec;
   window.__recStop = stopRec;
+  window.__recCompFrame = drawComp;
   window.__recIsOn = () => !!(rec && rec.state === 'recording');
 })();
 
@@ -2727,6 +2956,7 @@ function animate() {
   if (uiTick > 0.12) { uiTick = 0; updateUI(); updateMapInfo(); }
   cloudsGroup.rotation.y += raw * 0.004;
   if (composer) composer.render(); else renderer.render(scene, camera);
+  if (window.__recCompFrame) window.__recCompFrame();
 }
 
 addEventListener('resize', () => {
