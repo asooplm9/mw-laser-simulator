@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=119';
-import { addNeighbors } from './neighbors.js?v=119';
-import { addMountainWall } from './mountainwall.js?v=119';
-import { addCables } from './cables.js?v=119';
-import { addTunnels } from './tunnels.js?v=119';
-import { addMountainTunnels } from './mtntunnels.js?v=119';
-import { addAllLabels } from './alllabels.js?v=119';
-import { addTransmission } from './transmission.js?v=119';
-import { addDefenseExtra } from './defense_extra.js?v=119';
-import { addDrone } from './drone.js?v=119';
-import { addAnalysis } from './analysis.js?v=119';
-import { attachSpecsUI } from './specsui.js?v=119';
-import { addCommandCenters } from './commandcenters.js?v=119';
-import { addPowerPlants } from './powerplants.js?v=119';
+import { addGeography, addRealCity } from './geo.js?v=120';
+import { addNeighbors } from './neighbors.js?v=120';
+import { addMountainWall } from './mountainwall.js?v=120';
+import { addCables } from './cables.js?v=120';
+import { addTunnels } from './tunnels.js?v=120';
+import { addMountainTunnels } from './mtntunnels.js?v=120';
+import { addAllLabels } from './alllabels.js?v=120';
+import { addTransmission } from './transmission.js?v=120';
+import { addDefenseExtra } from './defense_extra.js?v=120';
+import { addDrone } from './drone.js?v=120';
+import { addAnalysis } from './analysis.js?v=120';
+import { attachSpecsUI } from './specsui.js?v=120';
+import { addCommandCenters } from './commandcenters.js?v=120';
+import { addPowerPlants } from './powerplants.js?v=120';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1280,7 +1280,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=119').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=120').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1309,7 +1309,7 @@ function playBroadcastVoice() {
       src.connect(g); g.connect(ac.destination); if (window.__recDest) { try { g.connect(window.__recDest); } catch (e) {} } src.start();
       return;
     }
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=119');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=120');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -1633,6 +1633,58 @@ function focusStation(st) {
     t1: new THREE.Vector3(st.x, st.y + 2.6, st.z) };
 }
 function updateCamera(dt) {
+  if (S.autoShow) {
+    S.autoT = (S.autoT || 0) + dt;
+    if (!S.autoPhase || S.autoT > S.autoDur) {
+      S.autoT = 0;
+      const seq = ['orbit', 'follow', 'engage', 'wide'];
+      S.autoI = ((S.autoI == null ? -1 : S.autoI) + 1) % seq.length;
+      S.autoPhase = seq[S.autoI];
+      S.autoDur = S.autoPhase === 'follow' ? 11 : (S.autoPhase === 'engage' ? 9 : 12);
+      if (S.autoPhase === 'orbit') S.autoSide = ((S.autoSide || 0) + 1) % 4;
+      if (S.autoPhase === 'engage') {
+        const act = stations.filter(st => st.beam && st.beam.visible && st.group.visible);
+        const pool = act.length ? act : stations.filter(st => st.range && st.group.visible && !st.maintenance);
+        S.autoStI = ((S.autoStI || 0) + 1);
+        S.autoSt = pool.length ? pool[S.autoStI % pool.length] : stations[0];
+      }
+      if (S.autoPhase === 'follow') {
+        const alive = threats.filter(t => t.alive);
+        if (alive.length) { alive.sort((x, y) => y.pos.length() - x.pos.length()); S.autoTh = alive[S.autoI % alive.length]; }
+        else S.autoTh = null;
+      }
+    }
+    const kk = Math.min(1, dt * 1.8);
+    if (S.autoPhase === 'follow' && S.autoTh && S.autoTh.alive && threats.includes(S.autoTh)) {
+      const th = S.autoTh;
+      tmpD.copy(th.target).sub(th.pos).normalize();
+      _tmpA.copy(th.pos).addScaledVector(tmpD, -11).add(new THREE.Vector3(0, 5.5, 0));
+      camera.position.lerp(_tmpA, Math.min(1, dt * 2.2));
+      controls.target.lerp(th.pos, Math.min(1, dt * 3.0));
+    } else if (S.autoPhase === 'engage' && S.autoSt) {
+      const st = S.autoSt;
+      const a = S.autoT * 0.5 + 1.1;
+      _tmpA.set(st.x + Math.cos(a) * 13, st.y + 7.5 + Math.sin(a * 2) * 1.2, st.z + Math.sin(a) * 13);
+      _tmpB.set(st.x, st.y + 2.4, st.z);
+      camera.position.lerp(_tmpA, kk);
+      controls.target.lerp(_tmpB, Math.min(1, dt * 2.6));
+    } else if (S.autoPhase === 'wide') {
+      S.autoWA = (S.autoWA || 0) + dt * 0.22;
+      const r = 165, y = 118 + Math.sin(S.autoWA * 0.7) * 14;
+      camera.position.lerp(_tmpA.set(Math.cos(S.autoWA) * r, y, Math.sin(S.autoWA) * r), kk);
+      controls.target.lerp(_tmpB.set(0, 4, 0), Math.min(1, dt * 2));
+    } else {
+      S.autoOA = (S.autoOA || 0) + dt * 0.28;
+      const side = S.autoSide || 0;
+      const ang = side * Math.PI / 2 + S.autoOA * 0.55;
+      _tmpA.set(Math.cos(ang) * 92, 46 + Math.sin(S.autoOA) * 8, Math.sin(ang) * 92);
+      _tmpB.set(Math.cos(side * Math.PI / 2) * 26, 8, Math.sin(side * Math.PI / 2) * 26);
+      camera.position.lerp(_tmpA, kk);
+      controls.target.lerp(_tmpB, Math.min(1, dt * 1.8));
+    }
+    controls.update();
+    return;
+  }
   if (S.followThreat) {
     const th = S.followThreat;
     if (!th.alive || !threats.includes(th)) { S.followThreat = null; }
@@ -2376,6 +2428,43 @@ let uiTick = 0;
     try { sfx('click'); } catch (e) {}
     if (rec && rec.state === 'recording') stopRec(); else startRec();
   };
+  window.__recStart = startRec;
+  window.__recStop = stopRec;
+  window.__recIsOn = () => !!(rec && rec.state === 'recording');
+})();
+
+// v120: حالت نمایش خودکار؛ سیستم، صدا، پهپاد، دوربین و فیلم‌برداری همه خودکار
+(function autoShow() {
+  const tools = document.getElementById('dashTools');
+  const btn = document.createElement('button');
+  btn.className = 'btn'; btn.textContent = 'نمایش خودکار + فیلم';
+  (tools || document.body).appendChild(btn);
+  let timer = null, elapsed = 0;
+  function stopShow(saveVideo) {
+    S.autoShow = false; S.autoPhase = null; S.zoom = null; S.tour = false; S.cine = false; S.followThreat = null;
+    if (timer) { clearInterval(timer); timer = null; }
+    btn.classList.remove('primary'); btn.textContent = 'نمایش خودکار + فیلم';
+    if (saveVideo) { try { if (window.__recIsOn && window.__recIsOn()) window.__recStop(); } catch (e) {} }
+    showToast('نمایش خودکار پایان یافت');
+  }
+  btn.onclick = () => {
+    if (S.autoShow) { stopShow(true); return; }
+    if (!S.running) document.getElementById('btnStart').click();
+    resetSim();
+    S.running = true; S.paused = false;
+    S.zoom = null; S.tour = false; S.followThreat = null;
+    S.autoShow = true; S.autoI = -1; S.autoPhase = null; S.autoT = 0; S.autoSide = 0; S.autoOA = 0; S.autoWA = 0;
+    try { audioCtx(); } catch (e) {}
+    try { drone.setOn(true); btnDrone.classList.add('primary'); } catch (e) {}
+    showLabels = true; try { btnLabels.textContent = 'اسم‌ها: روشن'; btnLabels.classList.add('primary'); } catch (e) {}
+    btn.classList.add('primary'); btn.textContent = 'توقف نمایش خودکار';
+    setTimeout(() => { try { playBroadcastVoice(); } catch (e) {} }, 900);
+    setTimeout(() => { try { if (S.autoShow && window.__recStart && !(window.__recIsOn && window.__recIsOn())) window.__recStart(); } catch (e) {} }, 1200);
+    elapsed = 0;
+    timer = setInterval(() => { elapsed += 1; if (elapsed >= 180) stopShow(true); }, 1000);
+    showToast('نمایش خودکار شروع شد؛ سیستم، پهپاد، دوربین و فیلم‌برداری فعال شدند');
+  };
+  window.__autoShowStop = () => { if (S.autoShow) stopShow(true); };
 })();
 
 function animate() {
