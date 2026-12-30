@@ -1,35 +1,48 @@
-import io,json,base64
-P="sim.js"
-s=io.open(P,encoding="utf-8").read()
-B="""
-W1siICBmdW5jdGlvbiBnZXRSZWNBdWRpbygpIHsiLCAiICAgICAgICAgIGxldCBzdGFydFQgPSB0ci5sYXN0RW5kLCBoYXNU
-ZmR0ID0gZmFsc2U7XG4gICAgICAgICAgaWYgKHRmZHQpIHtcbiAgICAgICAgICAgIGhhc1RmZHQgPSB0cnVlO1xuICAgICAg
-ICAgICAgICAgc3RhcnRUID0gdThbdGZkdC5kc10gPT09IDEgPyBtcDRVMzIodTgsIHRmZHQuZHMgKyA0KSAqIDQyOTQ5NjcyOTYg
-KyBtcDRVMzIodTgsIHRmZHQuZHMgKyA4KSA6IG1wNFUzMih1OCwgdGZkdC5kcyArIDQpO1xuICAgICAgICAgIH1cbiAgICAg
-ICAgICAgbGV0IHN1bSA9IDA7XG4gICAgICAgICAgZm9yIChjb25zdCBlIG9mIGVscykge1xuICAgICAgICAgICAgaWYgKGUudHlw
-ZSAhPT0gJ3RydW4nKSBjb250aW51ZTtcbiAgICAgICAgICAgIGNvbnN0IGYgPSBtcDRVMzIodTgsIGUuZHMpICYgMHhGRkZG
-RkYsIG4gPSBtcDRVMzIodTgsIGUuZHMgKyA0KTtcbiAgICAgICAgICAgIGxldCByID0gZS5kcyArIDg7XG4gICAgICAgICAg
-ICBpZiAoZiAmIDB4MSkgciArPSA0O1xuICAgICAgICAgICAgaWYgKGYgJiAweDQpIHIgKz0gNDtcbiAgICAgICAgICAgIGxl
-dCBzdGVwID0gMDtcbiAgICAgICAgICAgIGlmIChmICYgMHgxMDApIHN0ZXAgKz0gNDtcbiAgICAgICAgICAgIGlmIChmICYg
-MHg3MDApIHN0ZXAgKz0gNDtcbiAgICAgICAgICAgIGlmIChmICYgMHg0MDApIHN0ZXAgKz0gNDtcbiAgICAgICAgICAgIGlm
-IChmICYgMHg4MDApIHN0ZXAgKz0gNDtcbiAgICAgICAgICAgIGlmIChmICYgMHgxMDApIHsgZm9yIChsZXQgaSA9IDA7
-IGkgPCBuICYmIHIgKyA0IDw9IGUuZW5kOyBpKyspIHsgc3VtICs9IG1wNFUzMih1OCwgcik7IHIgKz0gc3RlcDsgfSB9XG4g
-ICAgICAgICAgICBlbHNlIHN1bSArPSBuICogZGVmRHVyO1xuICAgICAgICAgIH1cbiAgICAgICAgICBpZiAodHIuZmlyc3QgPCAw
-ICYmIChoYXNUZmR0IHx8IHN1bSA+IDApKSB0ci5maXJzdCA9IHN0YXJ0VDtcbiAgICAgICAgICBjb25zdCBlbmRUID0gc3Rh
-cnRUICsgc3VtO1xuICAgICAgICAgIHRyLmxhc3RFbmQgPSBlbmRUO1xuICAgICAgICAgIGlmIChlbmRUID4gdHIuZnJhZ0Vu
-ZCkgdHIuZnJhZ0VuZCA9IGVuZFQ7XG4gICAgICAgIH1cbiAgICAgIH1cbiAgICAgIGNvbnN0IHdhbGxTZWMgPSBNYXRoLm1heCgw
-LCBkdXJNcyB8fCAwKSAvIDEwMDA7XG4gICAgICBsZXQgbWF4U2VjID0gMDtcbiAgICAgIGZvciAoY29uc3QgdCBvZiB0cmFj
-a3MpIHtcbiAgICAgICAgbGV0IHNlYyA9IDA7XG4gICAgICAgIGlmICh0Lm1kVHMID4gMCAmJiB0LmZyYWdFbmQgPiAwKSBz
-ZWMgPSBNYXRoLm1heCgwLCB0LmZyYWdFbmQgLSAodC5maXJzdCA+IDAgPyB0LmZpcnN0IDogMCkpIC8gdC5tZFRzO1xu
-ICAgICAgICBpZiAoIShzZWMgPiAwKSkgc2VjID0gd2FsbFNlYztcbiAgICAgICAgdC5zZWMgPSBzZWM7XG4gICAgICAgIGlm
-IChzZWMgPiBtYXhTZWMpIG1heFNlYyA9IHNlYztcbiAgICAgIH1cbiAgICAgIGlmICghKG1heFNlYyA+IDApKSByZXR1cm4g
-YnVmO1xuICAgICAgY29uc3Qgd0R1ciA9IChwb3MsIGlzNjQsIHZhbCkgPT4ge1xuICAgICAgICB2YWwgPSBNYXRoLm1heCgw
-LCBNYXRoLnJvdW5kKHZhbCkpO1xuICAgICAgICBpZiAoaXM2NCkgeyBkdi5zZXRVaW50MzIocG9zLCBNYXRoLmZsb29yKHZh
-bCAvIDQyOTQ5NjcyOTYpLCBmYWxzZSk7IGR2LnNldFVpbnQzMihwb3MgKyA0LCB2YWwgPj4+IDAsIGZhbHNlKTsgfVxu
-ICBmdW5jdGlvbiBnZXRSZWNBdWRpbygpIHsiXV0=
+import io
+P = "sim.js"
+s = io.open(P, encoding="utf-8").read()
+A = "  function getRecAudio() {"
+if s.count(A) != 1:
+    raise SystemExit("anchor")
+C = """          let startT = tr.lastEnd, hasTfdt = false;
+          if (tfdt) {
+            hasTfdt = true;
+            startT = u8[tfdt.ds] === 1 ? mp4U32(u8, tfdt.ds + 4) * 4294967296 + mp4U32(u8, tfdt.ds + 8) : mp4U32(u8, tfdt.ds + 4);
+          }
+          let sum = 0;
+          for (const e of els) {
+            if (e.type !== 'trun') continue;
+            const f = mp4U32(u8, e.ds) & 0xFFFFFF, n = mp4U32(u8, e.ds + 4);
+            let r = e.ds + 8;
+            if (f & 0x1) r += 4;
+            if (f & 0x4) r += 4;
+            let step = 0;
+            if (f & 0x100) step += 4;
+            if (f & 0x200) step += 4;
+            if (f & 0x400) step += 4;
+            if (f & 0x800) step += 4;
+            if (f & 0x100) { for (let i = 0; i < n && r + 4 <= e.end; i++) { sum += mp4U32(u8, r); r += step; } }
+            else sum += n * defDur;
+          }
+          if (tr.first < 0 && (hasTfdt || sum > 0)) tr.first = startT;
+          const endT = startT + sum;
+          tr.lastEnd = endT;
+          if (endT > tr.fragEnd) tr.fragEnd = endT;
+        }
+      }
+      const wallSec = Math.max(0, durMs || 0) / 1000;
+      let maxSec = 0;
+      for (const t of tracks) {
+        let sec = 0;
+        if (t.mdTs > 0 && t.fragEnd > 0) sec = Math.max(0, t.fragEnd - (t.first > 0 ? t.first : 0)) / t.mdTs;
+        if (!(sec > 0)) sec = wallSec;
+        t.sec = sec;
+        if (sec > maxSec) maxSec = sec;
+      }
+      if (!(maxSec > 0)) return buf;
+      const wDur = (pos, is64, val) => {
+        val = Math.max(0, Math.round(val));
+        if (is64) { dv.setUint32(pos, Math.floor(val / 4294967296), false); dv.setUint32(pos + 4, val >>> 0, false); }
 """
-R=json.loads(base64.b64decode("".join(B.split())).decode("utf-8"))
-for o,n in R:
-    if s.count(o)!=1: raise SystemExit("bad anchor")
-    s=s.replace(o,n,1)
-io.open(P,"w",encoding="utf-8").write(s)
+s = s.replace(A, C + A, 1)
+io.open(P, "w", encoding="utf-8").write(s)
