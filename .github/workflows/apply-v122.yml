@@ -1,0 +1,26 @@
+name: apply-v122
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-v122.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply patch
+        run: |
+          set -e
+          python3 patch_v122.py
+          node --check sim.js
+          sed -i 's/v=121/v=122/g' index.html sim.js
+          node --check sim.js
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git rm -f .github/workflows/apply-v122.yml patch_v122.py
+          git rm -f patch_v121.py || true
+          git add sim.js index.html
+          git commit -m "v122: event-driven auto camera, films only real engagements"
+          git push
