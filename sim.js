@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=125';
-import { addNeighbors } from './neighbors.js?v=125';
-import { addMountainWall } from './mountainwall.js?v=125';
-import { addCables } from './cables.js?v=125';
-import { addTunnels } from './tunnels.js?v=125';
-import { addMountainTunnels } from './mtntunnels.js?v=125';
-import { addAllLabels } from './alllabels.js?v=125';
-import { addTransmission } from './transmission.js?v=125';
-import { addDefenseExtra } from './defense_extra.js?v=125';
-import { addDrone } from './drone.js?v=125';
-import { addAnalysis } from './analysis.js?v=125';
-import { attachSpecsUI } from './specsui.js?v=125';
-import { addCommandCenters } from './commandcenters.js?v=125';
-import { addPowerPlants } from './powerplants.js?v=125';
+import { addGeography, addRealCity } from './geo.js?v=126';
+import { addNeighbors } from './neighbors.js?v=126';
+import { addMountainWall } from './mountainwall.js?v=126';
+import { addCables } from './cables.js?v=126';
+import { addTunnels } from './tunnels.js?v=126';
+import { addMountainTunnels } from './mtntunnels.js?v=126';
+import { addAllLabels } from './alllabels.js?v=126';
+import { addTransmission } from './transmission.js?v=126';
+import { addDefenseExtra } from './defense_extra.js?v=126';
+import { addDrone } from './drone.js?v=126';
+import { addAnalysis } from './analysis.js?v=126';
+import { attachSpecsUI } from './specsui.js?v=126';
+import { addCommandCenters } from './commandcenters.js?v=126';
+import { addPowerPlants } from './powerplants.js?v=126';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1280,7 +1280,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=125').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=126').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1321,7 +1321,7 @@ function playBroadcastVoice() {
       return;
     }
     bcastRetryN = 0;
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=125');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=126');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -2361,7 +2361,7 @@ let uiTick = 0;
   const bRec = document.createElement('button'); bRec.textContent = 'ضبط ویدیو'; bRec.className = 'btn';
   if (tools) tools.appendChild(bRec); else document.body.appendChild(bRec);
   const tip = document.createElement('div'); tip.className = 'rec-tip'; document.body.appendChild(tip);
-  let rec = null, chunks = [], recStream = null, recTimer = null, recStart = 0, origRatio = 0;
+  let rec = null, chunks = [], recStream = null, recTimer = null, recStart = 0, recEnd = 0, origRatio = 0;
   function boostRes() {
     try {
       const longSide = Math.max(innerWidth, innerHeight);
@@ -2382,13 +2382,123 @@ let uiTick = 0;
   }
   function tipShow(t) { tip.textContent = t; tip.classList.add('show'); setTimeout(() => { if (tip.textContent === t) tip.classList.remove('show'); }, 4500); }
   function fmtTime(ms) { const sec = Math.floor(ms / 1000); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
-  function pickMime() {
-    const isAndroid = /Android/i.test(navigator.userAgent || '');
-    const mp4 = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'];
-    const webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-    const list = isAndroid ? webm.concat(mp4) : mp4.concat(webm);
-    for (const m of list) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) return m; } catch (e) {} }
-    return '';
+  function pickMimes(hasAudio) {
+    const mp4A = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4D4028,mp4a.40.2', 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1.42001E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2'];
+    const mp4V = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4D4028', 'video/mp4;codecs=avc1.4D401F', 'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1.42001E', 'video/mp4;codecs=avc1'];
+    const webm = hasAudio ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+    const list = (hasAudio ? mp4A.concat(mp4V) : mp4V).concat(['video/mp4'], webm);
+    const out = [];
+    for (const m of list) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) out.push(m); } catch (e) {} }
+    return out;
+  }
+  function ebmlVint(u8, pos, isId) {
+    if (pos >= u8.length) return null;
+    const first = u8[pos];
+    if (!first) return null;
+    let len = 1, mask = 0x80;
+    while (len <= 8 && !(first & mask)) { mask >>= 1; len++; }
+    if (len > 8 || pos + len > u8.length) return null;
+    if (isId) {
+      let v = 0;
+      for (let i = 0; i < len; i++) v = v * 256 + u8[pos + i];
+      return { value: v, len: len, unknown: false };
+    }
+    let val = first & (mask - 1);
+    let all = val === (mask - 1);
+    for (let i = 1; i < len; i++) {
+      const b = u8[pos + i];
+      val = val * 256 + b;
+      if (b !== 0xFF) all = false;
+    }
+    return { value: val, len: len, unknown: all };
+  }
+  function ebmlSize(n, fixedLen) {
+    let len = fixedLen || 1;
+    if (!fixedLen) { while (len < 8 && n >= Math.pow(2, 7 * len) - 1) len++; }
+    const out = new Uint8Array(len);
+    let v = n;
+    for (let i = len - 1; i >= 0; i--) { out[i] = v % 256; v = Math.floor(v / 256); }
+    out[0] |= (0x80 >> (len - 1));
+    return out;
+  }
+  // Write the real duration into Segment/Info/Duration so players and Telegram show the full length.
+  function fixWebmDuration(buf, durMs) {
+    try {
+      const u8 = new Uint8Array(buf);
+      let top = 0, sid = null;
+      while (top < u8.length) {
+        const id = ebmlVint(u8, top, true);
+        if (!id) break;
+        const sz = ebmlVint(u8, top + id.len, false);
+        if (!sz) break;
+        if (id.value === 0x18538067) { sid = { pos: top, len: id.len }; break; }
+        if (sz.unknown) break;
+        top = top + id.len + sz.len + sz.value;
+      }
+      if (!sid) return buf;
+      const ssz = ebmlVint(u8, sid.pos + sid.len, false);
+      if (!ssz) return buf;
+      const segSizePos = sid.pos + sid.len, segData = segSizePos + ssz.len;
+      let p = segData, info = null;
+      while (p < u8.length) {
+        const id = ebmlVint(u8, p, true);
+        if (!id) break;
+        const sz = ebmlVint(u8, p + id.len, false);
+        if (!sz) break;
+        const ds = p + id.len + sz.len;
+        if (id.value === 0x1549A966 && !sz.unknown) { info = { start: p, ds: ds, end: ds + sz.value }; break; }
+        if (sz.unknown) break;
+        p = ds + sz.value;
+      }
+      if (!info || info.end > u8.length) return buf;
+      let tc = 1e6, durPos = -1, durSize = 0, q = info.ds;
+      while (q < info.end) {
+        const id = ebmlVint(u8, q, true);
+        if (!id) break;
+        const sz = ebmlVint(u8, q + id.len, false);
+        if (!sz) break;
+        const ds = q + id.len + sz.len, de = ds + sz.value;
+        if (de > info.end) break;
+        if (id.value === 0x2AD7B1) { let v = 0; for (let i = ds; i < de; i++) v = v * 256 + u8[i]; if (v > 0) tc = v; }
+        if (id.value === 0x4489) { durPos = q; durSize = de - q; }
+        q = de;
+      }
+      const newDur = new Uint8Array(11);
+      newDur[0] = 0x44; newDur[1] = 0x89; newDur[2] = 0x88;
+      new DataView(newDur.buffer).setFloat64(3, (durMs > 0 ? durMs : 1) * 1e6 / tc, false);
+      const content = [];
+      let q2 = info.ds;
+      while (q2 < info.end) {
+        if (q2 === durPos) { content.push(newDur); q2 += durSize; continue; }
+        const id = ebmlVint(u8, q2, true);
+        if (!id) break;
+        const sz = ebmlVint(u8, q2 + id.len, false);
+        if (!sz) break;
+        const de = q2 + id.len + sz.len + sz.value;
+        if (de > info.end) break;
+        content.push(u8.subarray(q2, de));
+        q2 = de;
+      }
+      if (durPos < 0) content.push(newDur);
+      let clen = 0;
+      for (const c of content) clen += c.length;
+      const isz = ebmlSize(clen);
+      const infoOut = new Uint8Array(4 + isz.length + clen);
+      infoOut.set([0x15, 0x49, 0xA9, 0x66], 0);
+      infoOut.set(isz, 4);
+      let o = 4 + isz.length;
+      for (const c of content) { infoOut.set(c, o); o += c.length; }
+      const delta = infoOut.length - (info.end - info.start);
+      const out = new Uint8Array(u8.length + delta);
+      out.set(u8.subarray(0, info.start), 0);
+      out.set(infoOut, info.start);
+      out.set(u8.subarray(info.end), info.start + infoOut.length);
+      if (!ssz.unknown) {
+        const ns = ssz.value + delta;
+        if (ns >= 0) { try { out.set(ebmlSize(ns, ssz.len), segSizePos); } catch (e) {} }
+      }
+      return out.buffer;
+    } catch (e) { return buf; }
   }
   function getRecAudio() {
     try {
@@ -2411,13 +2521,19 @@ let uiTick = 0;
       recStream = canvas.captureStream(30);
       const au = getRecAudio();
       if (au) for (const tr of au.getAudioTracks()) recStream.addTrack(tr);
-      const mime = pickMime();
+      const cands = pickMimes(recStream.getAudioTracks().length > 0);
       chunks = [];
-      rec = mime ? new MediaRecorder(recStream, { mimeType: mime, videoBitsPerSecond: 24000000, audioBitsPerSecond: 192000 }) : new MediaRecorder(recStream);
+      rec = null;
+      for (const m of cands) {
+        try { rec = new MediaRecorder(recStream, { mimeType: m, videoBitsPerSecond: 24000000, audioBitsPerSecond: 192000 }); break; } catch (e) { rec = null; }
+      }
+      if (!rec) { try { rec = new MediaRecorder(recStream); } catch (e) { rec = null; } }
+      if (!rec) throw new Error('MediaRecorder failed');
       rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       rec.onstop = finishRec;
       rec.start(1000);
       recStart = Date.now();
+      recEnd = 0;
       bRec.textContent = 'توقف ضبط ● ۰:۰۰';
       bRec.classList.add('rec-on');
       recTimer = setInterval(() => { bRec.textContent = 'توقف ضبط ● ' + fmtTime(Date.now() - recStart); }, 500);
@@ -2425,23 +2541,33 @@ let uiTick = 0;
     } catch (e) { restoreRes(); try { bRec.classList.remove('rec-on'); bRec.textContent = 'ضبط ویدیو'; } catch (e2) {} tipShow('ضبط ویدیو شروع نشد'); }
   }
   function stopRec() {
+    try { if (recStart && !recEnd) recEnd = Date.now(); } catch (e) {}
     try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {}
     if (recTimer) { clearInterval(recTimer); recTimer = null; }
   }
-  function finishRec() {
+  async function finishRec() {
     if (recTimer) { clearInterval(recTimer); recTimer = null; }
     bRec.classList.remove('rec-on'); bRec.textContent = 'ضبط ویدیو';
     try { if (recStream) recStream.getTracks().forEach(t => { if (t.kind === 'video') t.stop(); }); } catch (e) {}
     restoreRes();
+    const durMs = Math.max(0, (recEnd || Date.now()) - recStart);
+    recEnd = 0;
     const type = (rec && rec.mimeType) || 'video/webm';
-    const blob = new Blob(chunks, { type: type.split(';')[0] });
+    const baseType = type.split(';')[0] || 'video/webm';
+    const ext = /mp4/i.test(type) ? 'mp4' : 'webm';
+    let blob = new Blob(chunks, { type: baseType });
     chunks = [];
     if (!blob.size) { tipShow('چیزی ضبط نشد'); return; }
-    const ext = /mp4/.test(type) ? 'mp4' : 'webm';
+    if (ext === 'webm') {
+      try {
+        const fixed = fixWebmDuration(await blob.arrayBuffer(), durMs);
+        blob = new Blob([fixed], { type: baseType });
+      } catch (e) {}
+    }
     const d = new Date(), p2 = n => String(n).padStart(2, '0');
     const name = 'mw-laser-simulator-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '.' + ext;
     let file = null;
-    try { file = new File([blob], name, { type: blob.type }); } catch (e) { file = null; }
+    try { file = new File([blob], name, { type: baseType }); } catch (e) { file = null; }
     const dl = () => {
       try {
         const url = URL.createObjectURL(blob);
