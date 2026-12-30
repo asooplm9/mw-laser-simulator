@@ -14,10 +14,8 @@ jobs:
         run: |
           rm -f /tmp/v127.log
           run() { echo "+ $*" >> /tmp/v127.log; "$@" >> /tmp/v127.log 2>&1; }
-          dbg() { echo "FAILED at: $1" >> /tmp/v127.log; cp /tmp/v127.log v127_debug.log; git config user.name 'debug'; git config user.email 'debug@example.com'; git checkout -b v127-debug; git add v127_debug.log; git commit -m 'v127: debug log'; git push origin v127-debug || true; exit 1; }
-          node --version >> /tmp/v127.log 2>&1 || true
-          python3 --version >> /tmp/v127.log 2>&1 || true
-          for f in patch_v127_1.py patch_v127_2.py patch_v127_3.py patch_v127_4.py patch_v127_4b.py patch_v127_5.py patch_v127_6.py patch_v127_7.py patch_v127_8.py; do
+          dbg() { echo "FAILED at: $1" >> /tmp/v127.log; cp /tmp/v127.log v127_debug.log; git config user.name 'debug'; git config user.email 'debug@example.com'; git checkout -b v127-debug2; git add v127_debug.log; git commit -m 'v127: debug log'; git push origin v127-debug2 || true; exit 1; }
+          for f in patch_v127_1.py patch_v127_2.py patch_v127_3.py patch_v127_4.py patch_v127_5.py patch_v127_6.py patch_v127_7.py patch_v127_8.py; do
             echo "== $f" >> /tmp/v127.log
             python3 "$f" >> /tmp/v127.log 2>&1 || dbg "$f"
           done
@@ -28,4 +26,5 @@ jobs:
           git rm -f .github/workflows/apply-v127.yml patch_v127_1.py patch_v127_2.py patch_v127_3.py patch_v127_4.py patch_v127_4b.py patch_v127_5.py patch_v127_6.py patch_v127_7.py patch_v127_8.py >> /tmp/v127.log 2>&1 || dbg gitrm
           git add sim.js index.html >> /tmp/v127.log 2>&1 || dbg gitadd
           git commit -m 'v127: fix MP4 duration header and include device names in recorded video' >> /tmp/v127.log 2>&1 || dbg gitcommit
+          git push origin --delete v127-debug >> /tmp/v127.log 2>&1 || true
           git push >> /tmp/v127.log 2>&1 || dbg gitpush
