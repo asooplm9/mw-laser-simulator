@@ -4,20 +4,20 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { addGeography, addRealCity } from './geo.js?v=127';
-import { addNeighbors } from './neighbors.js?v=127';
-import { addMountainWall } from './mountainwall.js?v=127';
-import { addCables } from './cables.js?v=127';
-import { addTunnels } from './tunnels.js?v=127';
-import { addMountainTunnels } from './mtntunnels.js?v=127';
-import { addAllLabels } from './alllabels.js?v=127';
-import { addTransmission } from './transmission.js?v=127';
-import { addDefenseExtra } from './defense_extra.js?v=127';
-import { addDrone } from './drone.js?v=127';
-import { addAnalysis } from './analysis.js?v=127';
-import { attachSpecsUI } from './specsui.js?v=127';
-import { addCommandCenters } from './commandcenters.js?v=127';
-import { addPowerPlants } from './powerplants.js?v=127';
+import { addGeography, addRealCity } from './geo.js?v=128';
+import { addNeighbors } from './neighbors.js?v=128';
+import { addMountainWall } from './mountainwall.js?v=128';
+import { addCables } from './cables.js?v=128';
+import { addTunnels } from './tunnels.js?v=128';
+import { addMountainTunnels } from './mtntunnels.js?v=128';
+import { addAllLabels } from './alllabels.js?v=128';
+import { addTransmission } from './transmission.js?v=128';
+import { addDefenseExtra } from './defense_extra.js?v=128';
+import { addDrone } from './drone.js?v=128';
+import { addAnalysis } from './analysis.js?v=128';
+import { attachSpecsUI } from './specsui.js?v=128';
+import { addCommandCenters } from './commandcenters.js?v=128';
+import { addPowerPlants } from './powerplants.js?v=128';
 
 const ATTACKS_PAUSED = false; // فعلاً هیچ حمله‌ای انجام نمی‌شود
 const STATIONS = 13;
@@ -1280,7 +1280,7 @@ function loadBroadcastVoice() {
   if (broadcastVoiceBuf || broadcastVoiceLoading) return;
   broadcastVoiceLoading = true;
   try {
-    fetch('./broadcast_radio_v4.mp3?v=127').then(r => r.arrayBuffer()).then(ab => {
+    fetch('./broadcast_radio_v4.mp3?v=128').then(r => r.arrayBuffer()).then(ab => {
       const ac = audioCtx();
       if (!ac) { broadcastVoiceLoading = false; return; }
       ac.decodeAudioData(ab, b => { broadcastVoiceBuf = b; }, () => { broadcastVoiceLoading = false; });
@@ -1321,7 +1321,7 @@ function playBroadcastVoice() {
       return;
     }
     bcastRetryN = 0;
-    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=127');
+    if (!bcastAudioEl) bcastAudioEl = new Audio('./broadcast_radio_v4.mp3?v=128');
     bcastAudioEl.currentTime = 0;
     const pr = bcastAudioEl.play();
     if (pr && pr.catch) pr.catch(() => speechFallbackVoice());
@@ -2362,12 +2362,27 @@ let uiTick = 0;
   if (tools) tools.appendChild(bRec); else document.body.appendChild(bRec);
   const tip = document.createElement('div'); tip.className = 'rec-tip'; document.body.appendChild(tip);
   let rec = null, chunks = [], recStream = null, recTimer = null, recStart = 0, recEnd = 0, origRatio = 0, comp = null, compCtx = null, compStream = null, lblStyle = new WeakMap();
-  // v127: draw the WebGL scene and the HTML name labels onto one 2D canvas, so names appear in the video too.
+  // v128: draw the WebGL scene and the HTML name labels onto one 2D canvas at full canvas pixels.
+  // Labels get bold text, a dark outline and a stronger background only in the video; the page stays the same.
+  function parseCol(s) {
+    const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/.exec(s || '');
+    if (!m) return null;
+    return { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] };
+  }
+  function mixWhite(c, t) { return { r: Math.round(c.r + (255 - c.r) * t), g: Math.round(c.g + (255 - c.g) * t), b: Math.round(c.b + (255 - c.b) * t), a: c.a }; }
+  function cssRgba(c) { return 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + (Math.round(c.a * 100) / 100) + ')'; }
   function lblCss(el) {
     let c = lblStyle.get(el);
     if (c) return c;
     const cs = getComputedStyle(el);
-    c = { bg: cs.backgroundColor, bc: cs.borderTopColor, bw: parseFloat(cs.borderTopWidth) || 0, br: parseFloat(cs.borderRadius) || 0, col: cs.color, font: cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily, px: parseFloat(cs.fontSize) || 8 };
+    const bg = parseCol(cs.backgroundColor) || { r: 12, g: 15, b: 16, a: 0.72 };
+    const bc = parseCol(cs.borderTopColor) || { r: 170, g: 178, b: 172, a: 0.22 };
+    const col = parseCol(cs.color) || { r: 220, g: 223, b: 216, a: 1 };
+    bg.a = Math.max(bg.a, 0.92);
+    bc.a = Math.max(bc.a, 0.55);
+    c = { bg: cssRgba(bg), bc: cssRgba(bc), bw: Math.max(parseFloat(cs.borderTopWidth) || 0, 1), br: parseFloat(cs.borderRadius) || 0,
+      col: cssRgba(mixWhite(col, 0.35)), outline: 'rgba(0,0,0,.85)', weight: Math.max(700, parseFloat(cs.fontWeight) || 400),
+      family: cs.fontFamily || 'sans-serif', px: parseFloat(cs.fontSize) || 8 };
     lblStyle.set(el, c);
     return c;
   }
@@ -2376,7 +2391,7 @@ let uiTick = 0;
     if (!comp || !compCtx) return;
     try {
       const now = performance.now ? performance.now() : Date.now();
-      if (compLast && now - compLast < 28) return;
+      if (compLast && now - compLast < 30) return;
       compLast = now;
       const cw = canvas.width, ch = canvas.height;
       if (!cw || !ch) return;
@@ -2384,28 +2399,40 @@ let uiTick = 0;
       const cx = compCtx;
       cx.setTransform(1, 0, 0, 1, 0, 0);
       cx.globalAlpha = 1;
+      cx.imageSmoothingEnabled = false;
       cx.drawImage(canvas, 0, 0, cw, ch);
+      cx.imageSmoothingEnabled = true;
       if (!showLabels || !S.running) return;
-      const sx = cw / (innerWidth || cw), sy = ch / (innerHeight || ch);
-      const k = Math.max(sx, sy);
-      cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      // Map CSS pixels to real canvas pixels (devicePixelRatio and boostRes included).
+      const cr = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
+      const ox = (cr && cr.left) || 0, oy = (cr && cr.top) || 0;
+      const vw = (cr && cr.width) || innerWidth || cw, vh = (cr && cr.height) || innerHeight || ch;
+      const sx = cw / vw, sy = ch / vh;
+      cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.miterLimit = 2;
+      try { cx.fontKerning = 'normal'; cx.letterSpacing = '0px'; cx.wordSpacing = '0px'; } catch (e) {}
       try { cx.direction = 'rtl'; } catch (e) {}
+      try { cx.textRendering = 'geometricPrecision'; } catch (e) {}
       for (const lm of landmarks) {
         const el = lm.el;
         if (!el || el.style.display === 'none') continue;
         const r = el.getBoundingClientRect();
         if (r.width < 1 || r.height < 1) continue;
         const st = lblCss(el);
-        const x = r.left * sx, y = r.top * sy, w = r.width * sx, h = r.height * sy;
+        const x = Math.round((r.left - ox) * sx), y = Math.round((r.top - oy) * sy);
+        const w = Math.round(r.width * sx), h = Math.round(r.height * sy);
         cx.beginPath();
-        if (cx.roundRect) cx.roundRect(x, y, w, h, st.br * k); else cx.rect(x, y, w, h);
-        cx.fillStyle = st.bg || 'rgba(12,15,16,.72)';
+        if (cx.roundRect) cx.roundRect(x, y, w, h, st.br * sy); else cx.rect(x, y, w, h);
+        cx.fillStyle = st.bg;
         cx.fill();
-        if (st.bw > 0) { cx.lineWidth = Math.max(1, st.bw * k); cx.strokeStyle = st.bc; cx.stroke(); }
-        const fpx = st.px * k;
-        cx.font = st.font.replace(/(\d+(?:\.\d+)?)px/, fpx.toFixed(1) + 'px');
-        cx.fillStyle = st.col || '#dcdfd8';
-        cx.fillText(el.textContent, x + w / 2, y + h / 2 + fpx * 0.03);
+        if (st.bw > 0) { cx.lineWidth = Math.max(1.5, st.bw * sy); cx.strokeStyle = st.bc; cx.stroke(); }
+        const fpx = st.px * sy;
+        cx.font = st.weight + ' ' + fpx.toFixed(2) + 'px ' + st.family;
+        const txt = el.textContent, tx = x + w / 2, ty = y + h / 2;
+        cx.lineWidth = Math.max(1.5, fpx * 0.16);
+        cx.strokeStyle = st.outline;
+        cx.strokeText(txt, tx, ty);
+        cx.fillStyle = st.col;
+        cx.fillText(txt, tx, ty);
       }
     } catch (e) {}
   }
@@ -2413,7 +2440,7 @@ let uiTick = 0;
     try {
       const longSide = Math.max(innerWidth, innerHeight);
       origRatio = renderer.getPixelRatio();
-      const target = Math.min(3, Math.max(origRatio, 2560 / longSide));
+      const target = Math.min(3.25, Math.max(origRatio, 2560 / longSide));
       renderer.setPixelRatio(target); renderer.setSize(innerWidth, innerHeight);
       if (composer) { composer.setPixelRatio(target); composer.setSize(innerWidth, innerHeight); }
     } catch (e) { origRatio = 0; }
@@ -2430,8 +2457,9 @@ let uiTick = 0;
   function tipShow(t) { tip.textContent = t; tip.classList.add('show'); setTimeout(() => { if (tip.textContent === t) tip.classList.remove('show'); }, 4500); }
   function fmtTime(ms) { const sec = Math.floor(ms / 1000); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   function pickMimes(hasAudio) {
-    const mp4A = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4D4028,mp4a.40.2', 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1.42001E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2'];
-    const mp4V = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4D4028', 'video/mp4;codecs=avc1.4D401F', 'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1.42001E', 'video/mp4;codecs=avc1'];
+    // v128: High profile levels 5.1/5.0/4.2 first, so large boosted frames encode at full quality.
+    const mp4A = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1.640033,opus', 'video/mp4;codecs=avc1.640032,mp4a.40.2', 'video/mp4;codecs=avc1.640032,opus', 'video/mp4;codecs=avc1.64002A,mp4a.40.2', 'video/mp4;codecs=avc1.64002A,opus', 'video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.640028,opus', 'video/mp4;codecs=avc1.4D4033,mp4a.40.2', 'video/mp4;codecs=avc1.4D4028,mp4a.40.2', 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1.42001E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2'];
+    const mp4V = ['video/mp4;codecs=avc1.640033', 'video/mp4;codecs=avc1.640032', 'video/mp4;codecs=avc1.64002A', 'video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.4D4033', 'video/mp4;codecs=avc1.4D4028', 'video/mp4;codecs=avc1.4D401F', 'video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1.42001E', 'video/mp4;codecs=avc1'];
     const webm = hasAudio ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'] : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
     const list = (hasAudio ? mp4A.concat(mp4V) : mp4V).concat(['video/mp4'], webm);
     const out = [];
@@ -2741,11 +2769,21 @@ let uiTick = 0;
       recStream = compStream;
       const au = getRecAudio();
       if (au) for (const tr of au.getAudioTracks()) recStream.addTrack(tr);
+      // v128: higher bitrate for sharp text and detail; fall back to the old 24 Mbps if a value is rejected.
+      let vbps = 40000000;
+      if (comp.width * comp.height > 5000000) vbps = 32000000;
+      if (navigator.deviceMemory && navigator.deviceMemory <= 3) vbps = Math.min(vbps, 28000000);
+      const brList = [vbps, 32000000, 24000000, 0];
       const cands = pickMimes(recStream.getAudioTracks().length > 0);
       chunks = [];
       rec = null;
-      for (const m of cands) {
-        try { rec = new MediaRecorder(recStream, { mimeType: m, videoBitsPerSecond: 24000000, audioBitsPerSecond: 192000 }); break; } catch (e) { rec = null; }
+      mloop: for (const m of cands) {
+        for (const b of brList) {
+          try {
+            rec = new MediaRecorder(recStream, b ? { mimeType: m, videoBitsPerSecond: b, audioBitsPerSecond: 192000 } : { mimeType: m, audioBitsPerSecond: 192000 });
+            break mloop;
+          } catch (e) { rec = null; }
+        }
       }
       if (!rec) { try { rec = new MediaRecorder(recStream); } catch (e) { rec = null; } }
       if (!rec) throw new Error('MediaRecorder failed');
